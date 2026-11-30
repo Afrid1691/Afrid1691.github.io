@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Afrid Mohammed — AI Engineer building multi-agent systems, RAG pipelines, and LLM-powered products." />
+<link rel="icon" href="data:," />
+<title>Afrid Mohammed — AI Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#07070e;
+    --bg2:#0b0b18;
+    --panel:#0e0e1d;
+    --panel2:#121228;
+    --line:rgba(139,92,246,.22);
+    --line2:rgba(34,211,238,.18);
+    --text:#eceaf6;
+    --muted:#a7a3c0;
+    --faint:#6f6b8c;
+    --violet:#8b5cf6;
+    --violet2:#a78bfa;
+    --cyan:#22d3ee;
+    --cyan-dim:rgba(34,211,238,.12);
+    --violet-dim:rgba(139,92,246,.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(rgba(139,92,246,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(139,92,246,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+  }
+  ::selection{background:var(--violet);color:#fff}
+  a{color:inherit}
+  button,[role="button"]{min-height:2.75rem}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:sticky;top:0;z-index:40;
+    background:rgba(7,7,14,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+  .nav-mark{font-family:"JetBrains Mono",monospace;font-size:.85rem;font-weight:700;letter-spacing:.04em;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px;min-height:2.75rem}
+  .nav-mark .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .nav-links{display:flex;gap:2px;flex-wrap:wrap}
+  .nav-links a{font-size:.82rem;font-weight:600;color:var(--muted);text-decoration:none;padding:10px 12px;border-radius:8px;min-height:2.75rem;display:inline-flex;align-items:center}
+  .nav-links a:hover{color:var(--text);background:var(--violet-dim)}
+  @media(max-width:640px){
+    .nav-in{flex-direction:column;align-items:flex-start;gap:0;padding:6px 0 8px}
+    .nav-links{width:100%;justify-content:space-between;flex-wrap:nowrap}
+    .nav-links a{padding:10px 6px;font-size:.78rem}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{padding:72px 0 56px;position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(560px 300px at 18% 0%,rgba(139,92,246,.20),transparent 65%),
+               radial-gradient(480px 280px at 88% 12%,rgba(34,211,238,.13),transparent 65%);
+  }
+  .hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:44px;align-items:center;position:relative}
+  @media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
+  .kicker{font-family:"JetBrains Mono",monospace;font-size:.74rem;letter-spacing:.22em;color:var(--cyan);text-transform:uppercase;margin:0 0 18px}
+  .kicker::before{content:"// "}
+  h1{font-size:clamp(2.5rem,6vw,4rem);line-height:1.04;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+  h1 .grad{background:linear-gradient(92deg,var(--violet2),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero-role{font-size:clamp(1.15rem,2.6vw,1.5rem);font-weight:700;color:var(--violet2);margin:0 0 18px}
+  .hero-line{font-size:1.06rem;color:var(--muted);max-width:34rem;margin:0 0 28px}
+  .hero-line strong{color:var(--text)}
+  .cta-row{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+    font-weight:700;font-size:.9rem;padding:12px 18px;border-radius:10px;min-height:2.75rem;
+    border:1px solid var(--line);background:var(--panel);color:var(--text);
+    transition:border-color .15s,background .15s,transform .15s;
+  }
+  .btn:hover{border-color:var(--violet);background:var(--panel2);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(92deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff}
+  .btn.primary:hover{background:linear-gradient(92deg,#8b5cf6,#7c3aed)}
+  .btn svg{width:16px;height:16px;flex:none}
+
+  /* terminal */
+  .term{
+    background:#090914;border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5);
+    font-family:"JetBrains Mono",monospace;font-size:.8rem;
+  }
+  .term-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .term-bar i{width:11px;height:11px;border-radius:50%;display:block}
+  .term-bar .t{margin-left:8px;color:var(--faint);font-size:.72rem;letter-spacing:.06em}
+  .term-body{padding:16px 16px 18px;min-height:238px}
+  .term-body p{margin:0 0 7px;color:var(--muted);white-space:pre-wrap;word-break:break-word}
+  .term-body .cmd{color:var(--text)}
+  .term-body .agent{color:var(--violet2)}
+  .term-body .ok{color:var(--cyan)}
+  .term-body .dim{color:var(--faint)}
+  .caret{display:inline-block;width:8px;height:15px;background:var(--cyan);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* stats strip */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 0}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .stat b{display:block;font-size:1.45rem;font-weight:800;line-height:1.15}
+  .stat b span{color:var(--cyan)}
+  .stat small{color:var(--faint);font-size:.8rem;font-weight:600}
+
+  /* ---------- sections ---------- */
+  section{padding:56px 0 8px}
+  .sec-head{margin-bottom:26px}
+  .sec-tag{font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin:0 0 8px}
+  h2{font-size:clamp(1.6rem,3.4vw,2.1rem);margin:0 0 8px;font-weight:800;letter-spacing:-.015em}
+  .sec-sub{color:var(--muted);max-width:44rem;margin:0}
+
+  /* projects */
+  .proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.proj-grid{grid-template-columns:1fr}}
+  .proj{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);padding:24px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .proj-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .proj h3{margin:0;font-size:1.22rem;font-weight:800;line-height:1.3}
+  .proj .kind{font-family:"JetBrains Mono",monospace;font-size:.68rem;letter-spacing:.14em;color:var(--cyan);border:1px solid var(--line2);background:var(--cyan-dim);padding:5px 9px;border-radius:999px;white-space:nowrap;text-transform:uppercase}
+  .proj p{margin:0;color:var(--muted);font-size:.95rem}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:"JetBrains Mono",monospace;font-size:.72rem}
+  .flow .node{background:#0a0a18;border:1px solid var(--line);color:var(--violet2);padding:6px 9px;border-radius:7px}
+  .flow .arr{color:var(--faint)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+  .tag{font-size:.76rem;font-weight:600;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:5px 10px;border-radius:999px}
+  .proj a.gh{font-family:"JetBrains Mono",monospace;font-size:.78rem;color:var(--cyan);text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:2.25rem}
+  .proj a.gh:hover{text-decoration:underline}
+
+  /* how I build */
+  .build-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.build-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.build-grid{grid-template-columns:1fr}}
+  .pillar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .pillar .num{font-family:"JetBrains Mono",monospace;color:var(--cyan);font-size:.78rem;font-weight:700}
+  .pillar h3{margin:8px 0 6px;font-size:1.02rem;font-weight:800}
+  .pillar p{margin:0;color:var(--muted);font-size:.9rem}
+
+  /* experience */
+  .exp-list{display:flex;flex-direction:column;gap:14px}
+  .exp{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;display:grid;grid-template-columns:230px 1fr;gap:8px 28px}
+  @media(max-width:700px){.exp{grid-template-columns:1fr}}
+  .exp .co{font-weight:800;font-size:1.05rem}
+  .exp .role{color:var(--violet2);font-weight:700;font-size:.92rem}
+  .exp .focus{font-family:"JetBrains Mono",monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-top:6px}
+  .exp ul{margin:0;padding-left:18px;color:var(--muted);font-size:.95rem}
+  .exp li{margin-bottom:5px}
+  .exp li strong{color:var(--text)}
+
+  /* skills */
+  .skill-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.skill-grid{grid-template-columns:1fr}}
+  .skill-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+  .skill-card h3{margin:0 0 12px;font-size:.95rem;font-weight:800;display:flex;align-items:center;gap:9px}
+  .skill-card h3::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--violet);box-shadow:0 0 8px var(--violet)}
+  .skill-card.c h3::before{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+
+  /* education */
+  .edu-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.edu-grid{grid-template-columns:1fr}}
+  .edu{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+  .edu h3{margin:0 0 4px;font-size:1.05rem;font-weight:800}
+  .edu p{margin:0;color:var(--muted);font-size:.93rem}
+  .edu .gpa{font-family:"JetBrains Mono",monospace;color:var(--cyan);font-size:.85rem;margin-top:8px;display:block}
+
+  /* closing */
+  .closing{margin:64px 0 0;background:linear-gradient(120deg,rgba(139,92,246,.16),rgba(34,211,238,.08));border:1px solid var(--line);border-radius:18px;padding:36px 30px;text-align:center}
+  .closing h2{margin-bottom:10px}
+  .closing p{color:var(--muted);max-width:36rem;margin:0 auto 22px}
+  .closing .cta-row{justify-content:center}
+
+  footer{border-top:1px solid var(--line);margin-top:56px;padding:26px 0 90px}
+  .foot-in{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+  footer p{margin:0;color:var(--faint);font-size:.85rem}
+  footer .fl{display:flex;gap:18px;flex-wrap:wrap}
+  footer .fl a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600;padding:8px 0;min-height:2.25rem;display:inline-flex;align-items:center}
+  footer .fl a:hover{color:var(--cyan)}
+
+  /* ---------- Nova chatbot ---------- */
+  .nova-btn{
+    position:fixed;right:18px;bottom:18px;z-index:60;
+    display:flex;align-items:center;gap:10px;
+    background:linear-gradient(120deg,#7c3aed,#0891b2);color:#fff;border:none;cursor:pointer;
+    font-family:inherit;font-weight:800;font-size:.92rem;
+    padding:12px 18px 12px 13px;border-radius:999px;min-height:3.25rem;
+    box-shadow:0 12px 32px rgba(124,58,237,.45);
+  }
+  .nova-btn:hover{filter:brightness(1.1)}
+  .nova-orb{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e0f7ff,#22d3ee 55%,#7c3aed);box-shadow:0 0 14px rgba(34,211,238,.8);animation:pulse 2.2s infinite;flex:none}
+  .nova-panel{
+    position:fixed;right:18px;bottom:84px;z-index:60;
+    width:min(380px,calc(100vw - 24px));height:min(540px,calc(100dvh - 110px));
+    background:var(--panel2);border:1px solid var(--line);border-radius:16px;
+    display:none;flex-direction:column;overflow:hidden;
+    box-shadow:0 28px 70px rgba(0,0,0,.6);
+  }
+  .nova-panel.open{display:flex}
+  .nova-head{display:flex;align-items:center;gap:11px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .nova-head .nova-orb{width:34px;height:34px}
+  .nova-head b{display:block;font-size:.98rem;line-height:1.2}
+  .nova-head small{color:var(--faint);font-size:.76rem}
+  .nova-close{margin-left:auto;background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;width:2.75rem;height:2.75rem;cursor:pointer;font-size:1rem}
+  .nova-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:86%;padding:10px 13px;border-radius:13px;font-size:.9rem;line-height:1.55}
+  .msg.bot{background:#171731;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.user{background:linear-gradient(120deg,#7c3aed,#6d28d9);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .msg a{color:var(--cyan)}
+  .nova-chips{display:flex;flex-wrap:wrap;gap:7px;padding:0 16px 10px}
+  .chip{background:#0a0a18;border:1px solid var(--line);color:var(--violet2);font-family:inherit;font-size:.78rem;font-weight:700;padding:9px 12px;border-radius:999px;cursor:pointer;min-height:2.5rem}
+  .chip:hover{border-color:var(--violet)}
+  .nova-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel)}
+  .nova-form input{
+    flex:1;background:#0a0a18;border:1px solid var(--line);border-radius:10px;color:var(--text);
+    font-family:inherit;font-size:.92rem;padding:11px 13px;min-height:2.75rem;min-width:0;
+  }
+  .nova-form input:focus{outline:2px solid var(--violet);outline-offset:0}
+  .nova-form button{background:linear-gradient(120deg,#7c3aed,#0891b2);color:#fff;border:none;border-radius:10px;font-family:inherit;font-weight:800;padding:0 18px;cursor:pointer;min-height:2.75rem}
+  @media (prefers-reduced-motion: reduce){
+    .caret,.nav-mark .dot,.nova-orb{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="nav-mark" href="#top"><span class="dot"></span>afrid&nbsp;·&nbsp;ai</a>
+    <div class="nav-links">
+      <a href="#systems">Systems</a>
+      <a href="#method">Method</a>
+      <a href="#experience">Experience</a>
+      <a href="#stack">Stack</a>
+      <a href="#education">Education</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">AI Engineer · GenAI · Multi-Agent Systems</p>
+        <h1>Afrid <span class="grad">Mohammed</span></h1>
+        <p class="hero-role">I build AI systems that do the work, not just answer.</p>
+        <p class="hero-line">Multi-agent systems that <strong>research the web and cite their sources</strong>, <strong>review code like a senior engineer</strong>, and <strong>reason over documents</strong> with retrieval you can audit. Designed, evaluated, and shipped end to end.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="mailto:AfridMohammed1691@gmail.com">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            AfridMohammed1691@gmail.com
+          </a>
+          <a class="btn" href="tel:+19808338432">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            +1 (980) 833-8432
+          </a>
+          <a class="btn" href="https://www.linkedin.com/in/mohammedafrid/" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" href="https://github.com/Afrid1691" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+      <div class="term" aria-label="Simulated agent run terminal">
+        <div class="term-bar"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i><span class="t">agent_run — deep_research.py</span></div>
+        <div class="term-body" id="termBody"></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>4<span>+</span></b><small>Agent systems designed &amp; built</small></div>
+      <div class="stat"><b>Multi<span>-agent</span></b><small>LangGraph orchestration by default</small></div>
+      <div class="stat"><b>RAG<span> + evals</span></b><small>Hybrid retrieval, guardrails, Ragas</small></div>
+      <div class="stat"><b>5s <span>→ &lt;2s</span></b><small>API response times cut at fintech scale</small></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ PROJECTS ============ -->
+  <section id="systems">
+    <div class="sec-head">
+      <p class="sec-tag">01 · Featured systems</p>
+      <h2>Agents, not demos</h2>
+      <p class="sec-sub">Each system below is a working pipeline of specialised agents — planned, retrieved, checked, and evaluated — built to produce output a person can trust and trace.</p>
+    </div>
+    <div class="proj-grid">
+
+      <article class="proj">
+        <div class="proj-top"><h3>AI Deep Research Agent</h3><span class="kind">Multi-agent</span></div>
+        <p>A research team in software. A planner breaks a question into threads, researchers investigate them in parallel, a fact-checker challenges the claims, and a writer assembles a Markdown report where every key point carries its citation.</p>
+        <div class="flow"><span class="node">Planner</span><span class="arr">→</span><span class="node">Researchers ×N</span><span class="arr">→</span><span class="node">Fact-Checker</span><span class="arr">→</span><span class="node">Writer</span></div>
+        <div class="tags"><span class="tag">LangGraph</span><span class="tag">Multi-Agent Orchestration</span><span class="tag">FastAPI</span><span class="tag">Cited Reports</span></div>
+        <a class="gh" href="https://github.com/Afrid1691/ai-deep-research-agent" target="_blank" rel="noopener">github.com/Afrid1691/ai-deep-research-agent ↗</a>
+      </article>
+
+      <article class="proj">
+        <div class="proj-top"><h3>AI Code Review Agent</h3><span class="kind">Multi-agent</span></div>
+        <p>Pull requests reviewed by a panel of agents instead of a single prompt. Specialised reviewers split the diff by concern, debate severity, and return one consolidated review — the way a careful human team would, in minutes.</p>
+        <div class="flow"><span class="node">Diff Intake</span><span class="arr">→</span><span class="node">Specialist Reviewers</span><span class="arr">→</span><span class="node">Consolidated Review</span></div>
+        <div class="tags"><span class="tag">LangGraph</span><span class="tag">CrewAI patterns</span><span class="tag">LLM-as-a-Judge</span><span class="tag">Python</span></div>
+        <a class="gh" href="https://github.com/Afrid1691/Ai-code-review-agent" target="_blank" rel="noopener">github.com/Afrid1691/Ai-code-review-agent ↗</a>
+      </article>
+
+      <article class="proj">
+        <div class="proj-top"><h3>CaseLens AI</h3><span class="kind">RAG Copilot</span></div>
+        <p>A copilot that reasons over case documents with retrieval-grounded answers. Every interaction is written to an append-only audit log, so each answer can be replayed, verified, and trusted after the fact.</p>
+        <div class="flow"><span class="node">Documents</span><span class="arr">→</span><span class="node">Hybrid Retrieval</span><span class="arr">→</span><span class="node">Grounded Answer</span><span class="arr">→</span><span class="node">Audit Log</span></div>
+        <div class="tags"><span class="tag">FastAPI</span><span class="tag">LangGraph</span><span class="tag">RAG</span><span class="tag">Audit Trail</span></div>
+        <a class="gh" href="https://github.com/Afrid1691/caselens-ai-" target="_blank" rel="noopener">github.com/Afrid1691/caselens-ai- ↗</a>
+      </article>
+
+      <article class="proj">
+        <div class="proj-top"><h3>Resume &amp; Job Matcher</h3><span class="kind">Agentic RAG</span></div>
+        <p>An agentic pipeline that matches resumes to roles in three deliberate steps: retrieve the evidence, rank it against the role, then explain the match in plain language — no black-box score, just reasoning a person can check.</p>
+        <div class="flow"><span class="node">Retrieve</span><span class="arr">→</span><span class="node">Rank</span><span class="arr">→</span><span class="node">Explain</span></div>
+        <div class="tags"><span class="tag">React</span><span class="tag">FastAPI</span><span class="tag">LangChain</span><span class="tag">FAISS</span><span class="tag">AWS · Docker</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section id="method">
+    <div class="sec-head">
+      <p class="sec-tag">02 · Method</p>
+      <h2>How I build agents</h2>
+      <p class="sec-sub">A repeatable recipe: orchestrate specialists, ground them in retrieved evidence, guard the edges, and measure quality like an engineer — not by vibes.</p>
+    </div>
+    <div class="build-grid">
+      <div class="pillar"><span class="num">/01</span><h3>Orchestration first</h3><p>LangGraph state machines and LangChain pipelines split work across specialised agents with explicit handoffs, retries, and human-in-the-loop checkpoints where judgement matters.</p></div>
+      <div class="pillar"><span class="num">/02</span><h3>Retrieval that earns trust</h3><p>Hybrid search — BM25 keyword matching plus dense vector embeddings — followed by cross-encoder reranking, so the model reasons over the best evidence, not the first match.</p></div>
+      <div class="pillar"><span class="num">/03</span><h3>Guardrails by design</h3><p>NeMo Guardrails and structured output contracts keep agents on-task, on-format, and safe to put in front of real users and real data.</p></div>
+      <div class="pillar"><span class="num">/04</span><h3>Evaluation, not hope</h3><p>Ragas scoring and LLM-as-a-judge reviews run against every change, catching regressions in faithfulness and answer quality before users ever see them.</p></div>
+      <div class="pillar"><span class="num">/05</span><h3>Tools via MCP</h3><p>Model Context Protocol servers expose data and actions to agents through one clean, reusable interface — new capability becomes a tool, not a rewrite.</p></div>
+      <div class="pillar"><span class="num">/06</span><h3>Shipped, not shelved</h3><p>FastAPI services, Docker packaging, and cloud deployment from day one, with audit logs and observability so systems can be operated, not just demonstrated.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ EXPERIENCE ============ -->
+  <section id="experience">
+    <div class="sec-head">
+      <p class="sec-tag">03 · Experience</p>
+      <h2>Where the AI work runs</h2>
+      <p class="sec-sub">Production engineering underneath the AI — the reason these systems hold up outside a notebook.</p>
+    </div>
+    <div class="exp-list">
+      <article class="exp">
+        <div>
+          <div class="co">Skedaddle</div>
+          <div class="role">Software Developer</div>
+          <div class="focus">Applied AI · Current</div>
+        </div>
+        <ul>
+          <li>Building <strong>Scout AI</strong> — an LLM-powered conversational agent inside a consumer mobile app that understands what people are looking for and recommends accordingly, in natural conversation.</li>
+          <li>AI-assisted development as a daily practice: <strong>GitHub Copilot, Cursor, ChatGPT, and Claude</strong> woven into coding, testing, debugging, and documentation.</li>
+          <li>Full product stack behind the agent: mobile clients, cloud functions, and real-time data.</li>
+        </ul>
+      </article>
+      <article class="exp">
+        <div>
+          <div class="co">LPL Financial</div>
+          <div class="role">Software Developer</div>
+          <div class="focus">Fintech Scale</div>
+        </div>
+        <ul>
+          <li>Distributed <strong>Java / Spring Boot</strong> services and <strong>Kafka</strong> event-driven pipelines running at fintech scale.</li>
+          <li>Performance engineering that cut API response times from <strong>5 seconds to under 2 seconds</strong>.</li>
+          <li>Cloud delivery on AWS with Docker, Kubernetes, and Terraform.</li>
+        </ul>
+      </article>
+      <article class="exp">
+        <div>
+          <div class="co">Wipro</div>
+          <div class="role">Software Engineer</div>
+          <div class="focus">Data Pipelines</div>
+        </div>
+        <ul>
+          <li><strong>Python and SQL</strong> data-integration pipelines with Kafka workflows, retry logic, and dead-letter queues for reliability.</li>
+          <li>Recognised with the <strong>Best Performer Award</strong> among 15+ engineers.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ SKILLS ============ -->
+  <section id="stack">
+    <div class="sec-head">
+      <p class="sec-tag">04 · Stack</p>
+      <h2>The toolkit</h2>
+    </div>
+    <div class="skill-grid">
+      <div class="skill-card">
+        <h3>GenAI &amp; LLMOps</h3>
+        <div class="tags">
+          <span class="tag">LangGraph</span><span class="tag">LangChain</span><span class="tag">CrewAI</span><span class="tag">RAG Pipelines</span><span class="tag">Multi-Agent Orchestration</span><span class="tag">Hybrid Search</span><span class="tag">Cross-Encoder Reranking</span><span class="tag">BM25</span><span class="tag">Dense Embeddings</span><span class="tag">LLM-as-a-Judge</span><span class="tag">NeMo Guardrails</span><span class="tag">Ragas</span><span class="tag">Prompt Engineering</span><span class="tag">MCP</span>
+        </div>
+      </div>
+      <div class="skill-card c">
+        <h3>AI / ML</h3>
+        <div class="tags">
+          <span class="tag">PyTorch</span><span class="tag">TensorFlow</span><span class="tag">scikit-learn</span><span class="tag">LightGBM</span><span class="tag">XGBoost</span><span class="tag">MLflow</span><span class="tag">Model Registry</span><span class="tag">Drift Tracking</span>
+        </div>
+      </div>
+      <div class="skill-card c">
+        <h3>Data &amp; Pipelines</h3>
+        <div class="tags">
+          <span class="tag">Python</span><span class="tag">Pandas</span><span class="tag">NumPy</span><span class="tag">SciPy</span><span class="tag">Apache Airflow</span><span class="tag">Apache Spark</span><span class="tag">PySpark</span><span class="tag">SQL</span><span class="tag">Kafka</span><span class="tag">FAISS</span>
+        </div>
+      </div>
+      <div class="skill-card">
+        <h3>Cloud &amp; Delivery</h3>
+        <div class="tags">
+          <span class="tag">AWS</span><span class="tag">SageMaker</span><span class="tag">Bedrock</span><span class="tag">Docker</span><span class="tag">Kubernetes</span><span class="tag">Terraform</span><span class="tag">FastAPI</span><span class="tag">Spring Boot</span><span class="tag">CI/CD</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EDUCATION ============ -->
+  <section id="education">
+    <div class="sec-head">
+      <p class="sec-tag">05 · Education</p>
+      <h2>Foundations</h2>
+    </div>
+    <div class="edu-grid">
+      <div class="edu">
+        <h3>M.S. Information Technology</h3>
+        <p>University of the Cumberlands</p>
+        <span class="gpa">GPA 3.8</span>
+      </div>
+      <div class="edu">
+        <h3>B.Tech Computer Science &amp; Engineering</h3>
+        <p>JNTUH</p>
+        <span class="gpa">GPA 3.6</span>
+      </div>
+    </div>
+
+    <div class="closing">
+      <h2>Open to full-time AI engineering roles</h2>
+      <p>Multi-agent systems, GenAI products, and LLM platforms — if your team is building any of those, I would like to talk.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="mailto:AfridMohammed1691@gmail.com">Email me</a>
+        <a class="btn" href="https://www.linkedin.com/in/mohammedafrid/" target="_blank" rel="noopener">Connect on LinkedIn</a>
+        <a class="btn" href="https://github.com/Afrid1691" target="_blank" rel="noopener">See the code</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <p class="mono">afrid mohammed — ai engineer</p>
+    <div class="fl">
+      <a href="mailto:AfridMohammed1691@gmail.com">Email</a>
+      <a href="tel:+19808338432">+1 (980) 833-8432</a>
+      <a href="https://www.linkedin.com/in/mohammedafrid/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/Afrid1691" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ NOVA ============ -->
+<button class="nova-btn" id="novaBtn" aria-haspopup="dialog" aria-expanded="false">
+  <span class="nova-orb" aria-hidden="true"></span> Ask Nova
+</button>
+
+<div class="nova-panel" id="novaPanel" role="dialog" aria-label="Chat with Nova">
+  <div class="nova-head">
+    <span class="nova-orb" aria-hidden="true"></span>
+    <div><b>Nova</b><small>Afrid's AI assistant — ask about his work</small></div>
+    <button class="nova-close" id="novaClose" aria-label="Close chat">✕</button>
+  </div>
+  <div class="nova-msgs" id="novaMsgs"></div>
+  <div class="nova-chips" id="novaChips">
+    <button class="chip" data-q="Tell me about the Deep Research Agent">Deep Research Agent</button>
+    <button class="chip" data-q="How does Afrid build RAG systems?">How he builds RAG</button>
+    <button class="chip" data-q="What is Scout AI?">Scout AI</button>
+    <button class="chip" data-q="What is his AI stack?">AI stack</button>
+    <button class="chip" data-q="How can I contact Afrid?">Contact</button>
+  </div>
+  <form class="nova-form" id="novaForm">
+    <input id="novaInput" type="text" placeholder="Ask about projects, stack, experience…" autocomplete="off" aria-label="Your question" />
+    <button type="submit">Send</button>
+  </form>
+</div>
+
+<script>
+(function(){
+  /* ---------- terminal typing ---------- */
+  var lines = [
+    {t:'$ python deep_research.py "hybrid search vs pure vector"', c:'cmd'},
+    {t:'[planner]     decomposed into 4 research threads', c:'agent'},
+    {t:'[researcher]  4 agents running in parallel…', c:'agent'},
+    {t:'[fact-check]  11 claims verified · 2 corrected', c:'agent'},
+    {t:'[writer]      report.md assembled — 14 citations', c:'agent'},
+    {t:'✓ done in 38s · every claim traceable to a source', c:'ok'}
+  ];
+  var body = document.getElementById('termBody');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function renderAll(){
+    body.innerHTML = lines.map(function(l){return '<p class="'+l.c+'">'+l.t+'</p>';}).join('') + '<p><span class="caret"></span></p>';
+  }
+  if(reduce){ renderAll(); }
+  else{
+    var li=0, ci=0, cur=null;
+    function tick(){
+      if(li>=lines.length){
+        body.insertAdjacentHTML('beforeend','<p><span class="caret"></span></p>');
+        return;
+      }
+      if(ci===0){
+        cur=document.createElement('p'); cur.className=lines[li].c; body.appendChild(cur);
+      }
+      ci++;
+      cur.textContent = lines[li].t.slice(0,ci);
+      if(ci>=lines[li].t.length){ li++; ci=0; setTimeout(tick, 260); }
+      else setTimeout(tick, 14);
+    }
+    setTimeout(tick, 500);
+  }
+
+  /* ---------- Nova chatbot ---------- */
+  var panel=document.getElementById('novaPanel'),
+      btn=document.getElementById('novaBtn'),
+      closeBtn=document.getElementById('novaClose'),
+      msgs=document.getElementById('novaMsgs'),
+      form=document.getElementById('novaForm'),
+      input=document.getElementById('novaInput'),
+      chips=document.getElementById('novaChips'),
+      greeted=false;
+
+  function addMsg(text, who){
+    var d=document.createElement('div');
+    d.className='msg '+who;
+    d.innerHTML=text;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+    return d;
+  }
+  function openPanel(){
+    panel.classList.add('open'); btn.setAttribute('aria-expanded','true');
+    if(!greeted){
+      greeted=true;
+      addMsg("Hi, I'm <b>Nova</b> — I run on the same principles Afrid builds with: retrieve, reason, answer. Ask me about his agent systems, his RAG approach, Scout AI, or how to reach him.",'bot');
+    }
+    setTimeout(function(){ input.focus(); },80);
+  }
+  function closePanel(){ panel.classList.remove('open'); btn.setAttribute('aria-expanded','false'); }
+  btn.addEventListener('click', function(){ panel.classList.contains('open') ? closePanel() : openPanel(); });
+  closeBtn.addEventListener('click', closePanel);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closePanel(); });
+
+  var CONTACT = 'You can reach Afrid at <a href="mailto:AfridMohammed1691@gmail.com">AfridMohammed1691@gmail.com</a> or +1 (980) 833-8432. He is also on <a href="https://www.linkedin.com/in/mohammedafrid/" target="_blank" rel="noopener">LinkedIn</a> and <a href="https://github.com/Afrid1691" target="_blank" rel="noopener">GitHub</a>.';
+
+  var RULES = [
+    {k:['authorization','authorisation','visa','sponsor','work permit','green card','opt','citizen','immigration','h1b','h-1b'],
+     a:"That file is classified — I don't discuss it. For anything like that, please reach out to Afrid directly: " + CONTACT},
+    {k:['deep research','research agent','researcher'],
+     a:"The <b>AI Deep Research Agent</b> is a LangGraph multi-agent system: a Planner splits a question into threads, parallel Researchers investigate them, a Fact-Checker verifies the claims, and a Writer produces a cited Markdown report. It's served with FastAPI — code is on his GitHub."},
+    {k:['code review','review agent','pull request','pr review'],
+     a:"The <b>AI Code Review Agent</b> reviews pull requests with a panel of LangGraph agents. Specialists split the diff by concern, severity is judged (LLM-as-a-judge), and you get one consolidated review instead of scattered comments."},
+    {k:['caselens','case lens','case'],
+     a:"<b>CaseLens AI</b> is a FastAPI + LangGraph/RAG copilot that reasons over case documents. Its signature detail: an append-only audit log records every interaction, so each answer can be replayed and verified later."},
+    {k:['matcher','job match','resume'],
+     a:"The <b>Resume &amp; Job Matcher</b> is an agentic RAG pipeline — retrieve, rank, explain. Built with React, FastAPI, LangChain, and FAISS, deployed on AWS with Docker. The explanation step is the point: no black-box scores."},
+    {k:['scout'],
+     a:"<b>Scout AI</b> is the LLM-powered conversational recommendation agent Afrid builds at Skedaddle — it lives inside a consumer mobile app and helps people find what they're looking for through natural conversation."},
+    {k:['rag','retrieval','hybrid','rerank','embedding','vector','faiss','bm25'],
+     a:"Afrid's RAG recipe: <b>hybrid search</b> (BM25 keywords + dense vector embeddings) to gather candidates, then <b>cross-encoder reranking</b> to pick the best evidence before the model answers. Quality is measured with Ragas and LLM-as-a-judge, and NeMo Guardrails keep outputs on-task."},
+    {k:['langgraph','langchain','crewai','orchestrat','multi-agent','multi agent','agent'],
+     a:"Agents are Afrid's core craft. He orchestrates specialised agents with <b>LangGraph</b> state machines and LangChain pipelines — explicit handoffs, retries, and human-in-the-loop checkpoints — and connects tools through <b>MCP</b> servers. His featured systems on this page all run that way."},
+    {k:['eval','ragas','guardrail','quality','test'],
+     a:"He evaluates like an engineer: <b>Ragas</b> scoring for retrieval and answer quality, <b>LLM-as-a-judge</b> reviews, and <b>NeMo Guardrails</b> for safety and format — run on every change so regressions get caught early."},
+    {k:['stack','skills','tools','tech','language','framework'],
+     a:"His AI stack: <b>GenAI</b> — LangGraph, LangChain, CrewAI, RAG, hybrid search, reranking, MCP. <b>ML</b> — PyTorch, TensorFlow, scikit-learn, LightGBM, XGBoost, MLflow. <b>Data</b> — Pandas, Airflow, Spark, Kafka. <b>Cloud</b> — AWS (SageMaker, Bedrock), Docker, Kubernetes. Plus production Java/Spring Boot underneath it all."},
+    {k:['experience','work','job','skedaddle','lpl','wipro','career','background'],
+     a:"Three stops: at <b>Skedaddle</b> he builds Scout AI and develops with AI tools daily (Copilot, Cursor, ChatGPT, Claude). At <b>LPL Financial</b> he built Java/Spring Boot + Kafka systems at fintech scale and cut response times from 5s to under 2s. At <b>Wipro</b> he built Python/SQL pipelines and won a Best Performer Award."},
+    {k:['education','degree','university','study','college','masters','master'],
+     a:"Afrid holds an <b>M.S. in Information Technology</b> from the University of the Cumberlands (GPA 3.8) and a <b>B.Tech in Computer Science &amp; Engineering</b> from JNTUH (GPA 3.6)."},
+    {k:['contact','email','phone','reach','hire','linkedin','github'],
+     a:CONTACT},
+    {k:['project','built','build','portfolio','systems'],
+     a:"Four featured systems: the <b>Deep Research Agent</b> (cited multi-agent research), the <b>Code Review Agent</b> (multi-agent PR reviews), <b>CaseLens AI</b> (RAG copilot with an audit log), and the <b>Resume &amp; Job Matcher</b> (agentic RAG: retrieve, rank, explain). Scroll the Systems section or ask me about any one of them."},
+    {k:['copilot','cursor','chatgpt','claude','ai tools','ai-assisted'],
+     a:"AI-assisted development is Afrid's daily practice — GitHub Copilot, Cursor, ChatGPT, and Claude for code generation, unit tests, debugging, refactoring, and documentation."},
+    {k:['hello','hi','hey','who are you','your name'],
+     a:"I'm Nova, the assistant on Afrid Mohammed's AI portfolio. Ask me about his agent systems, how he builds RAG, his experience, or how to contact him."},
+    {k:['salary','pay','rate','compensation'],
+     a:"Compensation is a conversation for Afrid directly — " + CONTACT}
+  ];
+
+  function answer(q){
+    var s=q.toLowerCase();
+    for(var i=0;i<RULES.length;i++){
+      for(var j=0;j<RULES[i].k.length;j++){
+        if(s.indexOf(RULES[i].k[j])!==-1) return RULES[i].a;
+      }
+    }
+    return "Good question — that's outside what I have on file. I can go deep on his four agent systems, his RAG and evaluation approach, his stack, or his experience. For anything else: " + CONTACT;
+  }
+
+  function ask(q){
+    q=q.trim(); if(!q) return;
+    addMsg(q.replace(/</g,'&lt;'),'user');
+    input.value='';
+    var typing=addMsg('<span class="mono" style="color:var(--faint)">nova is reasoning…</span>','bot');
+    setTimeout(function(){
+      typing.innerHTML=answer(q);
+      msgs.scrollTop=msgs.scrollHeight;
+    }, 450);
+  }
+  form.addEventListener('submit', function(e){ e.preventDefault(); ask(input.value); });
+  chips.addEventListener('click', function(e){
+    var b=e.target.closest('.chip'); if(b) ask(b.getAttribute('data-q'));
+  });
+})();
+</script>
+</body>
+</html>
