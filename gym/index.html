@@ -488,7 +488,7 @@ function lsSet(key, val) {
 }
 var favs = lsGet('favs', []);                 // [exerciseId]
 var savedWeights = lsGet('weights', {});      // {id: lb}
-var history = lsGet('history', []);           // [{ts, day, dur, entries:{id:[{w,r}]}}]
+var histLog = lsGet('history', []);           // [{ts, day, dur, entries:{id:[{w,r}]}}]
 var settings = lsGet('settings', { medEnabled: false, medTime: '21:00' });
 var session = lsGet('session', null);         // {day, start, weights:{id:lb}, log:{id:[{w,r}]}, lastWater:ts}
 
@@ -599,13 +599,13 @@ function renderMuscle() {
 }
 
 function renderHistoryView() {
-  if (!history.length) {
+  if (!histLog.length) {
     mainEl.innerHTML = '<div class="group-title"><span class="part-dot"></span>Workout History</div>' +
       '<div class="empty">No workouts saved yet.<br>Finish a workout with Stop &amp; Save and it will show up here.</div>';
     return;
   }
   var html = '<div class="group-title"><span class="part-dot"></span>Workout History</div>';
-  history.slice().reverse().forEach(function (h) {
+  histLog.slice().reverse().forEach(function (h) {
     html += '<div class="hist-item"><div class="hd"><b>' + fmtDate(h.ts) + '</b>' +
       '<span class="day">' + (DAYS[h.day] ? DAYS[h.day].label : h.day) + '</span>' +
       '<span class="dur">' + fmtDur(h.dur) + '</span></div>';
@@ -669,7 +669,7 @@ var detailRoot = document.getElementById('detailRoot');
 
 function exerciseHistory(id) {
   var out = [];
-  history.forEach(function (h) {
+  histLog.forEach(function (h) {
     if (h.entries[id]) out.push({ ts: h.ts, sets: h.entries[id] });
   });
   return out;
@@ -935,8 +935,8 @@ function stopSession() {
     }
   });
   lsSet('weights', savedWeights);
-  history.push({ ts: session.start, day: session.day, dur: dur, entries: entries });
-  lsSet('history', history);
+  histLog.push({ ts: session.start, day: session.day, dur: dur, entries: entries });
+  lsSet('history', histLog);
   session = null;
   lsSet('session', null);
   paintSessionBar();
