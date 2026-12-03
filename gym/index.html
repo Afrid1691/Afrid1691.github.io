@@ -1085,7 +1085,15 @@ paintSessionBar();
 render();
 checkReminders();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(function () {});
+  var _wfReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (_wfReloaded) return;
+    _wfReloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(function (reg) {
+    if (reg && reg.update) reg.update();
+  }).catch(function () {});
 }
 </script>
 </body>

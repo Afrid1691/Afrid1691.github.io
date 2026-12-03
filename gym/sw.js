@@ -1,6 +1,6 @@
 /* WheyFit service worker — caches the app shell so it works offline after first load.
    Media (GIFs/stills) is cached opportunistically at runtime, cache-first. */
-var CACHE = 'wheyfit-v5';
+var CACHE = 'wheyfit-v6';
 var CORE = [
   './',
   './index.html',
@@ -26,11 +26,35 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  var url = new URL(e.request.url);
+  var sameOrigin = url.origin === self.location.origin;
+  var isDoc = e.request.mode === 'navigate' || url.pathname.endsWith('/') ||
+    url.pathname.endsWith('index.html') || url.pathname.endsWith('sw.js') ||
+    url.pathname.endsWith('manifest.webmanifest');
+  if (isDoc) {
+    /* Network-first for the app shell: updates show up on the next open.
+       The cache is only the offline fallback. */
+    e.respondWith(
+      fetch(e.request).then(function (res) {
+        if (res && res.status === 200 && sameOrigin) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () {});
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match('./index.html');
+        });
+      })
+    );
+    return;
+  }
+  /* Media and other assets: cache-first (they are large and versioned by name). */
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       return fetch(e.request).then(function (res) {
-        if (res && res.status === 200 && new URL(e.request.url).origin === self.location.origin) {
+        if (res && res.status === 200 && sameOrigin) {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () {});
         }
