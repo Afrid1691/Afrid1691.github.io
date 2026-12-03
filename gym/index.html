@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WheyFit</title>
+<meta name="theme-color" content="#0c0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WheyFit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#0c0e12; --bg2:#10131a; --card:#161a22; --card2:#1e232f; --border:#262c38;
+  --text:#f2f4f8; --muted:#9aa3b2; --muted2:#6b7484;
+  --accent:#ff6a2b; --accent2:#ffb03a; --red:#ff4545; --green:#35d07f; --blue:#3aa0ff;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:calc(24px + var(--sab));
+  overscroll-behavior-y:none;
+}
+button{font-family:inherit; cursor:pointer;}
+input{font-family:inherit;}
+.hidden{display:none !important;}
+
+/* ---------- App bar ---------- */
+.appbar{
+  position:sticky; top:0; z-index:40;
+  padding:calc(10px + var(--sat)) 16px 10px;
+  background:rgba(12,14,18,.92); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.appbar-row{display:flex; align-items:center; gap:10px;}
+.logo{display:flex; align-items:center; gap:9px; font-weight:800; font-size:21px; letter-spacing:.2px;}
+.logo img{width:30px; height:30px; border-radius:8px;}
+.logo .fit{color:var(--accent);}
+.icon-btn{
+  margin-left:auto; background:var(--card2); border:1px solid var(--border); color:var(--text);
+  width:38px; height:38px; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+.icon-btn svg{width:20px; height:20px; fill:none; stroke:var(--text); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+.icon-btn.active{border-color:var(--accent); }
+.icon-btn.active svg{stroke:var(--accent);}
+.seg{
+  display:flex; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:3px; margin-top:12px;
+}
+.seg button{
+  flex:1; border:0; background:transparent; color:var(--muted); font-size:14px; font-weight:700;
+  padding:9px 4px; border-radius:9px;
+}
+.seg button.on{background:var(--accent); color:#14100c;}
+.chips{display:flex; gap:8px; margin-top:10px; overflow-x:auto; scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{
+  border:1px solid var(--border); background:var(--card); color:var(--muted);
+  border-radius:999px; padding:7px 13px; font-size:13px; font-weight:700; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.chip.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.chip svg{width:13px; height:13px; fill:currentColor;}
+
+/* ---------- Session bar ---------- */
+.sessionbar{
+  position:sticky; top:0; z-index:39; margin:0; padding:10px 16px;
+  background:linear-gradient(90deg,#123324,#0f2c1e); border-bottom:1px solid #1e4d33;
+  display:flex; align-items:center; gap:10px;
+}
+.sessionbar .dot{width:9px; height:9px; border-radius:50%; background:var(--green); animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.sessionbar .st{font-weight:800; font-size:15px;}
+.sessionbar .sd{color:#a7d8bf; font-size:12px; font-weight:600;}
+.stop-btn{
+  margin-left:auto; background:var(--red); color:#fff; border:0; border-radius:10px;
+  font-weight:800; font-size:13px; padding:9px 13px;
+}
+
+/* ---------- Banners ---------- */
+.banner{
+  margin:12px 16px 0; border-radius:14px; padding:12px 14px; display:flex; gap:10px; align-items:center;
+  font-size:14px; font-weight:700; border:1px solid;
+}
+.banner.water{background:#0e2a3f; border-color:#1c4d73; color:#bfe3ff;}
+.banner.med{background:#3a2408; border-color:#7a5210; color:#ffe1ae;}
+.banner button{margin-left:auto; background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:8px; padding:6px 10px; font-weight:800; font-size:12px; flex:0 0 auto;}
+
+/* ---------- Content ---------- */
+main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
+.daytabs{display:flex; gap:8px; margin-bottom:14px;}
+.daytabs button{
+  flex:1; padding:12px 4px; border-radius:13px; border:1px solid var(--border);
+  background:var(--card); color:var(--muted); font-size:15px; font-weight:800;
+}
+.daytabs button.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.daytabs button small{display:block; font-size:11px; font-weight:700; opacity:.75; margin-top:2px;}
+.group-title{
+  font-size:13px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase;
+  color:var(--muted); margin:20px 2px 10px; display:flex; align-items:center; gap:8px;
+}
+.group-title:first-child{margin-top:2px;}
+.group-title .part-dot{width:7px; height:7px; border-radius:50%; background:var(--accent); display:inline-block;}
+
+.warmup{
+  display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#1c2733,#141a24);
+  border:1px solid #2b4a63; border-radius:16px; padding:14px; margin-bottom:6px;
+}
+.warmup .wic{
+  width:46px; height:46px; border-radius:13px; background:#0e2a3f; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+}
+.warmup .wic svg{width:26px; height:26px; fill:none; stroke:#7cc4ff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+.warmup b{font-size:16px;}
+.warmup p{margin:2px 0 0; color:var(--muted); font-size:13px; font-weight:600;}
+
+.card{
+  display:flex; gap:12px; background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:10px; margin-bottom:10px; align-items:center; text-align:left; width:100%; color:var(--text);
+}
+.card:active{background:var(--card2);}
+.card .thumb{
+  width:86px; height:86px; border-radius:12px; object-fit:cover; background:#000; flex:0 0 auto;
+}
+.card .info{flex:1; min-width:0;}
+.card .nm{font-size:16px; font-weight:800; line-height:1.2;}
+.card .pt{color:var(--accent2); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; margin-top:3px;}
+.card .meta{color:var(--muted); font-size:13px; font-weight:600; margin-top:4px;}
+.card .done-badge{color:var(--green); font-size:12px; font-weight:800; margin-top:4px;}
+.star{
+  align-self:flex-start; background:transparent; border:0; padding:4px; flex:0 0 auto;
+}
+.star svg{width:24px; height:24px; fill:#3a4152; stroke:#3a4152; stroke-width:1.4; stroke-linejoin:round;}
+.star.on svg{fill:var(--accent2); stroke:var(--accent2);}
+
+.startbar{margin:16px 0 4px;}
+.start-btn{
+  width:100%; padding:16px; border:0; border-radius:15px; font-size:16px; font-weight:900;
+  background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#171106;
+}
+.start-btn:active{opacity:.85;}
+.empty{
+  text-align:center; color:var(--muted); padding:36px 20px; font-size:14px; font-weight:600;
+  background:var(--card); border:1px dashed var(--border); border-radius:16px;
+}
+
+/* ---------- History ---------- */
+.hist-item{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:12px;}
+.hist-item .hd{display:flex; align-items:baseline; gap:8px;}
+.hist-item .hd b{font-size:16px;}
+.hist-item .hd .day{color:var(--accent2); font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.5px;}
+.hist-item .hd .dur{margin-left:auto; color:var(--muted); font-weight:700; font-size:13px;}
+.hist-item .ex{margin-top:10px; font-size:13.5px;}
+.hist-item .ex b{font-size:14px;}
+.hist-item .ex .sets{color:var(--muted); font-weight:600; margin-top:1px;}
+</style>
+<style>
+/* ---------- Detail screen ---------- */
+.detail{
+  position:fixed; inset:0; z-index:60; background:var(--bg); overflow-y:auto;
+  padding-bottom:calc(30px + var(--sab));
+}
+.detail-top{
+  position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px;
+  padding:calc(10px + var(--sat)) 14px 10px; background:rgba(12,14,18,.92);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-bottom:1px solid var(--border);
+}
+.back-btn{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:10px; width:38px; height:38px; font-size:19px; line-height:1; flex:0 0 auto;}
+.detail-top .t{flex:1; min-width:0;}
+.detail-top .t b{font-size:16px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.detail-top .t span{color:var(--accent2); font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.6px;}
+.gif-wrap{position:relative; background:#000;}
+.gif-wrap img{width:100%; display:block; aspect-ratio:1/1; object-fit:cover;}
+.gif-toggle{
+  position:absolute; right:12px; bottom:12px; background:rgba(10,10,12,.78); color:#fff;
+  border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:8px 14px; font-weight:800; font-size:13px;
+  display:inline-flex; align-items:center; gap:7px;
+}
+.gif-toggle svg{width:12px; height:12px; fill:#fff;}
+.dtabs{display:flex; gap:6px; padding:12px 14px 0;}
+.dtabs button{
+  flex:1; padding:10px 2px; border-radius:10px; border:1px solid var(--border);
+  background:var(--card); color:var(--muted); font-weight:800; font-size:13.5px;
+}
+.dtabs button.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.dbody{padding:14px;}
+.dbody h3{margin:16px 0 8px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--muted);}
+.dbody h3:first-child{margin-top:0;}
+.steps{margin:0; padding-left:20px;}
+.steps li{margin-bottom:7px; font-size:15px; line-height:1.45;}
+.kv{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--border); font-size:14.5px;}
+.kv span{color:var(--muted); font-weight:600;}
+.kv b{text-align:right;}
+.note{background:var(--card); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:12px; padding:12px 13px; font-size:14.5px; line-height:1.5;}
+.prog-row{display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px;}
+.prog-row span{color:var(--muted); font-weight:600;}
+.prog-row b{color:var(--text);}
+
+/* ---------- Logging block ---------- */
+.logblock{
+  margin:4px 14px 0; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px 14px;
+}
+.circles{display:flex; justify-content:space-around; align-items:flex-start; margin-bottom:14px;}
+.circle-box{text-align:center; width:96px;}
+.circle{
+  width:88px; height:88px; border-radius:50%; margin:0 auto; border:3px solid var(--border);
+  background:var(--bg2); display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.circle .big{font-size:24px; font-weight:900; line-height:1;}
+.circle .small{font-size:10.5px; color:var(--muted); font-weight:800; letter-spacing:.6px; text-transform:uppercase; margin-top:3px;}
+.circle-box .cap{font-size:12px; color:var(--muted); font-weight:700; margin-top:7px;}
+button.circle{color:var(--text); padding:0;}
+button.circle:active{border-color:var(--accent);}
+.circle.resting{border-color:var(--blue);}
+.circle.resting .big{color:#7cc4ff;}
+.circle.done{border-color:var(--green);}
+.log-inputs{display:flex; gap:10px; align-items:stretch;}
+.field{flex:1;}
+.field label{display:block; font-size:11.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin-bottom:6px;}
+.field input{
+  width:100%; background:var(--bg2); border:1px solid var(--border); color:var(--text);
+  border-radius:12px; padding:13px 10px; font-size:19px; font-weight:800; text-align:center;
+  -moz-appearance:textfield; appearance:textfield;
+}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.plus-btn{
+  width:62px; border:0; border-radius:14px; background:linear-gradient(180deg,var(--accent),#e8541c);
+  color:#fff; font-size:32px; font-weight:900; line-height:1; align-self:flex-end; height:52px;
+}
+.plus-btn:active{opacity:.85;}
+.setlog{margin-top:12px; font-size:13.5px; color:var(--muted); font-weight:600; line-height:1.7;}
+.setlog b{color:var(--text);}
+
+/* ---------- Rest pill ---------- */
+.rest-pill{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + var(--sab)); z-index:55;
+  background:#0e2a3f; border:1px solid #1c4d73; color:#bfe3ff; border-radius:999px;
+  padding:10px 18px; font-weight:900; font-size:15px; display:flex; gap:10px; align-items:center;
+  box-shadow:0 8px 28px rgba(0,0,0,.5);
+}
+.rest-pill button{background:rgba(255,255,255,.15); border:0; color:#fff; border-radius:999px; padding:4px 10px; font-weight:800; font-size:12px;}
+
+/* ---------- Modal / sheet ---------- */
+.overlay{
+  position:fixed; inset:0; z-index:70; background:rgba(4,5,8,.66);
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.sheet{
+  background:var(--bg2); width:100%; max-width:640px; max-height:88vh; overflow-y:auto;
+  border-radius:22px 22px 0 0; border-top:1px solid var(--border);
+  padding:18px 18px calc(20px + var(--sab));
+}
+.sheet h2{margin:0 0 4px; font-size:19px;}
+.sheet .sub{color:var(--muted); font-size:13.5px; font-weight:600; margin-bottom:14px;}
+.wrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
+.wrow img{width:44px; height:44px; border-radius:9px; object-fit:cover; background:#000;}
+.wrow .wn{flex:1; min-width:0;}
+.wrow .wn b{font-size:14.5px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.wrow .wn span{color:var(--muted); font-size:12px; font-weight:700;}
+.wrow input{
+  width:86px; background:var(--card); border:1px solid var(--border); color:var(--text);
+  border-radius:10px; padding:10px 8px; font-size:16px; font-weight:800; text-align:center;
+  -moz-appearance:textfield; appearance:textfield;
+}
+.wrow input::-webkit-outer-spin-button,.wrow input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.wrow .unit{color:var(--muted); font-weight:700; font-size:13px; width:20px;}
+.sheet .actions{display:flex; gap:10px; margin-top:18px;}
+.btn{
+  flex:1; padding:15px; border-radius:13px; font-size:15px; font-weight:900; border:1px solid var(--border);
+  background:var(--card2); color:var(--text);
+}
+.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2)); border:0; color:#171106;}
+.btn:active{opacity:.85;}
+.setrow{margin-bottom:14px;}
+.setrow label{display:block; font-size:12px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin-bottom:7px;}
+.setrow input[type="time"]{
+  width:100%; background:var(--card); border:1px solid var(--border); color:var(--text);
+  border-radius:12px; padding:13px; font-size:17px; font-weight:700; color-scheme:dark;
+}
+.switchrow{display:flex; align-items:center; justify-content:space-between; padding:6px 0 2px;}
+.switchrow b{font-size:15px;}
+.tgl{position:relative; width:52px; height:30px; flex:0 0 auto;}
+.tgl input{opacity:0; width:0; height:0;}
+.tgl .tr{position:absolute; inset:0; background:#2a303d; border-radius:999px; transition:.2s;}
+.tgl .tr:before{content:""; position:absolute; width:24px; height:24px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;}
+.tgl input:checked + .tr{background:var(--green);}
+.tgl input:checked + .tr:before{transform:translateX(22px);}
+.toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(78px + var(--sab)); z-index:80;
+  background:#1d3a28; border:1px solid var(--green); color:#c9f5dd; padding:11px 18px; border-radius:999px;
+  font-weight:800; font-size:14px; box-shadow:0 8px 28px rgba(0,0,0,.5); white-space:nowrap;
+}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-row">
+    <div class="logo"><img src="icon-192.png" alt="WheyFit">Whey<span class="fit">Fit</span></div>
+    <button class="icon-btn" id="histBtn" aria-label="History">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg>
+    </button>
+    <button class="icon-btn" id="setBtn" aria-label="Settings" style="margin-left:0">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.06-.4.1-.8.1-1.2Z"/></svg>
+    </button>
+  </div>
+  <div class="seg" id="viewSeg">
+    <button data-view="days" class="on">Days</button>
+    <button data-view="muscle">By Muscle</button>
+  </div>
+  <div class="chips">
+    <button class="chip" id="favChip"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>Favorites</button>
+  </div>
+</header>
+
+<div class="sessionbar hidden" id="sessionBar">
+  <div class="dot"></div>
+  <div>
+    <div class="st" id="sessionTime">00:00</div>
+    <div class="sd" id="sessionLabel">Workout in progress</div>
+  </div>
+  <button class="stop-btn" id="stopBtn">Stop &amp; Save</button>
+</div>
+
+<div id="banners"></div>
+
+<main id="main"></main>
+
+<div class="rest-pill hidden" id="restPill">
+  <span>Rest&nbsp;<span id="restPillTime">60</span>s</span>
+  <button id="restPillSkip">Skip</button>
+</div>
+
+<div id="detailRoot"></div>
+<div id="modalRoot"></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+'use strict';
+/* ============================== DATA ============================== */
+var DAYS = {
+  push: { label: 'Push', sub: 'Chest · Shoulders · Triceps' },
+  pull: { label: 'Pull', sub: 'Back · Biceps · Forearms' },
+  legs: { label: 'Legs + Core', sub: 'Legs · Abs · Obliques' }
+};
+var GROUPS = ['Chest', 'Shoulders', 'Triceps', 'Lats & Back', 'Biceps', 'Forearms', 'Legs', 'Core/Abs'];
+
+var EXERCISES = [
+  /* ---------------- PUSH ---------------- */
+  { id:'incline-press', name:'Incline Dumbbell Press', day:'push', group:'Chest', part:'Upper Chest',
+    equipment:'Dumbbells + incline bench', sets:3, reps:'12-15', rec:35,
+    muscles:'Upper pectoralis major (chest), front deltoids, triceps.',
+    weightNote:'The load sits in your hands — one dumbbell per hand, pressed from upper-chest height. The upper chest does the lifting.',
+    steps:['Set the bench to a 30–45° incline and sit back with a dumbbell in each hand.','Rest the dumbbells at upper-chest height, palms facing forward, elbows about 45° from your body.','Press both dumbbells straight up until your arms are extended but not locked.','Lower slowly back to chest height over about 2 seconds.','Keep your feet flat and your back pressed into the bench for all reps.'] },
+  { id:'smith-bench', name:'Smith Machine Bench Press', day:'push', group:'Chest', part:'Middle Chest',
+    equipment:'Smith machine + flat bench', sets:3, reps:'12-15', rec:95,
+    muscles:'Middle pectoralis major (chest), front deltoids, triceps.',
+    weightNote:'The bar travels on fixed rails directly over your mid-chest. Twist your wrists to unrack and re-rack the hooks.',
+    steps:['Lie on the bench so the bar lines up over your mid-chest.','Grip the bar slightly wider than shoulder width and twist to unrack it.','Lower the bar with control until it lightly touches your mid-chest.','Press up to full arm extension, exhaling as you push.','Pinch your shoulder blades into the bench throughout the set.'] },
+  { id:'cable-fly', name:'High-to-Low Cable Fly', day:'push', group:'Chest', part:'Lower Chest',
+    equipment:'Cable machine, both pulleys high', sets:3, reps:'12-15', rec:30,
+    muscles:'Lower pectoralis major (chest), front deltoids.',
+    weightNote:'Resistance comes from the cable stacks pulling your arms up and out — the lower chest pulls them down and together.',
+    steps:['Set both pulleys above shoulder height and grab a handle in each hand.','Step forward into a staggered stance and lean slightly forward.','With a soft bend in your elbows, sweep the handles down and together in front of your hips.','Squeeze your chest hard for a second at the bottom.','Return slowly to the stretched starting position with control.'] },
+  { id:'shoulder-press', name:'Machine Shoulder Press', day:'push', group:'Shoulders', part:'Front Delts',
+    equipment:'Shoulder press machine', sets:3, reps:'12-15', rec:60,
+    muscles:'Front and side deltoids (shoulders), triceps.',
+    weightNote:'The weight stack drives the handles up from shoulder height — your front delts do the pressing.',
+    steps:['Adjust the seat so the handles start right at shoulder height.','Sit tall with your back flat against the pad and core tight.','Press the handles overhead until your arms are nearly straight.','Lower slowly back to shoulder height over about 2 seconds.','Keep your shoulders down — do not shrug as you press.'] },
+  { id:'lateral-raise', name:'Dumbbell Lateral Raise', day:'push', group:'Shoulders', part:'Side Delts',
+    equipment:'Dumbbells', sets:3, reps:'12-15', rec:15,
+    muscles:'Side (lateral) deltoids — the cap of the shoulder.',
+    weightNote:'The dumbbells hang at your sides; the side delts lift them out to shoulder height. Light weight, strict form.',
+    steps:['Stand tall holding a dumbbell in each hand at your sides.','Keep a slight bend in your elbows and brace your core.','Raise both arms out to the sides until they reach shoulder height, leading with your elbows.','Pause briefly at the top.','Lower slowly back down — no swinging or bouncing.'] },
+  { id:'reverse-pec', name:'Reverse Pec Deck', day:'push', group:'Shoulders', part:'Rear Delts',
+    equipment:'Pec deck machine (facing the pad)', sets:3, reps:'12-15', rec:50,
+    muscles:'Rear deltoids, rhomboids, trapezius (upper back).',
+    weightNote:'Your chest stays on the pad while the handles pull back — the rear delts open your arms out to the sides.',
+    steps:['Sit facing the pad with your chest pressed against it.','Grip the handles at shoulder height with arms in front of you.','Open your arms out to the sides, squeezing your rear delts and shoulder blades.','Stop when your arms are in line with your body.','Return slowly to the start without letting the stack slam.'] },
+  { id:'overhead-ext', name:'Overhead Cable Extension', day:'push', group:'Triceps', part:'Long Head',
+    equipment:'Cable machine + rope attachment', sets:3, reps:'12-15', rec:40,
+    muscles:'Triceps brachii — mainly the long head.',
+    weightNote:'The rope pulls from behind and above your head, stretching the long head of the triceps under load.',
+    steps:['Clip the rope to a low pulley, grab it, and face away from the machine.','Step forward and hold the rope behind your head, elbows pointing forward and close together.','Extend your arms straight up overhead until your triceps are fully contracted.','Lower the rope slowly back behind your head.','Keep your upper arms still — only your forearms move.'] },
+  { id:'rope-pushdown', name:'Rope Pushdown', day:'push', group:'Triceps', part:'Lateral Head',
+    equipment:'Cable machine + rope attachment', sets:3, reps:'12-15', rec:50,
+    muscles:'Triceps brachii — mainly the lateral head.',
+    weightNote:'The stack hangs from the high pulley; your triceps press the rope down against it.',
+    steps:['Face the high pulley and grip the rope with both hands.','Pin your elbows to your sides and keep them there.','Push the rope down until your arms are completely straight.','Split the rope ends apart slightly at the bottom and squeeze.','Let the rope rise slowly back to chest height — only forearms move.'] },
+  { id:'close-grip', name:'Smith Close-Grip Bench Press', day:'push', group:'Triceps', part:'Medial Head',
+    equipment:'Smith machine + flat bench', sets:3, reps:'12-15', rec:75,
+    muscles:'Triceps brachii — medial and lateral heads, plus chest.',
+    weightNote:'The bar rides the rails over your lower chest; the narrow grip shifts the work onto the triceps.',
+    steps:['Lie on the bench and grip the bar shoulder-width or slightly narrower.','Unrack and lower the bar slowly to your lower chest / upper stomach.','Keep your elbows close to your body as the bar descends.','Press up powerfully, focusing on your triceps.','Do not bounce the bar off your chest between reps.'] },
+  /* ---------------- PULL ---------------- */
+  { id:'lat-pulldown', name:'Wide-Grip Lat Pulldown', day:'pull', group:'Lats & Back', part:'Lats — Width',
+    equipment:'Lat pulldown machine', sets:3, reps:'12-15', rec:100,
+    muscles:'Latissimus dorsi (lats), biceps, rear deltoids.',
+    weightNote:'The stack pulls the bar up and away; your lats pull it down to your chest to build back width.',
+    steps:['Grip the bar wide with palms facing away from you.','Sit down and lock your thighs under the pads, chest tall.','Pull the bar down to your upper chest, leaning back only slightly.','Squeeze your lats hard at the bottom for a second.','Let the bar rise slowly until your arms are fully stretched overhead.'] },
+  { id:'seated-row', name:'Lever Seated Row', day:'pull', group:'Lats & Back', part:'Mid Back — Thickness',
+    equipment:'Plate-loaded seated row machine', sets:3, reps:'12-15', rec:90,
+    muscles:'Rhomboids, trapezius, lats — the mid-back thickness muscles.',
+    weightNote:'Plates load on the rear pegs of the lever arm; your mid-back pulls the handles into your torso.',
+    steps:['Load plates on the rear pegs and sit with your chest against the pad.','Grip the handles with your arms extended in front of you.','Pull the handles into your torso, driving your elbows straight back.','Squeeze your shoulder blades together hard at the back.','Extend your arms slowly back to the start, keeping your chest on the pad.'] },
+  { id:'one-arm-row', name:'One-Arm Dumbbell Row', day:'pull', group:'Lats & Back', part:'Lower Lats',
+    equipment:'Dumbbell + flat bench', sets:3, reps:'12-15', rec:45,
+    muscles:'Lower lats, rhomboids, biceps.',
+    weightNote:'The dumbbell hangs below your shoulder; the lower lat pulls it up to your hip.',
+    steps:['Place one knee and the same-side hand on the bench, back flat and parallel to the floor.','Hold the dumbbell in the free hand, arm hanging straight down.','Pull the dumbbell up to your hip, keeping your elbow tight to your body.','Squeeze your lat at the top for a second.','Lower slowly to a full stretch, then switch sides after the set.'] },
+  { id:'incline-curl', name:'Incline Dumbbell Curl', day:'pull', group:'Biceps', part:'Long Head',
+    equipment:'Dumbbells + incline bench', sets:3, reps:'12-15', rec:20,
+    muscles:'Biceps brachii — mainly the long head (the peak).',
+    weightNote:'The dumbbells hang behind your body line on the incline, stretching the long head of the biceps.',
+    steps:['Lie back on a bench set to about 45°, a dumbbell in each hand, arms hanging straight down.','Curl both dumbbells up without letting your upper arms swing forward.','Squeeze your biceps hard at the top.','Lower slowly all the way down to the full stretch.','Keep your head and back against the bench throughout.'] },
+  { id:'preacher-curl', name:'Machine Preacher Curl', day:'pull', group:'Biceps', part:'Short Head',
+    equipment:'Preacher curl machine', sets:3, reps:'12-15', rec:40,
+    muscles:'Biceps brachii — mainly the short head, plus brachialis.',
+    weightNote:'Your upper arms rest on the pad so there is no cheating — the biceps lift the handles alone.',
+    steps:['Adjust the seat so your upper arms rest flat on the angled pad.','Grip the handles with your arms extended but not locked.','Curl the handles up to a full biceps contraction.','Squeeze at the top for a second.','Lower slowly and stop just short of full lockout to keep tension on.'] },
+  { id:'hammer-curl', name:'Hammer Curl', day:'pull', group:'Biceps', part:'Brachialis',
+    equipment:'Dumbbells', sets:3, reps:'12-15', rec:25,
+    muscles:'Brachialis (under the biceps), biceps, forearm extensors.',
+    weightNote:'The neutral grip puts the load on the brachialis, which pushes the biceps up and adds arm thickness.',
+    steps:['Stand tall with a dumbbell in each hand, palms facing each other.','Curl both dumbbells up, keeping the neutral (hammer) grip the whole way.','Pin your elbows to your sides — do not swing.','Squeeze at the top, then lower slowly to full extension.','You can also alternate arms if you prefer.'] },
+  { id:'wrist-curl', name:'Wrist Curls', day:'pull', group:'Forearms', part:'Flexors',
+    equipment:'Barbell or dumbbells + bench', sets:3, reps:'12-15', rec:30,
+    muscles:'Forearm flexors — the underside of the forearms.',
+    weightNote:'The bar rests in your fingertips; the forearm flexors curl it up with wrist movement only.',
+    steps:['Sit on a bench and rest your forearms on your thighs, palms up, wrists just past your knees.','Let the bar roll down to your fingertips.','Curl your wrists up as high as possible, squeezing the forearms.','Lower slowly back down under control.','Keep your forearms glued to your thighs — only the wrists move.'] },
+  { id:'reverse-wrist', name:'Reverse Wrist Curls', day:'pull', group:'Forearms', part:'Extensors',
+    equipment:'Barbell or dumbbells + bench', sets:3, reps:'12-15', rec:20,
+    muscles:'Forearm extensors — the top side of the forearms.',
+    weightNote:'Palms face down, so the smaller extensor muscles on top of the forearm lift the load.',
+    steps:['Sit and rest your forearms on your thighs, palms facing down, wrists past your knees.','Lower the bar by bending your wrists downward.','Raise it back up as high as you can using the tops of your forearms.','Use a small, controlled range of motion.','Go lighter than regular wrist curls — these muscles are smaller.'] },
+  { id:'farmers-carry', name:"Farmer's Carry", day:'pull', group:'Forearms', part:'Grip',
+    equipment:'Heavy dumbbells', sets:3, reps:'40 steps', rec:50,
+    muscles:'Forearm flexors and grip, trapezius, core.',
+    weightNote:'The heaviest dumbbells you can hold hang at your sides — your grip carries the entire load.',
+    steps:['Pick up the heaviest dumbbells you can grip securely, one in each hand.','Stand tall: chest up, shoulders back and down, core braced.','Walk 40 steps with short, controlled strides.','Keep the dumbbells from swinging or touching your legs.','Set them down safely, rest, and repeat for the next set.'] },
+  /* ---------------- LEGS + CORE ---------------- */
+  { id:'smith-squat', name:'Smith Machine Squat', day:'legs', group:'Legs', part:'Quads',
+    equipment:'Smith machine', sets:3, reps:'12-15', rec:115,
+    muscles:'Quadriceps, glutes, hamstrings.',
+    weightNote:'The bar rests across your upper back on the rails; your quads and glutes drive it up.',
+    steps:['Set the bar at shoulder height and duck under it, resting it across your upper back.','Place your feet slightly in front of your body, shoulder-width apart.','Unrack, then squat down until your thighs are about parallel to the floor.','Drive up through your heels to stand tall.','Keep your chest up and knees tracking over your toes.'] },
+  { id:'leg-curl', name:'Seated Leg Curl', day:'legs', group:'Legs', part:'Hamstrings',
+    equipment:'Seated leg curl machine', sets:3, reps:'12-15', rec:70,
+    muscles:'Hamstrings (back of the thighs).',
+    weightNote:'The pad sits behind your ankles; your hamstrings curl it down and back against the stack.',
+    steps:['Sit in the machine and adjust the pad so it rests just behind your ankles.','Grip the handles and keep your back against the pad.','Curl your legs down and back as far as you comfortably can.','Squeeze your hamstrings hard at the bottom.','Return slowly to the start without letting the stack slam.'] },
+  { id:'calf-raise', name:'Standing Calf Raise', day:'legs', group:'Legs', part:'Calves',
+    equipment:'Calf raise machine or Smith machine', sets:3, reps:'12-15', rec:90,
+    muscles:'Gastrocnemius and soleus (calves).',
+    weightNote:'The pads rest on your shoulders; the entire load travels through your heels into your calves.',
+    steps:['Stand with the balls of your feet on the platform edge, shoulders under the pads.','Lower your heels below platform level for a deep stretch.','Press up onto your toes as high as possible.','Pause and squeeze for a full second at the top.','Lower slowly — take about 2 seconds on the way down.'] },
+  { id:'cable-crunch', name:'Cable Crunch', day:'legs', group:'Core/Abs', part:'Upper Abs',
+    equipment:'Cable machine + rope attachment', sets:3, reps:'12-15', rec:50,
+    muscles:'Rectus abdominis — mainly the upper abs.',
+    weightNote:'The stack pulls up through the rope behind your head; your abs curl your ribs toward your pelvis.',
+    steps:['Clip the rope to a high pulley and kneel facing the machine.','Hold the rope behind your head with both hands.','Curl your torso down, bringing your ribs toward your pelvis.','Keep your hips locked in place — the movement comes from your spine.','Return slowly to upright and repeat without resting the stack.'] },
+  { id:'captains-chair', name:"Captain's Chair Leg Raise", day:'legs', group:'Core/Abs', part:'Lower Abs',
+    equipment:"Captain's chair station", sets:3, reps:'12-15', rec:0,
+    muscles:'Rectus abdominis — mainly the lower abs, plus hip flexors.',
+    weightNote:'Bodyweight only — your lower abs lift the full weight of your legs.',
+    steps:["Rest your forearms on the pads and press your back firmly into the backrest.",'Let your legs hang straight down without touching the floor.','Raise your legs up to hip height, exhaling as you lift (bend the knees if straight legs are too hard).','Pause briefly at the top without swinging.','Lower slowly back down under full control.'] },
+  { id:'russian-twist', name:'Russian Twist', day:'legs', group:'Core/Abs', part:'Obliques',
+    equipment:'Medicine ball or dumbbell', sets:3, reps:'12-15', rec:15,
+    muscles:'Obliques (side abs) and the whole core.',
+    weightNote:'The ball is held at your chest; your obliques rotate it from side to side.',
+    steps:['Sit on the floor with knees bent and lean back slightly, chest tall.','Hold the ball or dumbbell with both hands in front of your chest.','Rotate your whole torso to one side and touch the weight down beside your hip.','Rotate across to the other side — that is one rep each way.','Move slowly and keep breathing; do not just swing your arms.'] }
+];
+var EX = {};
+EXERCISES.forEach(function (e) { EX[e.id] = e; });
+
+/* ============================== STATE ============================== */
+function lsGet(key, fallback) {
+  try { var v = localStorage.getItem('wheyfit.' + key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem('wheyfit.' + key, JSON.stringify(val)); } catch (e) {}
+}
+var favs = lsGet('favs', []);                 // [exerciseId]
+var savedWeights = lsGet('weights', {});      // {id: lb}
+var history = lsGet('history', []);           // [{ts, day, dur, entries:{id:[{w,r}]}}]
+var settings = lsGet('settings', { medEnabled: false, medTime: '21:00' });
+var session = lsGet('session', null);         // {day, start, weights:{id:lb}, log:{id:[{w,r}]}, lastWater:ts}
+
+var ui = { view: 'days', day: 'push', favOnly: false, showHistory: false };
+var detail = null;        // {id, tab, paused, sets:[{w,r}]}
+var rest = { endAt: 0, timer: null };
+
+function isFav(id) { return favs.indexOf(id) >= 0; }
+function toggleFav(id) {
+  var i = favs.indexOf(id);
+  if (i >= 0) favs.splice(i, 1); else favs.push(id);
+  lsSet('favs', favs);
+}
+function defaultWeight(ex) {
+  if (savedWeights[ex.id] != null) return savedWeights[ex.id];
+  if (session && session.weights && session.weights[ex.id] != null) return session.weights[ex.id];
+  return ex.rec;
+}
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
+}
+function fmtDate(ts) {
+  var d = new Date(ts);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) +
+    ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function starSVG() {
+  return '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+}
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(function () { t.classList.add('hidden'); }, 2400);
+}
+
+/* ============================== RENDER: LISTS ============================== */
+var mainEl = document.getElementById('main');
+
+function sortedList(list) {
+  return list.slice().sort(function (a, b) {
+    var fa = isFav(a.id) ? 0 : 1, fb = isFav(b.id) ? 0 : 1;
+    return fa - fb;
+  });
+}
+function cardHTML(ex) {
+  var done = session && session.log[ex.id] ? session.log[ex.id].length : 0;
+  return '<div class="card" data-open="' + ex.id + '">' +
+    '<img class="thumb" alt="' + esc(ex.name) + '" src="assets/img/' + ex.id + '.webp" data-gif="assets/' + ex.id + '.gif" loading="lazy">' +
+    '<div class="info">' +
+      '<div class="nm">' + esc(ex.name) + '</div>' +
+      '<div class="pt">' + esc(ex.part) + '</div>' +
+      '<div class="meta">' + ex.sets + ' sets × ' + esc(ex.reps) + ' reps</div>' +
+      (done ? '<div class="done-badge">' + done + '/' + ex.sets + ' sets logged</div>' : '') +
+    '</div>' +
+    '<button class="star' + (isFav(ex.id) ? ' on' : '') + '" data-star="' + ex.id + '" aria-label="Favorite">' + starSVG() + '</button>' +
+  '</div>';
+}
+var warmupHTML =
+  '<div class="warmup"><div class="wic">' +
+  '<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20v-4l4-7 3 4 2-2 3 5v4"/><circle cx="17.5" cy="4.5" r="1.6"/></svg>' +
+  '</div><div><b>Treadmill Walk — Warm-Up</b><p>5 minutes or 50 calories before every workout.</p></div></div>';
+
+function renderDays() {
+  var html = '<div class="daytabs">';
+  Object.keys(DAYS).forEach(function (k) {
+    html += '<button data-day="' + k + '"' + (ui.day === k ? ' class="on"' : '') + '>' +
+      DAYS[k].label + '<small>' + DAYS[k].sub + '</small></button>';
+  });
+  html += '</div>';
+  html += warmupHTML;
+  var list = EXERCISES.filter(function (e) { return e.day === ui.day; });
+  if (ui.favOnly) list = list.filter(function (e) { return isFav(e.id); });
+  if (!list.length) {
+    html += '<div class="empty">No favorites on this day yet.<br>Tap the star on any exercise to pin it here.</div>';
+  } else {
+    var lastGroup = null;
+    sortedList(list).forEach(function (ex) {
+      if (ex.group !== lastGroup) { html += '<div class="group-title"><span class="part-dot"></span>' + esc(ex.group) + '</div>'; lastGroup = ex.group; }
+      html += cardHTML(ex);
+    });
+  }
+  if (!session) {
+    html += '<div class="startbar"><button class="start-btn" id="startBtn">Start ' + DAYS[ui.day].label + ' Workout</button></div>';
+  }
+  mainEl.innerHTML = html;
+  bindCards();
+  var sb = document.getElementById('startBtn');
+  if (sb) sb.addEventListener('click', function () { openWeightsModal(ui.day); });
+}
+
+function renderMuscle() {
+  var html = '';
+  GROUPS.forEach(function (g) {
+    var list = EXERCISES.filter(function (e) { return e.group === g; });
+    if (ui.favOnly) list = list.filter(function (e) { return isFav(e.id); });
+    if (!list.length) return;
+    html += '<div class="group-title"><span class="part-dot"></span>' + esc(g) + '</div>';
+    sortedList(list).forEach(function (ex) { html += cardHTML(ex); });
+  });
+  if (!html) html = '<div class="empty">No favorites yet.<br>Tap the star on any exercise to pin it here.</div>';
+  mainEl.innerHTML = html;
+  bindCards();
+}
+
+function renderHistoryView() {
+  if (!history.length) {
+    mainEl.innerHTML = '<div class="group-title"><span class="part-dot"></span>Workout History</div>' +
+      '<div class="empty">No workouts saved yet.<br>Finish a workout with Stop &amp; Save and it will show up here.</div>';
+    return;
+  }
+  var html = '<div class="group-title"><span class="part-dot"></span>Workout History</div>';
+  history.slice().reverse().forEach(function (h) {
+    html += '<div class="hist-item"><div class="hd"><b>' + fmtDate(h.ts) + '</b>' +
+      '<span class="day">' + (DAYS[h.day] ? DAYS[h.day].label : h.day) + '</span>' +
+      '<span class="dur">' + fmtDur(h.dur) + '</span></div>';
+    Object.keys(h.entries).forEach(function (id) {
+      var ex = EX[id]; if (!ex) return;
+      var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
+      html += '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + sets + '</div></div>';
+    });
+    html += '</div>';
+  });
+  mainEl.innerHTML = html;
+}
+
+function render() {
+  document.getElementById('histBtn').classList.toggle('active', ui.showHistory);
+  if (ui.showHistory) { renderHistoryView(); return; }
+  if (ui.view === 'days') renderDays(); else renderMuscle();
+  observeThumbs();
+}
+
+/* Swap card stills to looping GIFs when they scroll into view */
+var thumbObs = null;
+function observeThumbs() {
+  var imgs = mainEl.querySelectorAll('img.thumb[data-gif]');
+  if (!('IntersectionObserver' in window)) {
+    imgs.forEach(function (im) { im.src = im.getAttribute('data-gif'); });
+    return;
+  }
+  if (thumbObs) thumbObs.disconnect();
+  thumbObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) {
+        var im = en.target;
+        im.src = im.getAttribute('data-gif');
+        thumbObs.unobserve(im);
+      }
+    });
+  }, { rootMargin: '120px' });
+  imgs.forEach(function (im) { thumbObs.observe(im); });
+}
+
+function bindCards() {
+  mainEl.querySelectorAll('[data-star]').forEach(function (btn) {
+    btn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      toggleFav(btn.getAttribute('data-star'));
+      render();
+      if (detail) syncDetailStar();
+    });
+  });
+  mainEl.querySelectorAll('[data-open]').forEach(function (card) {
+    card.addEventListener('click', function () { openDetail(card.getAttribute('data-open')); });
+  });
+  mainEl.querySelectorAll('[data-day]').forEach(function (btn) {
+    btn.addEventListener('click', function () { ui.day = btn.getAttribute('data-day'); render(); });
+  });
+}
+
+/* ============================== DETAIL ============================== */
+var detailRoot = document.getElementById('detailRoot');
+
+function exerciseHistory(id) {
+  var out = [];
+  history.forEach(function (h) {
+    if (h.entries[id]) out.push({ ts: h.ts, sets: h.entries[id] });
+  });
+  return out;
+}
+function openDetail(id) {
+  var prior = (session && session.log[id]) ? session.log[id].slice() : [];
+  detail = { id: id, tab: 'info', paused: false, sets: prior };
+  renderDetail();
+  document.body.style.overflow = 'hidden';
+}
+function closeDetail() {
+  detail = null;
+  detailRoot.innerHTML = '';
+  document.body.style.overflow = '';
+  render();
+}
+function syncDetailStar() {
+  if (!detail) return;
+  var b = detailRoot.querySelector('[data-dstar]');
+  if (b) b.classList.toggle('on', isFav(detail.id));
+}
+function detailTabHTML(ex) {
+  if (detail.tab === 'info') {
+    var steps = ex.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    return '<h3>How to do it</h3><ol class="steps">' + steps + '</ol>' +
+      '<h3>Details</h3>' +
+      '<div class="kv"><span>Equipment</span><b>' + esc(ex.equipment) + '</b></div>' +
+      '<div class="kv"><span>Sets × Reps</span><b>' + ex.sets + ' × ' + esc(ex.reps) + '</b></div>' +
+      '<div class="kv"><span>Recommended weight</span><b>' + (ex.rec > 0 ? ex.rec + ' lb' : 'Bodyweight') + '</b></div>' +
+      '<div class="kv"><span>Day</span><b>' + DAYS[ex.day].label + '</b></div>';
+  }
+  if (detail.tab === 'muscles') {
+    return '<h3>Target muscles</h3><div class="note">' + esc(ex.muscles) + '</div>' +
+      '<h3>Where the weight is</h3><div class="note">' + esc(ex.weightNote) + '</div>' +
+      '<h3>Focus</h3>' +
+      '<div class="kv"><span>Muscle group</span><b>' + esc(ex.group) + '</b></div>' +
+      '<div class="kv"><span>Part trained</span><b>' + esc(ex.part) + '</b></div>';
+  }
+  var eh = exerciseHistory(ex.id);
+  if (!eh.length) {
+    return '<div class="empty" style="margin-top:6px">Nothing logged for this exercise yet.<br>Log sets below and finish a workout to build your ' +
+      (detail.tab === 'history' ? 'history' : 'progress') + '.</div>';
+  }
+  if (detail.tab === 'history') {
+    return eh.slice().reverse().map(function (h) {
+      var sets = h.sets.map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(' &nbsp;·&nbsp; ');
+      return '<div class="prog-row"><span>' + fmtDate(h.ts) + '</span><b>' + sets + '</b></div>';
+    }).join('');
+  }
+  /* progress */
+  var best = 0, totalSets = 0, totalVol = 0;
+  eh.forEach(function (h) {
+    h.sets.forEach(function (s) { if (s.w > best) best = s.w; totalSets++; totalVol += s.w * s.r; });
+  });
+  var html = '<div class="kv"><span>Best weight</span><b>' + (best > 0 ? best + ' lb' : 'Bodyweight') + '</b></div>' +
+    '<div class="kv"><span>Workouts logged</span><b>' + eh.length + '</b></div>' +
+    '<div class="kv"><span>Total sets</span><b>' + totalSets + '</b></div>' +
+    '<div class="kv"><span>Total volume</span><b>' + totalVol.toLocaleString() + ' lb</b></div><h3>Session bests</h3>';
+  html += eh.slice().reverse().map(function (h) {
+    var b = 0; h.sets.forEach(function (s) { if (s.w > b) b = s.w; });
+    return '<div class="prog-row"><span>' + fmtDate(h.ts) + '</span><b>' + (b > 0 ? b + ' lb' : 'Bodyweight') + ' · ' + h.sets.length + ' sets</b></div>';
+  }).join('');
+  return html;
+}
+function renderDetail() {
+  var ex = EX[detail.id];
+  var w = defaultWeight(ex);
+  var defReps = ex.id === 'farmers-carry' ? 40 : 12;
+  var tabs = [['info', 'Info'], ['muscles', 'Muscles'], ['history', 'History'], ['progress', 'Progress']];
+  var tabBtns = tabs.map(function (t) {
+    return '<button data-dtab="' + t[0] + '"' + (detail.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>';
+  }).join('');
+  var setLog = detail.sets.length
+    ? detail.sets.map(function (s, i) { return '<b>Set ' + (i + 1) + ':</b> ' + (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(' &nbsp;·&nbsp; ')
+    : 'No sets logged yet this session.';
+  detailRoot.innerHTML =
+  '<div class="detail">' +
+    '<div class="detail-top">' +
+      '<button class="back-btn" id="dBack" aria-label="Back">‹</button>' +
+      '<div class="t"><b>' + esc(ex.name) + '</b><span>' + esc(ex.group) + ' · ' + esc(ex.part) + '</span></div>' +
+      '<button class="star' + (isFav(ex.id) ? ' on' : '') + '" data-dstar aria-label="Favorite">' + starSVG() + '</button>' +
+    '</div>' +
+    '<div class="gif-wrap">' +
+      '<img id="dGif" src="assets/' + ex.id + '.gif" alt="' + esc(ex.name) + ' demo">' +
+      '<button class="gif-toggle" id="gifToggle"></button>' +
+    '</div>' +
+    '<div class="logblock">' +
+      '<div class="circles">' +
+        '<div class="circle-box"><div class="circle"><div class="big" id="cReps">' + defReps + '</div><div class="small">' + (ex.id === 'farmers-carry' ? 'Steps' : 'Reps') + '</div></div><div class="cap">Target</div></div>' +
+        '<div class="circle-box"><button class="circle" id="cRest"><div class="big" id="cRestBig">60</div><div class="small">Rest sec</div></button><div class="cap">Tap to start rest</div></div>' +
+        '<div class="circle-box"><div class="circle" id="cSets"><div class="big" id="cSetsBig">' + detail.sets.length + '/' + ex.sets + '</div><div class="small">Sets</div></div><div class="cap">Sets done</div></div>' +
+      '</div>' +
+      '<div class="log-inputs">' +
+        '<div class="field"><label>Weight (lb)</label><input type="number" inputmode="decimal" id="inW" value="' + w + '"></div>' +
+        '<div class="field"><label>' + (ex.id === 'farmers-carry' ? 'Steps' : 'Reps') + '</label><input type="number" inputmode="numeric" id="inR" value="' + defReps + '"></div>' +
+        '<button class="plus-btn" id="logSet" aria-label="Log set">+</button>' +
+      '</div>' +
+      '<div class="setlog" id="setLog">' + setLog + '</div>' +
+    '</div>' +
+    '<div class="dtabs">' + tabBtns + '</div>' +
+    '<div class="dbody">' + detailTabHTML(ex) + '</div>' +
+  '</div>';
+
+  document.getElementById('dBack').addEventListener('click', closeDetail);
+  detailRoot.querySelector('[data-dstar]').addEventListener('click', function () { toggleFav(ex.id); syncDetailStar(); });
+  detailRoot.querySelectorAll('[data-dtab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      detail.tab = b.getAttribute('data-dtab');
+      detailRoot.querySelectorAll('[data-dtab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      detailRoot.querySelector('.dbody').innerHTML = detailTabHTML(ex);
+    });
+  });
+  var toggle = document.getElementById('gifToggle');
+  function paintToggle() {
+    toggle.innerHTML = detail.paused
+      ? '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg> Play'
+      : '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg> Pause';
+  }
+  paintToggle();
+  toggle.addEventListener('click', function () {
+    detail.paused = !detail.paused;
+    document.getElementById('dGif').src = detail.paused ? ('assets/img/' + ex.id + '.webp') : ('assets/' + ex.id + '.gif');
+    paintToggle();
+  });
+  var inR = document.getElementById('inR');
+  inR.addEventListener('input', function () { document.getElementById('cReps').textContent = inR.value || '0'; });
+  document.getElementById('cRest').addEventListener('click', function () { startRest(60); });
+  document.getElementById('logSet').addEventListener('click', function () { logSet(ex); });
+  paintRest();
+}
+function logSet(ex) {
+  var w = parseFloat(document.getElementById('inW').value) || 0;
+  var r = parseInt(document.getElementById('inR').value, 10) || 0;
+  if (r <= 0) { toast('Enter reps first'); return; }
+  detail.sets.push({ w: w, r: r });
+  if (session) {
+    if (!session.log[ex.id]) session.log[ex.id] = [];
+    session.log[ex.id].push({ w: w, r: r });
+    savedWeights[ex.id] = w; lsSet('weights', savedWeights);
+    saveSession();
+  }
+  document.getElementById('cSetsBig').textContent = detail.sets.length + '/' + ex.sets;
+  document.getElementById('cSets').classList.toggle('done', detail.sets.length >= ex.sets);
+  document.getElementById('setLog').innerHTML = detail.sets.map(function (s, i) {
+    return '<b>Set ' + (i + 1) + ':</b> ' + (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r;
+  }).join(' &nbsp;·&nbsp; ');
+  toast('Set ' + detail.sets.length + ' logged');
+  startRest(60);
+}
+
+/* ============================== REST TIMER ============================== */
+var audioCtx = null;
+function beep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    var t = audioCtx.currentTime;
+    [0, 0.22, 0.44].forEach(function (off) {
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t + off);
+      g.gain.exponentialRampToValueAtTime(0.35, t + off + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.18);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t + off); o.stop(t + off + 0.2);
+    });
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(200);
+}
+function startRest(sec) {
+  rest.endAt = Date.now() + sec * 1000;
+  if (rest.timer) clearInterval(rest.timer);
+  rest.timer = setInterval(tickRest, 250);
+  tickRest();
+}
+function stopRest() {
+  rest.endAt = 0;
+  if (rest.timer) clearInterval(rest.timer);
+  paintRest();
+}
+function tickRest() {
+  if (!rest.endAt) return;
+  if (Date.now() >= rest.endAt) { stopRest(); beep(); toast('Rest over — next set'); return; }
+  paintRest();
+}
+function paintRest() {
+  var left = rest.endAt ? Math.max(0, Math.ceil((rest.endAt - Date.now()) / 1000)) : 60;
+  var pill = document.getElementById('restPill');
+  pill.classList.toggle('hidden', !rest.endAt);
+  document.getElementById('restPillTime').textContent = left;
+  if (detail) {
+    var big = document.getElementById('cRestBig'), circ = document.getElementById('cRest');
+    if (big) { big.textContent = rest.endAt ? left : 60; }
+    if (circ) { circ.classList.toggle('resting', !!rest.endAt); }
+  }
+}
+document.getElementById('restPillSkip').addEventListener('click', stopRest);
+
+/* ============================== SESSION ============================== */
+var modalRoot = document.getElementById('modalRoot');
+var sessionTick = null;
+
+function saveSession() { lsSet('session', session); }
+function openWeightsModal(day) {
+  var list = EXERCISES.filter(function (e) { return e.day === day; });
+  var rows = list.map(function (ex) {
+    return '<div class="wrow"><img src="assets/img/' + ex.id + '.webp" alt="">' +
+      '<div class="wn"><b>' + esc(ex.name) + '</b><span>' + esc(ex.part) + ' · rec ' + (ex.rec > 0 ? ex.rec + ' lb' : 'bodyweight') + '</span></div>' +
+      '<input type="number" inputmode="decimal" data-wid="' + ex.id + '" value="' + defaultWeight(ex) + '"><span class="unit">lb</span></div>';
+  }).join('');
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Today\'s weights — ' + DAYS[day].label + '</h2>' +
+      '<div class="sub">Prefilled from your last session. Adjust anything that changed, then start.</div>' +
+      rows +
+      '<div class="actions"><button class="btn" id="mCancel">Cancel</button>' +
+      '<button class="btn primary" id="mStart">Start Workout</button></div>' +
+    '</div></div>';
+  document.getElementById('mCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('mStart').addEventListener('click', function () {
+    var weights = {};
+    modalRoot.querySelectorAll('[data-wid]').forEach(function (inp) {
+      weights[inp.getAttribute('data-wid')] = parseFloat(inp.value) || 0;
+    });
+    session = { day: day, start: Date.now(), weights: weights, log: {}, lastWater: Date.now() };
+    saveSession();
+    modalRoot.innerHTML = '';
+    paintSessionBar();
+    toast(DAYS[day].label + ' workout started');
+    if (ui.day !== day) { ui.day = day; }
+    ui.showHistory = false;
+    render();
+  });
+}
+function paintSessionBar() {
+  var bar = document.getElementById('sessionBar');
+  if (!session) {
+    bar.classList.add('hidden');
+    if (sessionTick) { clearInterval(sessionTick); sessionTick = null; }
+    return;
+  }
+  bar.classList.remove('hidden');
+  document.getElementById('sessionLabel').textContent = DAYS[session.day].label + ' · in progress';
+  function tick() {
+    document.getElementById('sessionTime').textContent = fmtDur((Date.now() - session.start) / 1000);
+  }
+  tick();
+  if (sessionTick) clearInterval(sessionTick);
+  sessionTick = setInterval(tick, 1000);
+}
+function stopSession() {
+  if (!session) return;
+  var dur = Math.max(1, Math.round((Date.now() - session.start) / 1000));
+  var entries = {};
+  Object.keys(session.log).forEach(function (id) {
+    if (session.log[id] && session.log[id].length) entries[id] = session.log[id];
+  });
+  Object.keys(session.weights || {}).forEach(function (id) {
+    if (entries[id] && entries[id].length) {
+      savedWeights[id] = entries[id][entries[id].length - 1].w;
+    } else {
+      savedWeights[id] = session.weights[id];
+    }
+  });
+  lsSet('weights', savedWeights);
+  history.push({ ts: session.start, day: session.day, dur: dur, entries: entries });
+  lsSet('history', history);
+  session = null;
+  lsSet('session', null);
+  paintSessionBar();
+  dismissBanner('water');
+  toast('Workout saved to History');
+  ui.showHistory = true;
+  render();
+}
+document.getElementById('stopBtn').addEventListener('click', stopSession);
+
+/* ============================== REMINDERS ============================== */
+var bannersEl = document.getElementById('banners');
+var shownBanners = {};
+function showBanner(kind, html) {
+  if (shownBanners[kind]) return;
+  shownBanners[kind] = true;
+  var d = document.createElement('div');
+  d.className = 'banner ' + kind;
+  d.id = 'banner-' + kind;
+  d.innerHTML = '<span>' + html + '</span><button data-dismiss="' + kind + '">OK</button>';
+  bannersEl.appendChild(d);
+  d.querySelector('[data-dismiss]').addEventListener('click', function () { dismissBanner(kind); });
+  if (navigator.vibrate) navigator.vibrate(120);
+}
+function dismissBanner(kind) {
+  var d = document.getElementById('banner-' + kind);
+  if (d) d.remove();
+  shownBanners[kind] = false;
+}
+function checkReminders() {
+  /* water: every 30 min while a session runs */
+  if (session) {
+    if (Date.now() - (session.lastWater || session.start) >= 30 * 60 * 1000) {
+      session.lastWater = Date.now();
+      saveSession();
+      showBanner('water', 'Time to drink some water — take a few sips before your next set.');
+    }
+  }
+  /* medicine: at the user-set time, while the app is open */
+  if (settings.medEnabled && settings.medTime) {
+    var now = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    var cur = p(now.getHours()) + ':' + p(now.getMinutes());
+    var key = now.toDateString() + ' ' + settings.medTime;
+    if (cur === settings.medTime && settings._lastMedShown !== key) {
+      settings._lastMedShown = key;
+      lsSet('settings', settings);
+      showBanner('med', 'Medicine reminder — it is ' + settings.medTime + '. Time for your medicine.');
+    }
+  }
+}
+setInterval(checkReminders, 15000);
+
+/* ============================== SETTINGS ============================== */
+document.getElementById('setBtn').addEventListener('click', function () {
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Settings</h2>' +
+      '<div class="sub">Reminders show as a banner while WheyFit is open.</div>' +
+      '<div class="switchrow"><b>Medicine reminder</b>' +
+        '<label class="tgl"><input type="checkbox" id="medOn"' + (settings.medEnabled ? ' checked' : '') + '><span class="tr"></span></label></div>' +
+      '<div class="setrow" style="margin-top:14px"><label>Reminder time</label>' +
+        '<input type="time" id="medTime" value="' + (settings.medTime || '21:00') + '"></div>' +
+      '<div class="setrow"><label>Water reminder during workouts</label>' +
+        '<div style="font-size:14px;color:var(--muted);font-weight:600">Automatic — every 30 minutes while a workout session is running.</div></div>' +
+      '<div class="actions"><button class="btn" id="sCancel">Cancel</button>' +
+      '<button class="btn primary" id="sSave">Save</button></div>' +
+    '</div></div>';
+  document.getElementById('sCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('sSave').addEventListener('click', function () {
+    settings.medEnabled = document.getElementById('medOn').checked;
+    settings.medTime = document.getElementById('medTime').value || '21:00';
+    lsSet('settings', settings);
+    modalRoot.innerHTML = '';
+    toast('Settings saved');
+    checkReminders();
+  });
+});
+
+/* ============================== TOP-LEVEL BINDINGS ============================== */
+document.getElementById('viewSeg').querySelectorAll('button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    ui.view = b.getAttribute('data-view');
+    ui.showHistory = false;
+    document.getElementById('viewSeg').querySelectorAll('button').forEach(function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    render();
+  });
+});
+document.getElementById('favChip').addEventListener('click', function () {
+  ui.favOnly = !ui.favOnly;
+  ui.showHistory = false;
+  this.classList.toggle('on', ui.favOnly);
+  render();
+});
+document.getElementById('histBtn').addEventListener('click', function () {
+  ui.showHistory = !ui.showHistory;
+  render();
+});
+
+/* ============================== INIT ============================== */
+if (session && !session.log) session.log = {};
+paintSessionBar();
+render();
+checkReminders();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
+</script>
+</body>
+</html>
