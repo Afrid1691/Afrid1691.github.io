@@ -477,6 +477,23 @@ button.circle:active{border-color:var(--accent);}
 
 <script>
 'use strict';
+/* Record page load errors (e.g. a failed Firebase SDK import) so the
+   offline sign-in screen can say what actually went wrong. Module-import
+   failures surface here; image/media errors are ignored. */
+window.__wfLoadError = '';
+window.addEventListener('error', function (e) {
+  try {
+    var t = e && e.target;
+    if (t && t.tagName && (t.tagName === 'IMG' || t.tagName === 'LINK')) return;
+    var file = (e && e.filename) || '';
+    var msg = (e && e.message) || '';
+    if (file.indexOf('gstatic') >= 0 || file.indexOf('firebase') >= 0 ||
+        msg.indexOf('import') >= 0 || msg.indexOf('Failed to fetch') >= 0 ||
+        (t && t.tagName === 'SCRIPT')) {
+      window.__wfLoadError = (file ? file.split('/').slice(-2).join('/') + ': ' : '') + (msg || 'A script failed to load.');
+    }
+  } catch (err) {}
+}, true);
 /* ============================== DATA ============================== */
 var DAYS = {
   push: { label: 'Push', sub: 'Chest · Shoulders · Triceps' },
@@ -2565,6 +2582,7 @@ function showAuth(mode) {
   if (mode === 'offline') {
     h += '<h1>You’re offline</h1>' +
       '<p class="lede">WheyFit couldn’t reach sign-in. Your data is safe on this phone — connect to the internet and try again.</p>' +
+      (window.__wfLoadError ? '<p class="fineprint" style="margin-top:4px">What went wrong: ' + esc(window.__wfLoadError) + '</p>' : '') +
       '<div class="actions"><button class="btn primary" id="authRetry" style="flex:1">Try again</button></div>' +
       '<div class="auth-alt"><button class="auth-link" id="authGuest">Browse exercises offline</button></div>';
   } else if (mode === 'link-sent') {
@@ -2804,7 +2822,8 @@ try {
   onAuthStateChanged(auth, function (user) { window.__wfOnAuth(user); });
 } catch (e) {
   /* SDK failed to load/init — the classic script's fallback timer shows the
-     offline sign-in screen. */
+     offline sign-in screen, which now reports the recorded error. */
+  try { window.__wfLoadError = 'Firebase start failed: ' + (e && e.message ? e.message : e); } catch (err) {}
 }
 </script>
 </body>
