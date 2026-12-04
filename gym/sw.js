@@ -1,6 +1,6 @@
 /* WheyFit service worker — caches the app shell so it works offline after first load.
    Media (GIFs/stills) is cached opportunistically at runtime, cache-first. */
-var CACHE = 'wheyfit-v7';
+var CACHE = 'wheyfit-v8';
 var CORE = [
   './',
   './index.html',

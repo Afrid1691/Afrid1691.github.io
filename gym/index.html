@@ -24,7 +24,7 @@ html,body{margin:0;padding:0;}
 body{
   background:var(--bg); color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  padding-bottom:calc(24px + var(--sab));
+  padding-bottom:calc(88px + var(--sab));
   overscroll-behavior-y:none;
 }
 button{font-family:inherit; cursor:pointer;}
@@ -238,7 +238,7 @@ button.circle:active{border-color:var(--accent);}
 
 /* ---------- Rest pill ---------- */
 .rest-pill{
-  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + var(--sab)); z-index:55;
+  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(88px + var(--sab)); z-index:55;
   background:#0e2a3f; border:1px solid #1c4d73; color:#bfe3ff; border-radius:999px;
   padding:10px 18px; font-weight:900; font-size:15px; display:flex; gap:10px; align-items:center;
   box-shadow:0 8px 28px rgba(0,0,0,.5);
@@ -291,10 +291,115 @@ button.circle:active{border-color:var(--accent);}
 .tgl input:checked + .tr{background:var(--green);}
 .tgl input:checked + .tr:before{transform:translateX(22px);}
 .toast{
-  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(78px + var(--sab)); z-index:80;
+  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(100px + var(--sab)); z-index:80;
   background:#1d3a28; border:1px solid var(--green); color:#c9f5dd; padding:11px 18px; border-radius:999px;
   font-weight:800; font-size:14px; box-shadow:0 8px 28px rgba(0,0,0,.5); white-space:nowrap;
 }
+/* ---------- Bottom tab bar ---------- */
+.tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:50;
+  display:flex; background:rgba(16,19,26,.97); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--border); padding:6px 8px calc(8px + var(--sab));
+}
+.tabbar button{
+  flex:1; border:0; background:transparent; color:var(--muted); font-size:12px; font-weight:800;
+  display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px;
+}
+.tabbar button svg{width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+.tabbar button.on{color:var(--accent);}
+
+/* ---------- Today page ---------- */
+.sumrow{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.sumcard{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; min-width:0;}
+.sumcard .lbl{font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted);}
+.sumcard .big{font-size:22px; font-weight:900; margin-top:5px; white-space:nowrap;}
+.sumcard .big small{font-size:13px; color:var(--muted); font-weight:700;}
+.pbar{height:8px; background:var(--bg2); border-radius:99px; margin-top:9px; overflow:hidden;}
+.pbar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:99px;}
+.pbar.over i{background:var(--red);}
+.sumcard .st{font-size:12.5px; font-weight:700; color:var(--muted); margin-top:7px;}
+.sumcard .st.over{color:#ff8f8f;}
+.sumcard .st.under{color:#8fe6b6;}
+.waterbtns{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+.wbtn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:9px; padding:7px 10px; font-size:13px; font-weight:800;}
+.wbtn:active{background:var(--accent); color:#14100c; border-color:var(--accent);}
+.wcustom{display:flex; gap:6px; margin-top:6px;}
+.wcustom input{
+  width:74px; background:var(--bg2); border:1px solid var(--border); color:var(--text);
+  border-radius:9px; padding:7px 8px; font-size:14px; font-weight:800; text-align:center;
+  -moz-appearance:textfield; appearance:textfield;
+}
+.wcustom input::-webkit-outer-spin-button,.wcustom input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.link-btn{background:none; border:0; color:var(--accent2); font-size:12.5px; font-weight:800; padding:0; margin-top:8px; text-align:left;}
+.today-workout{background:linear-gradient(135deg,#1c2733,#141a24); border:1px solid #2b4a63; border-radius:16px; padding:15px; margin-bottom:4px;}
+.today-workout b{font-size:17px;}
+.today-workout p{margin:3px 0 0; color:var(--muted); font-size:13px; font-weight:600;}
+.rec-line{font-size:13.5px; font-weight:700; line-height:1.5; color:#ffd9a8; background:#2a1d0c; border:1px solid #5a3d16; border-radius:12px; padding:11px 13px; margin-top:10px;}
+.rec-line.ok{color:#b7ecc9; background:#0f2c1e; border-color:#1e4d33;}
+.cat-label{font-size:12px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--accent2); margin:15px 2px 7px;}
+.meal-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:11px 12px; margin-bottom:8px;}
+.meal-row .mn{flex:1; min-width:0;}
+.meal-row .mn b{font-size:14.5px; display:block;}
+.meal-row .mn span{color:var(--muted); font-size:12.5px; font-weight:700;}
+.meal-row .mc{font-weight:900; font-size:14.5px; white-space:nowrap;}
+.meal-row .mc small{display:block; font-size:11.5px; color:var(--muted); font-weight:700; text-align:right;}
+.del-btn{background:transparent; border:0; color:var(--muted2); font-size:19px; padding:2px 6px; flex:0 0 auto;}
+.add-btn{width:100%; padding:13px; border:1px dashed var(--border); background:var(--card); color:var(--text); border-radius:13px; font-size:14.5px; font-weight:800; margin-top:4px;}
+.add-btn:active{background:var(--card2);}
+.mini-btn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:9px; padding:8px 12px; font-size:13px; font-weight:800; flex:0 0 auto;}
+.mini-btn.primary{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.mini-btn.danger{border-color:#5a2020; color:#ff8f8f;}
+.tot-row{display:flex; justify-content:space-between; align-items:baseline; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:13px; margin-bottom:8px;}
+.tot-row .tl{font-size:13px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.7px;}
+.tot-row .tv{font-size:18px; font-weight:900;}
+.tot-row .tv small{font-size:13px; color:var(--muted); font-weight:700;}
+.status-line{font-size:15px; font-weight:900; margin:2px 2px 10px;}
+.status-line.over{color:#ff8f8f;}
+.status-line.under{color:#8fe6b6;}
+.recipe-card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px; margin-bottom:10px;}
+.recipe-card b{font-size:15.5px;}
+.recipe-card .rmeta{color:var(--muted); font-size:13px; font-weight:700; margin-top:3px;}
+.recipe-card .rmiss{color:var(--accent2); font-size:13px; font-weight:700; margin-top:5px;}
+.recipe-card .rsteps{color:var(--muted); font-size:13px; line-height:1.55; margin:8px 0 0; padding-left:18px;}
+.recipe-card .rsteps li{margin-bottom:3px;}
+.recipe-card .ractions{display:flex; gap:8px; margin-top:11px;}
+.cat-pills{display:flex; gap:7px; margin-bottom:12px; flex-wrap:wrap;}
+.cat-pills button{border:1px solid var(--border); background:var(--card); color:var(--muted); border-radius:999px; padding:8px 14px; font-size:13.5px; font-weight:800;}
+.cat-pills button.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.search-inp{width:100%; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:13px; font-size:15px; font-weight:600; margin-bottom:12px;}
+.serv-inp{width:62px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:9px 6px; font-size:15px; font-weight:800; text-align:center; -moz-appearance:textfield; appearance:textfield;}
+.serv-inp::-webkit-outer-spin-button,.serv-inp::-webkit-inner-spin-button{-webkit-appearance:none;}
+
+/* ---------- Profile & onboarding ---------- */
+.ob-field{margin-bottom:16px;}
+.ob-field label{display:block; font-size:12px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin-bottom:7px;}
+.ob-field input,.ob-field select{
+  width:100%; background:var(--card); border:1px solid var(--border); color:var(--text);
+  border-radius:12px; padding:14px; font-size:17px; font-weight:700; color-scheme:dark;
+  -moz-appearance:textfield; appearance:textfield;
+}
+.ob-field input::-webkit-outer-spin-button,.ob-field input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.ob-row{display:flex; gap:10px;}
+.ob-row .ob-field{flex:1;}
+.pill-row{display:flex; gap:8px; flex-wrap:wrap;}
+.pill{border:1px solid var(--border); background:var(--card); color:var(--muted); border-radius:999px; padding:9px 14px; font-size:14px; font-weight:800;}
+.pill.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.fineprint{font-size:12.5px; color:var(--muted2); font-weight:600; line-height:1.5;}
+.onboard{position:fixed; inset:0; z-index:90; background:var(--bg); overflow-y:auto; padding:calc(20px + var(--sat)) 20px calc(30px + var(--sab));}
+.onboard .inner{max-width:480px; margin:0 auto;}
+.onboard h1{font-size:26px; margin:8px 0 4px;}
+.onboard .lede{color:var(--muted); font-size:15px; line-height:1.5; font-weight:600; margin-bottom:18px;}
+.ob-dots{display:flex; gap:6px; margin:0 0 18px;}
+.ob-dots i{width:26px; height:5px; border-radius:99px; background:var(--border);}
+.ob-dots i.on{background:var(--accent);}
+.result-box{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin:14px 0;}
+.result-box .big{font-size:21px; font-weight:900; line-height:1.25;}
+.result-box p{margin:8px 0 0; color:var(--muted); font-size:14.5px; line-height:1.55; font-weight:600;}
+.result-box p b{color:var(--text);}
+.profile-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:15px; margin-bottom:12px;}
+.profile-card h3{margin:0 0 12px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--muted);}
+.profile-card .who{font-size:19px; font-weight:900;}
+.profile-card .who-sub{color:var(--muted); font-size:13.5px; font-weight:600; margin-top:3px;}
 </style>
 </head>
 <body>
@@ -313,7 +418,7 @@ button.circle:active{border-color:var(--accent);}
     <button data-view="days" class="on">Days</button>
     <button data-view="muscle">By Muscle</button>
   </div>
-  <div class="chips">
+  <div class="chips" id="chipRow">
     <button class="chip" id="favChip"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>Favorites</button>
   </div>
 </header>
@@ -331,6 +436,12 @@ button.circle:active{border-color:var(--accent);}
 
 <main id="main"></main>
 
+<nav class="tabbar" id="tabBar">
+  <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</button>
+  <button data-tab="exercises"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11"/></svg>Exercises</button>
+  <button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>Your Profile</button>
+</nav>
+
 <div class="rest-pill hidden" id="restPill">
   <span>Rest&nbsp;<span id="restPillTime">60</span>s</span>
   <button id="restPillSkip">Skip</button>
@@ -338,6 +449,7 @@ button.circle:active{border-color:var(--accent);}
 
 <div id="detailRoot"></div>
 <div id="modalRoot"></div>
+<div id="onboardRoot"></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -537,7 +649,7 @@ var histLog = lsGet('history', []);           // [{ts, day, dur, entries:{id:[{w
 var settings = lsGet('settings', { medEnabled: false, medTime: '21:00' });
 var session = lsGet('session', null);         // {day, start, weights:{id:lb}, log:{id:[{w,r}]}, lastWater:ts}
 
-var ui = { view: 'days', day: 'push', favOnly: false, showHistory: false };
+var ui = { tab: 'today', view: 'days', day: 'push', favOnly: false, showHistory: false };
 var detail = null;        // {id, tab, paused, sets:[{w,r}]}
 var rest = { endAt: 0, timer: null };
 
@@ -572,6 +684,269 @@ function toast(msg) {
   t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toast._h);
   toast._h = setTimeout(function () { t.classList.add('hidden'); }, 2400);
+}
+
+/* ============================== MEALS / WATER / PROFILE ============================== */
+/* Food database — standard USDA-style values per serving. */
+var FOODS = [
+  { id:'egg', name:'Egg (1 large)', unit:'1 egg', cal:70, pro:6 },
+  { id:'egg-whites', name:'Egg whites (3)', unit:'3 whites', cal:51, pro:11 },
+  { id:'chicken-breast', name:'Chicken breast (150 g cooked)', unit:'150 g', cal:248, pro:46 },
+  { id:'grilled-chicken-sandwich', name:'Grilled chicken sandwich', unit:'1 sandwich', cal:380, pro:32 },
+  { id:'rotisserie-chicken', name:'Rotisserie chicken (150 g)', unit:'150 g', cal:290, pro:38 },
+  { id:'turkey-breast', name:'Turkey breast (100 g)', unit:'100 g', cal:135, pro:24 },
+  { id:'ground-beef', name:'Ground beef 90/10 (100 g cooked)', unit:'100 g', cal:176, pro:26 },
+  { id:'salmon', name:'Salmon (150 g)', unit:'150 g', cal:310, pro:34 },
+  { id:'tuna', name:'Tuna, canned in water (120 g)', unit:'120 g', cal:132, pro:29 },
+  { id:'shrimp', name:'Shrimp (100 g)', unit:'100 g', cal:85, pro:20 },
+  { id:'pork-tenderloin', name:'Pork tenderloin (100 g)', unit:'100 g', cal:143, pro:26 },
+  { id:'tofu', name:'Tofu (100 g)', unit:'100 g', cal:76, pro:8 },
+  { id:'white-rice', name:'White rice (1 cup cooked)', unit:'1 cup', cal:205, pro:4 },
+  { id:'brown-rice', name:'Brown rice (1 cup cooked)', unit:'1 cup', cal:216, pro:5 },
+  { id:'pasta', name:'Pasta (1 cup cooked)', unit:'1 cup', cal:220, pro:8 },
+  { id:'quinoa', name:'Quinoa (1 cup cooked)', unit:'1 cup', cal:222, pro:8 },
+  { id:'oats', name:'Oats (1/2 cup dry)', unit:'1/2 cup', cal:154, pro:5 },
+  { id:'bread', name:'Bread slice (whole wheat)', unit:'1 slice', cal:79, pro:4 },
+  { id:'bagel', name:'Bagel', unit:'1 bagel', cal:290, pro:11 },
+  { id:'flour-tortilla', name:'Flour tortilla', unit:'1 tortilla', cal:140, pro:4 },
+  { id:'corn-tortilla', name:'Corn tortilla', unit:'1 tortilla', cal:46, pro:1 },
+  { id:'sweet-potato', name:'Sweet potato (1 medium)', unit:'1 medium', cal:112, pro:2 },
+  { id:'lentils', name:'Lentils (1 cup cooked)', unit:'1 cup', cal:230, pro:18 },
+  { id:'black-beans', name:'Black beans (1 cup cooked)', unit:'1 cup', cal:227, pro:15 },
+  { id:'chickpeas', name:'Chickpeas (1 cup cooked)', unit:'1 cup', cal:269, pro:15 },
+  { id:'whey', name:'Whey protein shake (1 scoop)', unit:'1 scoop', cal:120, pro:24 },
+  { id:'greek-yogurt', name:'Greek yogurt, plain nonfat (170 g)', unit:'170 g', cal:100, pro:17 },
+  { id:'cottage-cheese', name:'Cottage cheese (1/2 cup)', unit:'1/2 cup', cal:110, pro:14 },
+  { id:'whole-milk', name:'Whole milk (1 cup)', unit:'1 cup', cal:149, pro:8 },
+  { id:'skim-milk', name:'Skim milk (1 cup)', unit:'1 cup', cal:83, pro:8 },
+  { id:'cheese', name:'Cheese slice, cheddar (28 g)', unit:'1 slice', cal:113, pro:7 },
+  { id:'protein-bar', name:'Protein bar', unit:'1 bar', cal:210, pro:20 },
+  { id:'banana', name:'Banana', unit:'1 banana', cal:105, pro:1 },
+  { id:'apple', name:'Apple', unit:'1 apple', cal:95, pro:1 },
+  { id:'orange', name:'Orange', unit:'1 orange', cal:62, pro:1 },
+  { id:'blueberries', name:'Blueberries (1 cup)', unit:'1 cup', cal:84, pro:1 },
+  { id:'strawberries', name:'Strawberries (1 cup)', unit:'1 cup', cal:49, pro:1 },
+  { id:'mango', name:'Mango (1 cup)', unit:'1 cup', cal:99, pro:1 },
+  { id:'avocado', name:'Avocado (1/2)', unit:'1/2 avocado', cal:120, pro:2 },
+  { id:'almonds', name:'Almonds (28 g)', unit:'28 g', cal:164, pro:6 },
+  { id:'peanut-butter', name:'Peanut butter (2 tbsp)', unit:'2 tbsp', cal:188, pro:8 },
+  { id:'mixed-nuts', name:'Mixed nuts (28 g)', unit:'28 g', cal:170, pro:5 },
+  { id:'hummus', name:'Hummus (1/4 cup)', unit:'1/4 cup', cal:100, pro:3 },
+  { id:'granola', name:'Granola (1/4 cup)', unit:'1/4 cup', cal:120, pro:3 },
+  { id:'broccoli', name:'Broccoli (1 cup)', unit:'1 cup', cal:55, pro:4 },
+  { id:'carrots', name:'Carrots (1 cup)', unit:'1 cup', cal:52, pro:1 },
+  { id:'spinach', name:'Spinach (1 cup raw)', unit:'1 cup', cal:7, pro:1 },
+  { id:'cucumber', name:'Cucumber (1 cup)', unit:'1 cup', cal:16, pro:1 },
+  { id:'tomato', name:'Tomato (1 medium)', unit:'1 medium', cal:22, pro:1 },
+  { id:'olive-oil', name:'Olive oil (1 tbsp)', unit:'1 tbsp', cal:119, pro:0 }
+];
+var FOOD = {};
+FOODS.forEach(function (f) { FOOD[f.id] = f; });
+
+/* Healthy recipes — grilled/baked/steamed, high-protein, no deep-fried or heavy-sugar.
+   ings: [foodId, servings]. Calories/protein are computed from the food database. */
+var RECIPES = [
+  { id:'r-chicken-rice', name:'Grilled Chicken & Rice Bowl', cat:'Lunch',
+    ings:[['chicken-breast',1],['white-rice',1],['broccoli',1],['olive-oil',1]],
+    steps:['Grill the chicken breast until cooked through, then slice it.','Cook the rice and steam the broccoli.','Drizzle with olive oil and serve everything in one bowl.'] },
+  { id:'r-salmon-sweet', name:'Baked Salmon & Sweet Potato', cat:'Dinner',
+    ings:[['salmon',1],['sweet-potato',1],['broccoli',1]],
+    steps:['Bake the salmon at 200°C for 12–15 minutes.','Bake or microwave the sweet potato until soft.','Steam the broccoli and plate it all together.'] },
+  { id:'r-tuna-wrap', name:'Tuna Salad Wrap', cat:'Lunch',
+    ings:[['tuna',1],['flour-tortilla',1],['avocado',1],['cucumber',1],['tomato',1]],
+    steps:['Mix the tuna with mashed avocado instead of mayo.','Dice the cucumber and tomato and fold them in.','Spoon into the tortilla, roll it up and eat.'] },
+  { id:'r-yogurt-parfait', name:'Greek Yogurt Parfait', cat:'Breakfast',
+    ings:[['greek-yogurt',1],['blueberries',1],['granola',1]],
+    steps:['Spoon the yogurt into a bowl.','Top with blueberries and granola.','Eat right away so the granola stays crunchy.'] },
+  { id:'r-chicken-burrito', name:'Chicken Burrito Bowl', cat:'Dinner',
+    ings:[['chicken-breast',1],['brown-rice',1],['black-beans',1],['avocado',1]],
+    steps:['Grill and slice the chicken breast.','Cook the rice and warm the black beans.','Build the bowl with rice, beans, chicken and sliced avocado.'] },
+  { id:'r-egg-omelette', name:'Egg White Omelette', cat:'Breakfast',
+    ings:[['egg-whites',1],['cheese',1],['spinach',1],['tomato',1]],
+    steps:['Whisk the egg whites and pour into a hot non-stick pan.','Add spinach, diced tomato and cheese.','Fold in half once set and slide onto a plate.'] },
+  { id:'r-overnight-oats', name:'Overnight Oats', cat:'Breakfast',
+    ings:[['oats',1],['skim-milk',1],['banana',1],['peanut-butter',1]],
+    steps:['Stir the oats and milk together in a jar.','Top with sliced banana and peanut butter.','Chill overnight and eat cold in the morning.'] },
+  { id:'r-cottage-bowl', name:'Cottage Cheese Berry Bowl', cat:'Snack',
+    ings:[['cottage-cheese',1],['strawberries',1],['almonds',1]],
+    steps:['Spoon the cottage cheese into a bowl.','Top with strawberries and almonds.','A quick high-protein snack, ready in a minute.'] },
+  { id:'r-shrimp-stirfry', name:'Shrimp & Veggie Stir-Fry', cat:'Dinner',
+    ings:[['shrimp',1],['brown-rice',1],['broccoli',1],['carrots',1],['olive-oil',1]],
+    steps:['Cook the rice and set aside.','Sauté the shrimp in olive oil for 2–3 minutes per side.','Stir-fry the broccoli and carrots, then toss everything together.'] },
+  { id:'r-turkey-wraps', name:'Turkey & Hummus Wraps', cat:'Lunch',
+    ings:[['turkey-breast',1],['hummus',1],['cucumber',1],['tomato',1]],
+    steps:['Spread hummus over the turkey slices.','Add cucumber and tomato strips.','Roll up and eat — no bread needed.'] },
+  { id:'r-tofu-quinoa', name:'Tofu & Quinoa Bowl', cat:'Dinner',
+    ings:[['tofu',1],['quinoa',1],['broccoli',1],['olive-oil',1]],
+    steps:['Cook the quinoa and steam the broccoli.','Pan-fry the tofu cubes in olive oil until golden.','Combine in a bowl and serve.'] },
+  { id:'r-lentil-bowl', name:'Hearty Lentil Bowl', cat:'Lunch',
+    ings:[['lentils',1],['carrots',1],['tomato',1],['olive-oil',1]],
+    steps:['Simmer the lentils until tender, about 20 minutes.','Stir in diced carrots and tomato.','Finish with olive oil and serve warm.'] },
+  { id:'r-chicken-pasta', name:'Grilled Chicken Pasta', cat:'Dinner',
+    ings:[['chicken-breast',1],['pasta',1],['tomato',1],['olive-oil',1]],
+    steps:['Cook the pasta and grill the chicken.','Toss the pasta with diced tomato and olive oil.','Top with sliced chicken and serve.'] },
+  { id:'r-tuna-chickpea', name:'Tuna & Chickpea Salad', cat:'Lunch',
+    ings:[['tuna',1],['chickpeas',1],['cucumber',1],['tomato',1],['olive-oil',1]],
+    steps:['Drain the tuna and chickpeas and mix in a bowl.','Dice the cucumber and tomato and fold in.','Drizzle with olive oil and serve chilled.'] },
+  { id:'r-beef-tacos', name:'Lean Beef Tacos', cat:'Dinner',
+    ings:[['ground-beef',1],['corn-tortilla',1],['cheese',1],['tomato',1]],
+    steps:['Brown the ground beef in a pan and drain any fat.','Warm the corn tortillas.','Fill with beef, cheese and diced tomato.'] },
+  { id:'r-salmon-rice', name:'Salmon Rice Bowl', cat:'Lunch',
+    ings:[['salmon',1],['white-rice',1],['avocado',1],['cucumber',1]],
+    steps:['Bake the salmon and cook the rice.','Slice the avocado and cucumber.','Build the bowl with rice on the bottom and salmon on top.'] },
+  { id:'r-pb-shake', name:'PB Banana Protein Shake', cat:'Snack',
+    ings:[['whey',1],['banana',1],['whole-milk',1],['peanut-butter',1]],
+    steps:['Add the milk, banana, whey and peanut butter to a blender.','Blend until smooth, about 30 seconds.','Pour into a glass and drink right away.'] },
+  { id:'r-egg-avocado-toast', name:'Egg & Avocado Toast', cat:'Breakfast',
+    ings:[['egg',1],['bread',1],['avocado',1]],
+    steps:['Toast the bread and fry or boil the egg.','Mash the avocado onto the toast.','Top with the egg and serve.'] },
+  { id:'r-greek-chicken-salad', name:'Greek Chicken Salad', cat:'Lunch',
+    ings:[['chicken-breast',1],['greek-yogurt',1],['cucumber',1],['tomato',1]],
+    steps:['Grill the chicken and dice it once cool.','Stir in the yogurt, cucumber and tomato.','Season and serve chilled.'] },
+  { id:'r-pork-sweet', name:'Pork & Sweet Potato Plate', cat:'Dinner',
+    ings:[['pork-tenderloin',1],['sweet-potato',1],['broccoli',1]],
+    steps:['Grill or bake the pork tenderloin until cooked through.','Bake the sweet potato and steam the broccoli.','Slice the pork and plate it all together.'] },
+  { id:'r-shrimp-tacos', name:'Shrimp Tacos', cat:'Dinner',
+    ings:[['shrimp',1],['corn-tortilla',1],['avocado',1],['tomato',1]],
+    steps:['Sauté the shrimp for 2–3 minutes per side.','Warm the corn tortillas.','Fill with shrimp, avocado and diced tomato.'] },
+  { id:'r-quinoa-chickpea', name:'Quinoa Chickpea Bowl', cat:'Lunch',
+    ings:[['quinoa',1],['chickpeas',1],['cucumber',1],['tomato',1],['olive-oil',1]],
+    steps:['Cook the quinoa and let it cool slightly.','Mix in the chickpeas, cucumber and tomato.','Drizzle with olive oil and serve.'] }
+];
+function recipeTotals(r) {
+  var cal = 0, pro = 0;
+  r.ings.forEach(function (ing) { var f = FOOD[ing[0]]; if (f) { cal += f.cal * ing[1]; pro += f.pro * ing[1]; } });
+  return { cal: Math.round(cal), pro: Math.round(pro) };
+}
+
+/* ============================== BODY PROFILE CALC ============================== */
+var ACTIVITY = {
+  sedentary: { label: 'Sedentary (desk job, little exercise)', mult: 1.2 },
+  light: { label: 'Lightly active (1–3 days/week)', mult: 1.375 },
+  active: { label: 'Active (3–5 days/week)', mult: 1.55 },
+  very: { label: 'Very active (6–7 days/week)', mult: 1.725 }
+};
+function profileHeightCm(p) {
+  if (!p) return 0;
+  if (p.heightUnit === 'cm') return p.heightCm || 0;
+  return ((p.heightFt || 0) * 12 + (p.heightIn || 0)) * 2.54;
+}
+function profileWeightKg(p) {
+  if (!p) return 0;
+  if (p.weightUnit === 'kg') return p.weightKg || 0;
+  return (p.weightLb || 0) * 0.453592;
+}
+/* Returns BMI, healthy range, maintenance and a suggested daily intake.
+   General estimate only — not medical advice. */
+function bodyCalc(p) {
+  if (!p) return null;
+  var cm = profileHeightCm(p), kg = profileWeightKg(p);
+  if (!cm || !kg || !p.age) return null;
+  var m = cm / 100;
+  var bmi = kg / (m * m);
+  var loKg = 18.5 * m * m, hiKg = 24.9 * m * m;
+  var loLb = Math.round(loKg * 2.20462), hiLb = Math.round(hiKg * 2.20462);
+  var lb = Math.round(kg * 2.20462);
+  var status = bmi < 18.5 ? 'underweight' : (bmi > 24.9 ? 'overweight' : 'healthy');
+  var diffLb = status === 'overweight' ? lb - hiLb : (status === 'underweight' ? loLb - lb : 0);
+  var bmr = 10 * kg + 6.25 * cm - 5 * p.age + 5; /* Mifflin-St Jeor, men */
+  var act = ACTIVITY[p.activity] || ACTIVITY.light;
+  var maint = Math.round(bmr * act.mult);
+  var suggested = status === 'overweight' ? maint - 500 : (status === 'underweight' ? maint + 300 : maint);
+  if (suggested < 1500) suggested = 1500;
+  return { bmi: bmi, status: status, loLb: loLb, hiLb: hiLb, lb: lb, diffLb: diffLb, maint: maint, suggested: suggested };
+}
+function bodyStatusText(b) {
+  if (!b) return '';
+  if (b.status === 'healthy') return 'You are in a healthy range for your height.';
+  if (b.status === 'overweight') return 'You are about ' + b.diffLb + ' lb over the healthy range for your height.';
+  return 'You are about ' + b.diffLb + ' lb under the healthy range for your height.';
+}
+
+/* ============================== MEALS / WATER / PREP STATE ============================== */
+/* IMPORTANT: existing data (favs, weights, history, settings, session) is untouched.
+   Profile, meals, water and prep live in their own keys. */
+var profile = lsGet('profile', null);           // {name, passcode, age, heightUnit, heightFt, heightIn, heightCm, weightUnit, weightLb, weightKg, activity}
+var targets = lsGet('targets', { cal: 2500, water: 3000 });
+var mealsByDay = lsGet('meals', {});            // { 'YYYY-MM-DD': [{id, cat, name, cal, pro, servings, ts}] }
+var waterByDay = lsGet('water', {});            // { 'YYYY-MM-DD': ml }
+var prepByDay = lsGet('prep', {});              // { 'YYYY-MM-DD': [{id, name, cal, pro, cat, time}] }
+
+function dateKey(d) {
+  d = d || new Date();
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function fmtDayLabel(key) {
+  var parts = key.split('-');
+  var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function todayKey() { return dateKey(new Date()); }
+function saveTargets() { lsSet('targets', targets); }
+function dayMeals(k) { return mealsByDay[k || todayKey()] || []; }
+function dayWater(k) { return waterByDay[k || todayKey()] || 0; }
+function dayPrep(k) { return prepByDay[k || todayKey()] || []; }
+function dayTotals(k) {
+  var t = { cal: 0, pro: 0 };
+  dayMeals(k).forEach(function (m) { t.cal += m.cal; t.pro += m.pro; });
+  return t;
+}
+function uid(prefix) { return prefix + Date.now().toString(36) + Math.floor(Math.random() * 999); }
+function addMeal(cat, name, cal, pro, servings) {
+  var k = todayKey();
+  if (!mealsByDay[k]) mealsByDay[k] = [];
+  mealsByDay[k].push({ id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro), servings: servings || 1, ts: Date.now() });
+  lsSet('meals', mealsByDay);
+}
+function deleteMeal(id) {
+  var k = todayKey();
+  mealsByDay[k] = (mealsByDay[k] || []).filter(function (m) { return m.id !== id; });
+  lsSet('meals', mealsByDay);
+}
+function addWater(ml) {
+  var k = todayKey();
+  waterByDay[k] = (waterByDay[k] || 0) + ml;
+  lsSet('water', waterByDay);
+}
+function addPrep(item) {
+  var k = todayKey();
+  if (!prepByDay[k]) prepByDay[k] = [];
+  item.id = uid('p');
+  prepByDay[k].push(item);
+  lsSet('prep', prepByDay);
+}
+function deletePrep(id) {
+  var k = todayKey();
+  prepByDay[k] = (prepByDay[k] || []).filter(function (p) { return p.id !== id; });
+  lsSet('prep', prepByDay);
+}
+function markPrepEaten(id) {
+  var k = todayKey(), item = null;
+  prepByDay[k] = (prepByDay[k] || []).filter(function (p) { if (p.id === id) { item = p; return false; } return true; });
+  lsSet('prep', prepByDay);
+  if (item) addMeal(item.cat, item.name, item.cal, item.pro, 1);
+}
+function suggestedWaterGoal() {
+  if (!profile) return null;
+  var kg = profileWeightKg(profile);
+  if (!kg) return null;
+  return Math.round(kg * 35 / 250) * 250; /* ~35 ml per kg, rounded to nearest 250 ml */
+}
+/* Simple rule-based suggestion from today's intake vs target. A suggestion, never a medical claim. */
+function recLine() {
+  var t = dayTotals();
+  var diff = t.cal - targets.cal;
+  if (diff > 0) return { cls: '', text: 'You are ' + diff + ' cal over target — add a 10–15 min treadmill finisher after today\'s workout, or +1 set on today\'s exercises.' };
+  if (diff < -400) return { cls: 'ok', text: 'You are ' + (-diff) + ' cal under target — keep sets standard today and eat to your target.' };
+  return { cls: 'ok', text: 'You are on track — ' + Math.max(0, -diff) + ' cal left today. Keep it steady.' };
+}
+function todayDay() {
+  var days = ['push', 'pull', 'legs'];
+  var now = new Date();
+  var start = new Date(now.getFullYear(), 0, 0);
+  var doy = Math.floor((now - start) / 86400000);
+  return days[doy % 3];
 }
 
 /* ============================== RENDER: LISTS ============================== */
@@ -669,6 +1044,617 @@ function render() {
   if (ui.showHistory) { renderHistoryView(); return; }
   if (ui.view === 'days') renderDays(); else renderMuscle();
   observeThumbs();
+}
+
+function render() {
+  document.getElementById('histBtn').classList.toggle('active', ui.showHistory);
+  paintTabBar();
+  if (ui.tab === 'today') { renderToday(); return; }
+  if (ui.tab === 'profile') { renderProfile(); return; }
+  if (ui.showHistory) { renderHistoryView(); return; }
+  if (ui.view === 'days') renderDays(); else renderMuscle();
+  observeThumbs();
+}
+function paintTabBar() {
+  var onEx = ui.tab === 'exercises';
+  document.getElementById('viewSeg').classList.toggle('hidden', !onEx);
+  document.getElementById('chipRow').classList.toggle('hidden', !onEx);
+  document.querySelectorAll('#tabBar [data-tab]').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-tab') === ui.tab);
+  });
+}
+function switchTab(t) {
+  ui.tab = t;
+  ui.showHistory = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ============================== RENDER: TODAY ============================== */
+var MEAL_CATS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+
+function renderToday() {
+  var t = dayTotals();
+  var calDiff = t.cal - targets.cal;
+  var calPct = targets.cal > 0 ? Math.min(100, Math.round(t.cal / targets.cal * 100)) : 0;
+  var w = dayWater();
+  var wPct = targets.water > 0 ? Math.min(100, Math.round(w / targets.water * 100)) : 0;
+  var calStatus = calDiff > 0
+    ? '<div class="st over">' + calDiff + ' cal over target</div>'
+    : '<div class="st under">' + (-calDiff) + ' cal left today</div>';
+  var rec = recLine();
+  var day = todayDay();
+  var dayEx = EXERCISES.filter(function (e) { return e.day === day; });
+
+  var html = '<div class="sumrow">' +
+    '<div class="sumcard"><div class="lbl">Calories</div>' +
+      '<div class="big">' + t.cal + ' <small>/ ' + targets.cal + ' goal</small></div>' +
+      '<div class="pbar' + (calDiff > 0 ? ' over' : '') + '"><i style="width:' + calPct + '%"></i></div>' +
+      calStatus +
+      '<button class="link-btn" data-open-targets>Edit target</button></div>' +
+    '<div class="sumcard"><div class="lbl">Water</div>' +
+      '<div class="big">' + w + ' <small>/ ' + targets.water + ' ml</small></div>' +
+      '<div class="pbar"><i style="width:' + wPct + '%"></i></div>' +
+      '<div class="waterbtns"><button class="wbtn" data-water-add="250">+250 ml</button>' +
+      '<button class="wbtn" data-water-add="500">+500 ml</button></div>' +
+      '<div class="wcustom"><input type="number" inputmode="numeric" id="wCustom" placeholder="ml" min="0">' +
+      '<button class="wbtn" id="wCustomAdd">Add</button></div></div>' +
+  '</div>';
+
+  /* Today's workout */
+  html += '<div class="group-title"><span class="part-dot"></span>Today\'s Workout</div>' +
+    '<div class="today-workout"><b>' + DAYS[day].label + ' Day</b>' +
+    '<p>' + DAYS[day].sub + ' · ' + dayEx.length + ' exercises · rotates daily</p>' +
+    '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" id="startTodayBtn">Start ' + DAYS[day].label + ' Workout</button></div></div>' +
+    '<div class="rec-line ' + rec.cls + '">' + esc(rec.text) + '</div>';
+
+  /* Today's Intake */
+  html += '<div class="group-title"><span class="part-dot"></span>Today\'s Intake</div>';
+  var meals = dayMeals();
+  MEAL_CATS.forEach(function (cat) {
+    var catMeals = meals.filter(function (m) { return m.cat === cat; });
+    if (!catMeals.length) return;
+    var catCal = 0, catPro = 0;
+    catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
+    html += '<div class="cat-label">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
+    catMeals.forEach(function (m) {
+      html += '<div class="meal-row"><div class="mn"><b>' + esc(m.name) + '</b>' +
+        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein</span></div>' +
+        '<div class="mc">' + m.cal + ' cal</div>' +
+        '<button class="del-btn" data-meal-del="' + m.id + '" aria-label="Delete">×</button></div>';
+    });
+  });
+  if (!meals.length) {
+    html += '<div class="empty">Nothing logged yet today.<br>Tap Add meal to log what you ate.</div>';
+  }
+  html += '<div class="tot-row"><span class="tl">Total today</span>' +
+    '<span class="tv">' + t.cal + ' cal <small>· ' + t.pro + ' g protein</small></span></div>' +
+    '<div class="status-line ' + (calDiff > 0 ? 'over' : 'under') + '">' +
+    (calDiff > 0 ? calDiff + ' cal over your ' + targets.cal + ' target' : (-calDiff) + ' cal left of your ' + targets.cal + ' target') + '</div>' +
+    '<button class="add-btn" data-add-meal>+ Add meal</button>';
+
+  /* Meal Prep */
+  html += '<div class="group-title"><span class="part-dot"></span>Meal Prep</div>';
+  var prep = dayPrep();
+  if (!prep.length) {
+    html += '<div class="empty">Nothing planned yet.<br>Plan meals ahead and mark them eaten when you have them.</div>';
+  }
+  prep.forEach(function (p) {
+    html += '<div class="meal-row"><div class="mn"><b>' + esc(p.name) + '</b>' +
+      '<span>' + esc(p.cat) + (p.time ? ' · ' + esc(p.time) : '') + ' · ' + p.pro + ' g protein</span></div>' +
+      '<div class="mc">' + p.cal + ' cal</div>' +
+      '<button class="mini-btn primary" data-prep-eaten="' + p.id + '">Mark eaten</button>' +
+      '<button class="del-btn" data-prep-del="' + p.id + '" aria-label="Delete">×</button></div>';
+  });
+  html += '<button class="add-btn" data-plan-meal>+ Plan a meal</button>';
+
+  /* Recipe maker entry */
+  html += '<div class="group-title"><span class="part-dot"></span>Make a Meal</div>' +
+    '<div class="today-workout"><b>What do you have at home?</b>' +
+    '<p>Pick your ingredients and WheyFit finds healthy recipes you can make — with calories counted.</p>' +
+    '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" data-recipe-open>Find recipes</button></div></div>';
+
+  /* Past days */
+  html += pastDaysHTML();
+
+  mainEl.innerHTML = html;
+
+  mainEl.querySelectorAll('[data-water-add]').forEach(function (b) {
+    b.addEventListener('click', function () { addWater(parseInt(b.getAttribute('data-water-add'), 10)); render(); });
+  });
+  var wAdd = document.getElementById('wCustomAdd');
+  if (wAdd) wAdd.addEventListener('click', function () {
+    var v = parseInt(document.getElementById('wCustom').value, 10);
+    if (v > 0) { addWater(v); render(); toast(v + ' ml logged'); }
+  });
+  mainEl.querySelectorAll('[data-open-targets]').forEach(function (b) {
+    b.addEventListener('click', openTargetsModal);
+  });
+  var sb = document.getElementById('startTodayBtn');
+  if (sb) sb.addEventListener('click', function () { openWeightsModal(day); });
+  mainEl.querySelectorAll('[data-meal-del]').forEach(function (b) {
+    b.addEventListener('click', function () { deleteMeal(b.getAttribute('data-meal-del')); render(); });
+  });
+  mainEl.querySelectorAll('[data-add-meal]').forEach(function (b) {
+    b.addEventListener('click', function () { openMealModal(); });
+  });
+  mainEl.querySelectorAll('[data-prep-eaten]').forEach(function (b) {
+    b.addEventListener('click', function () { markPrepEaten(b.getAttribute('data-prep-eaten')); render(); toast('Logged as eaten'); });
+  });
+  mainEl.querySelectorAll('[data-prep-del]').forEach(function (b) {
+    b.addEventListener('click', function () { deletePrep(b.getAttribute('data-prep-del')); render(); });
+  });
+  mainEl.querySelectorAll('[data-plan-meal]').forEach(function (b) {
+    b.addEventListener('click', openPrepModal);
+  });
+  mainEl.querySelectorAll('[data-recipe-open]').forEach(function (b) {
+    b.addEventListener('click', openRecipeModal);
+  });
+}
+
+function pastDaysHTML() {
+  var keys = [];
+  Object.keys(mealsByDay).forEach(function (k) { if (k !== todayKey() && dayMeals(k).length) keys.push(k); });
+  Object.keys(waterByDay).forEach(function (k) { if (k !== todayKey() && dayWater(k) > 0 && keys.indexOf(k) < 0) keys.push(k); });
+  keys.sort().reverse();
+  keys = keys.slice(0, 7);
+  if (!keys.length) return '';
+  var html = '<div class="group-title"><span class="part-dot"></span>Past Days</div>';
+  keys.forEach(function (k) {
+    var t = dayTotals(k), w = dayWater(k);
+    var diff = t.cal - targets.cal;
+    var st = t.cal ? (diff > 0 ? diff + ' cal over' : (-diff) + ' cal left') : 'no meals logged';
+    html += '<div class="meal-row"><div class="mn"><b>' + esc(fmtDayLabel(k)) + '</b>' +
+      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water</span></div>' +
+      '<div class="mc">' + st + '</div></div>';
+  });
+  return html;
+}
+
+/* ============================== RENDER: PROFILE ============================== */
+function renderProfile() {
+  var b = profile ? bodyCalc(profile) : null;
+  var wg = suggestedWaterGoal();
+  var html = '';
+
+  /* My Account */
+  html += '<div class="group-title"><span class="part-dot"></span>My Account</div>' +
+    '<div class="profile-card">' +
+    (profile
+      ? '<div class="who">' + esc(profile.name) + '</div><div class="who-sub">Your account lives on this phone — no server, no sign-in needed on other devices.</div>'
+      : '<div class="who">No account yet</div><div class="who-sub">Set up your profile to get your personal plan.</div>') +
+    '<div style="display:flex;gap:8px;margin-top:14px">' +
+    '<button class="mini-btn" id="editAccountBtn">' + (profile ? 'Edit account' : 'Create account') + '</button></div></div>';
+
+  /* My Body */
+  var p = profile || { age: '', heightUnit: 'ft', heightFt: '', heightIn: '', heightCm: '', weightUnit: 'lb', weightLb: '', weightKg: '', activity: 'light' };
+  html += '<div class="group-title"><span class="part-dot"></span>My Body</div>' +
+    '<div class="profile-card"><h3>Height · Weight · Age · Activity</h3>' +
+    '<div class="ob-row">' +
+      '<div class="ob-field"><label>Age</label><input type="number" inputmode="numeric" id="bpAge" value="' + (p.age || '') + '" placeholder="25"></div>' +
+      '<div class="ob-field"><label>Activity</label><select id="bpActivity">' +
+        Object.keys(ACTIVITY).map(function (k) { return '<option value="' + k + '"' + (p.activity === k ? ' selected' : '') + '>' + ACTIVITY[k].label + '</option>'; }).join('') +
+      '</select></div></div>' +
+    '<div class="ob-field"><label>Height</label><div class="pill-row" style="margin-bottom:10px">' +
+      '<button class="pill' + (p.heightUnit !== 'cm' ? ' on' : '') + '" data-hunit="ft">ft / in</button>' +
+      '<button class="pill' + (p.heightUnit === 'cm' ? ' on' : '') + '" data-hunit="cm">cm</button></div>' +
+      '<div class="ob-row" id="bpHeightFt"' + (p.heightUnit === 'cm' ? ' style="display:none"' : '') + '>' +
+        '<input type="number" inputmode="numeric" id="bpFt" value="' + (p.heightFt || '') + '" placeholder="ft">' +
+        '<input type="number" inputmode="numeric" id="bpIn" value="' + (p.heightIn || '') + '" placeholder="in"></div>' +
+      '<div id="bpHeightCm"' + (p.heightUnit !== 'cm' ? ' style="display:none"' : '') + '>' +
+        '<input type="number" inputmode="decimal" id="bpCm" value="' + (p.heightCm || '') + '" placeholder="cm"></div></div>' +
+    '<div class="ob-field"><label>Weight</label><div class="pill-row" style="margin-bottom:10px">' +
+      '<button class="pill' + (p.weightUnit !== 'kg' ? ' on' : '') + '" data-wunit="lb">lb</button>' +
+      '<button class="pill' + (p.weightUnit === 'kg' ? ' on' : '') + '" data-wunit="kg">kg</button></div>' +
+      '<div id="bpWeightLb"' + (p.weightUnit === 'kg' ? ' style="display:none"' : '') + '>' +
+        '<input type="number" inputmode="decimal" id="bpLb" value="' + (p.weightLb || '') + '" placeholder="lb"></div>' +
+      '<div id="bpWeightKg"' + (p.weightUnit !== 'kg' ? ' style="display:none"' : '') + '>' +
+        '<input type="number" inputmode="decimal" id="bpKg" value="' + (p.weightKg || '') + '" placeholder="kg"></div></div>' +
+    '<div id="bpCalc"></div>' +
+    '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+      '<button class="mini-btn primary" id="bpSave">Save My Body</button>' +
+      '<button class="mini-btn" id="bpUseTarget" style="display:none">Use this as my target</button></div>' +
+    '<div class="fineprint" style="margin-top:12px">General estimate only — not medical advice. Your suggested intake is never set below 1,500 kcal.</div></div>';
+
+  /* Goals */
+  html += '<div class="group-title"><span class="part-dot"></span>Daily Goals</div>' +
+    '<div class="profile-card"><h3>Calorie target · Water goal</h3>' +
+    '<div class="ob-row">' +
+      '<div class="ob-field"><label>Calories (kcal)</label><input type="number" inputmode="numeric" id="goalCal" value="' + targets.cal + '"></div>' +
+      '<div class="ob-field"><label>Water (ml)</label><input type="number" inputmode="numeric" id="goalWater" value="' + targets.water + '"></div></div>' +
+    (wg ? '<div class="fineprint" style="margin-bottom:12px">Based on your weight, about ' + wg + ' ml of water a day is a good goal. <button class="link-btn" id="applyWaterGoal" style="margin-top:0">Apply ' + wg + ' ml</button></div>' : '') +
+    '<button class="mini-btn primary" id="goalSave">Save goals</button></div>';
+
+  /* Reminders (same content as Settings) */
+  html += '<div class="group-title"><span class="part-dot"></span>Reminders</div>' +
+    '<div class="profile-card"><h3>Medicine · Water</h3>' +
+    '<div class="switchrow"><b>Medicine reminder</b>' +
+      '<label class="tgl"><input type="checkbox" id="pfMedOn"' + (settings.medEnabled ? ' checked' : '') + '><span class="tr"></span></label></div>' +
+    '<div class="setrow" style="margin-top:14px"><label>Reminder time</label>' +
+      '<input type="time" id="pfMedTime" value="' + (settings.medTime || '21:00') + '"></div>' +
+    '<div class="fineprint">Water reminder during workouts: automatic — every 30 minutes while a workout session is running.</div>' +
+    '<div style="margin-top:14px"><button class="mini-btn primary" id="pfSaveRem">Save reminders</button></div></div>';
+
+  /* About + reset */
+  html += '<div class="group-title"><span class="part-dot"></span>About</div>' +
+    '<div class="profile-card"><div style="text-align:center;font-size:12px;color:var(--muted)">WheyFit © 2026 Afrid Mohammed. All rights reserved.</div>' +
+    (profile ? '<div style="text-align:center;margin-top:16px"><button class="mini-btn danger" id="resetProfileBtn">Reset / start over</button></div>' : '') +
+    '</div>';
+
+  mainEl.innerHTML = html;
+
+  /* --- body calc live --- */
+  var draft = {
+    age: p.age, heightUnit: p.heightUnit || 'ft', heightFt: p.heightFt, heightIn: p.heightIn, heightCm: p.heightCm,
+    weightUnit: p.weightUnit || 'lb', weightLb: p.weightLb, weightKg: p.weightKg, activity: p.activity || 'light'
+  };
+  function readDraft() {
+    draft.age = parseInt(document.getElementById('bpAge').value, 10) || 0;
+    draft.activity = document.getElementById('bpActivity').value;
+    draft.heightFt = parseFloat(document.getElementById('bpFt').value) || 0;
+    draft.heightIn = parseFloat(document.getElementById('bpIn').value) || 0;
+    draft.heightCm = parseFloat(document.getElementById('bpCm').value) || 0;
+    draft.weightLb = parseFloat(document.getElementById('bpLb').value) || 0;
+    draft.weightKg = parseFloat(document.getElementById('bpKg').value) || 0;
+  }
+  function paintCalc() {
+    readDraft();
+    var calc = bodyCalc(draft);
+    var box = document.getElementById('bpCalc');
+    var useBtn = document.getElementById('bpUseTarget');
+    if (!calc) {
+      box.innerHTML = '<div class="fineprint">Enter your age, height and weight to see your BMI, healthy weight range and suggested daily calories.</div>';
+      useBtn.style.display = 'none';
+      return;
+    }
+    box.innerHTML = '<div class="result-box" style="margin:0"><div class="big">BMI ' + calc.bmi.toFixed(1) + ' — ' + (calc.status === 'healthy' ? 'in a healthy range' : calc.status) + '</div>' +
+      '<p>For your height, a healthy weight is about <b>' + calc.loLb + ' to ' + calc.hiLb + ' lb</b>. ' + bodyStatusText(calc) + '</p>' +
+      '<p>Maintenance is about <b>' + calc.maint.toLocaleString() + ' kcal</b> a day. Suggested intake: <b>' + calc.suggested.toLocaleString() + ' kcal</b>.</p></div>';
+    useBtn.style.display = '';
+    useBtn.onclick = function () {
+      targets.cal = calc.suggested;
+      saveTargets();
+      toast('Target set to ' + calc.suggested + ' kcal');
+      render();
+    };
+  }
+  ['bpAge', 'bpFt', 'bpIn', 'bpCm', 'bpLb', 'bpKg'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', paintCalc);
+  });
+  document.getElementById('bpActivity').addEventListener('change', paintCalc);
+  document.querySelectorAll('[data-hunit]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      draft.heightUnit = btn.getAttribute('data-hunit');
+      document.getElementById('bpHeightFt').style.display = draft.heightUnit === 'cm' ? 'none' : '';
+      document.getElementById('bpHeightCm').style.display = draft.heightUnit === 'cm' ? '' : 'none';
+      document.querySelectorAll('[data-hunit]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      paintCalc();
+    });
+  });
+  document.querySelectorAll('[data-wunit]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      draft.weightUnit = btn.getAttribute('data-wunit');
+      document.getElementById('bpWeightLb').style.display = draft.weightUnit === 'kg' ? 'none' : '';
+      document.getElementById('bpWeightKg').style.display = draft.weightUnit === 'kg' ? '' : 'none';
+      document.querySelectorAll('[data-wunit]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      paintCalc();
+    });
+  });
+  paintCalc();
+  document.getElementById('bpSave').addEventListener('click', function () {
+    readDraft();
+    if (!profile) profile = {};
+    profile.age = draft.age;
+    profile.heightUnit = draft.heightUnit; profile.heightFt = draft.heightFt; profile.heightIn = draft.heightIn; profile.heightCm = draft.heightCm;
+    profile.weightUnit = draft.weightUnit; profile.weightLb = draft.weightLb; profile.weightKg = draft.weightKg;
+    profile.activity = draft.activity;
+    lsSet('profile', profile);
+    toast('Body profile saved');
+    render();
+  });
+
+  document.getElementById('editAccountBtn').addEventListener('click', openAccountModal);
+  document.getElementById('goalSave').addEventListener('click', function () {
+    var c = parseInt(document.getElementById('goalCal').value, 10);
+    var w = parseInt(document.getElementById('goalWater').value, 10);
+    if (c > 0) targets.cal = c;
+    if (w > 0) targets.water = w;
+    saveTargets();
+    toast('Goals saved');
+    render();
+  });
+  var awg = document.getElementById('applyWaterGoal');
+  if (awg) awg.addEventListener('click', function () {
+    targets.water = wg;
+    saveTargets();
+    toast('Water goal set to ' + wg + ' ml');
+    render();
+  });
+  document.getElementById('pfSaveRem').addEventListener('click', function () {
+    settings.medEnabled = document.getElementById('pfMedOn').checked;
+    settings.medTime = document.getElementById('pfMedTime').value || '21:00';
+    lsSet('settings', settings);
+    toast('Reminders saved');
+    checkReminders();
+  });
+  var rp = document.getElementById('resetProfileBtn');
+  if (rp) rp.addEventListener('click', function () {
+    if (rp.getAttribute('data-arm')) {
+      profile = null;
+      lsSet('profile', null);
+      toast('Profile cleared — starting over');
+      showOnboarding();
+      return;
+    }
+    rp.setAttribute('data-arm', '1');
+    rp.textContent = 'Tap again to confirm reset';
+    setTimeout(function () { rp.removeAttribute('data-arm'); rp.textContent = 'Reset / start over'; }, 4000);
+  });
+}
+
+/* ============================== MODALS: MEALS / RECIPES / PREP / TARGETS ============================== */
+function openTargetsModal() {
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Daily goals</h2>' +
+      '<div class="sub">Your calorie target and water goal for each day.</div>' +
+      '<div class="ob-row">' +
+        '<div class="ob-field"><label>Calories (kcal)</label><input type="number" inputmode="numeric" id="tgCal" value="' + targets.cal + '"></div>' +
+        '<div class="ob-field"><label>Water (ml)</label><input type="number" inputmode="numeric" id="tgWater" value="' + targets.water + '"></div></div>' +
+      '<div class="actions"><button class="btn" id="tgCancel">Cancel</button>' +
+      '<button class="btn primary" id="tgSave">Save</button></div>' +
+    '</div></div>';
+  document.getElementById('tgCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('tgSave').addEventListener('click', function () {
+    var c = parseInt(document.getElementById('tgCal').value, 10);
+    var w = parseInt(document.getElementById('tgWater').value, 10);
+    if (c > 0) targets.cal = c;
+    if (w > 0) targets.water = w;
+    saveTargets();
+    modalRoot.innerHTML = '';
+    toast('Goals saved');
+    render();
+  });
+}
+
+function openMealModal(prefCat) {
+  var selCat = prefCat || 'Breakfast';
+  var query = '';
+  function foodRows() {
+    var q = query.trim().toLowerCase();
+    return FOODS.filter(function (f) { return !q || f.name.toLowerCase().indexOf(q) >= 0; }).map(function (f) {
+      return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + '</b>' +
+        '<span>' + f.cal + ' cal · ' + f.pro + ' g protein · per ' + esc(f.unit) + '</span></div>' +
+        '<input type="number" inputmode="decimal" min="0.25" step="0.25" value="1" class="serv-inp" data-serv="' + f.id + '">' +
+        '<button class="mini-btn" data-addfood="' + f.id + '">Add</button></div>';
+    }).join('') || '<div class="empty">No foods match that search.</div>';
+  }
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Add a meal</h2>' +
+      '<div class="sub">Pick a category, then a food — or add your own below.</div>' +
+      '<div class="cat-pills" id="mealCats">' +
+        MEAL_CATS.map(function (c) { return '<button data-cat="' + c + '"' + (c === selCat ? ' class="on"' : '') + '>' + c + '</button>'; }).join('') +
+      '</div>' +
+      '<input class="search-inp" id="foodSearch" placeholder="Search foods… (egg, chicken, rice…)">' +
+      '<div id="foodList">' + foodRows() + '</div>' +
+      '<div class="cat-label">Custom entry</div>' +
+      '<div class="ob-field"><label>Food name</label><input type="text" id="customName" placeholder="e.g. Mom\'s dal"></div>' +
+      '<div class="ob-row">' +
+        '<div class="ob-field"><label>Calories</label><input type="number" inputmode="numeric" id="customCal" placeholder="250"></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="numeric" id="customPro" placeholder="15"></div></div>' +
+      '<div class="actions"><button class="btn" id="mealCancel">Cancel</button>' +
+      '<button class="btn primary" id="customAdd">Add custom</button></div>' +
+    '</div></div>';
+  function bindFoodList() {
+    modalRoot.querySelectorAll('[data-addfood]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var f = FOOD[btn.getAttribute('data-addfood')];
+        var servInp = modalRoot.querySelector('[data-serv="' + f.id + '"]');
+        var serv = parseFloat(servInp.value) || 1;
+        if (serv <= 0) serv = 1;
+        addMeal(selCat, f.name, f.cal * serv, f.pro * serv, serv);
+        modalRoot.innerHTML = '';
+        toast(f.name + ' added to ' + selCat);
+        render();
+      });
+    });
+  }
+  bindFoodList();
+  document.getElementById('mealCats').querySelectorAll('[data-cat]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selCat = btn.getAttribute('data-cat');
+      document.getElementById('mealCats').querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+    });
+  });
+  document.getElementById('foodSearch').addEventListener('input', function () {
+    query = this.value;
+    document.getElementById('foodList').innerHTML = foodRows();
+    bindFoodList();
+  });
+  document.getElementById('mealCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('customAdd').addEventListener('click', function () {
+    var name = document.getElementById('customName').value.trim();
+    var cal = parseFloat(document.getElementById('customCal').value) || 0;
+    var pro = parseFloat(document.getElementById('customPro').value) || 0;
+    if (!name) { toast('Enter a food name'); return; }
+    if (cal <= 0) { toast('Enter calories'); return; }
+    addMeal(selCat, name, cal, pro, 1);
+    modalRoot.innerHTML = '';
+    toast(name + ' added to ' + selCat);
+    render();
+  });
+}
+
+function openRecipeModal() {
+  var picked = [];
+  var freeText = [];
+  function haveIds() {
+    var have = picked.slice();
+    freeText.forEach(function (t) {
+      FOODS.forEach(function (f) {
+        if (f.name.toLowerCase().indexOf(t) >= 0 && have.indexOf(f.id) < 0) have.push(f.id);
+      });
+    });
+    return have;
+  }
+  function ranked() {
+    var have = haveIds();
+    return RECIPES.map(function (r) {
+      var missing = r.ings.filter(function (ing) { return have.indexOf(ing[0]) < 0; });
+      var tot = recipeTotals(r);
+      return { r: r, missing: missing, cal: tot.cal, pro: tot.pro };
+    }).sort(function (a, b) { return a.missing.length - b.missing.length || b.pro - a.pro; });
+  }
+  function resultsHTML() {
+    if (!picked.length && !freeText.length) {
+      return '<div class="empty">Pick what you have at home above — recipes you can make will show up here, fully-makeable first.</div>';
+    }
+    return ranked().map(function (m) {
+      var miss = m.missing.map(function (ing) { return FOOD[ing[0]].name; }).join(', ');
+      var steps = m.r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+      return '<div class="recipe-card"><b>' + esc(m.r.name) + '</b>' +
+        '<div class="rmeta">' + m.cal + ' cal · ' + m.pro + ' g protein · ' + esc(m.r.cat) + '</div>' +
+        (m.missing.length
+          ? '<div class="rmiss">Missing: ' + esc(miss) + '</div>'
+          : '<div class="rmiss" style="color:var(--green)">You have everything for this one.</div>') +
+        '<ol class="rsteps">' + steps + '</ol>' +
+        '<div class="ractions"><button class="mini-btn primary" data-recipe-eat="' + m.r.id + '">I ate this</button>' +
+        '<button class="mini-btn" data-recipe-prep="' + m.r.id + '">Add to meal prep</button></div></div>';
+    }).join('');
+  }
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Make a meal</h2>' +
+      '<div class="sub">Tap the ingredients you have at home, or type one and add it. Healthy recipes only — grilled, baked or steamed.</div>' +
+      '<div class="pill-row" id="ingPills" style="margin-bottom:12px">' +
+        FOODS.map(function (f) { return '<button class="pill" data-ing="' + f.id + '">' + esc(f.name) + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="ob-row"><div class="ob-field" style="flex:1"><input type="text" id="ingFree" placeholder="Type an ingredient…"></div>' +
+      '<button class="mini-btn" id="ingFreeAdd" style="align-self:flex-start;margin-top:2px">Add</button></div>' +
+      '<div id="recipeResults">' + resultsHTML() + '</div>' +
+      '<div class="actions"><button class="btn primary" id="recipeClose">Done</button></div>' +
+    '</div></div>';
+  function refreshResults() { document.getElementById('recipeResults').innerHTML = resultsHTML(); bindRecipeBtns(); }
+  function bindRecipeBtns() {
+    modalRoot.querySelectorAll('[data-recipe-eat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = null;
+        RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-recipe-eat')) r = x; });
+        var tot = recipeTotals(r);
+        addMeal(r.cat, r.name, tot.cal, tot.pro, 1);
+        modalRoot.innerHTML = '';
+        toast(r.name + ' logged as ' + r.cat);
+        render();
+      });
+    });
+    modalRoot.querySelectorAll('[data-recipe-prep]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = null;
+        RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-recipe-prep')) r = x; });
+        var tot = recipeTotals(r);
+        addPrep({ name: r.name, cal: tot.cal, pro: tot.pro, cat: r.cat, time: '' });
+        toast(r.name + ' added to Meal Prep');
+        render();
+      });
+    });
+  }
+  bindRecipeBtns();
+  document.getElementById('ingPills').querySelectorAll('[data-ing]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-ing');
+      var i = picked.indexOf(id);
+      if (i >= 0) picked.splice(i, 1); else picked.push(id);
+      btn.classList.toggle('on', i < 0);
+      refreshResults();
+    });
+  });
+  document.getElementById('ingFreeAdd').addEventListener('click', function () {
+    var v = document.getElementById('ingFree').value.trim().toLowerCase();
+    if (!v) return;
+    freeText.push(v);
+    document.getElementById('ingFree').value = '';
+    refreshResults();
+    toast('Added "' + v + '"');
+  });
+  document.getElementById('recipeClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+}
+
+function openPrepModal() {
+  var selCat = 'Lunch';
+  var timeVal = '';
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Plan a meal</h2>' +
+      '<div class="sub">Pick a food to plan for today. Mark it eaten when you have it.</div>' +
+      '<div class="cat-pills" id="prepCats">' +
+        MEAL_CATS.map(function (c) { return '<button data-cat="' + c + '"' + (c === selCat ? ' class="on"' : '') + '>' + c + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="ob-field"><label>Planned time (optional)</label><input type="time" id="prepTime" value=""></div>' +
+      '<input class="search-inp" id="prepSearch" placeholder="Search foods…">' +
+      '<div id="prepFoodList"></div>' +
+      '<div class="actions"><button class="btn primary" id="prepClose">Done</button></div>' +
+    '</div></div>';
+  var q = '';
+  function listHTML() {
+    var query = q.trim().toLowerCase();
+    return FOODS.filter(function (f) { return !query || f.name.toLowerCase().indexOf(query) >= 0; }).map(function (f) {
+      return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + '</b>' +
+        '<span>' + f.cal + ' cal · ' + f.pro + ' g protein · per ' + esc(f.unit) + '</span></div>' +
+        '<button class="mini-btn" data-prepfood="' + f.id + '">Plan it</button></div>';
+    }).join('') || '<div class="empty">No foods match that search.</div>';
+  }
+  function bindList() {
+    modalRoot.querySelectorAll('[data-prepfood]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var f = FOOD[btn.getAttribute('data-prepfood')];
+        timeVal = document.getElementById('prepTime').value;
+        addPrep({ name: f.name, cal: f.cal, pro: f.pro, cat: selCat, time: timeVal });
+        toast(f.name + ' planned for ' + selCat);
+        render();
+      });
+    });
+  }
+  document.getElementById('prepFoodList').innerHTML = listHTML();
+  bindList();
+  document.getElementById('prepCats').querySelectorAll('[data-cat]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selCat = btn.getAttribute('data-cat');
+      document.getElementById('prepCats').querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+    });
+  });
+  document.getElementById('prepSearch').addEventListener('input', function () {
+    q = this.value;
+    document.getElementById('prepFoodList').innerHTML = listHTML();
+    bindList();
+  });
+  document.getElementById('prepClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+}
+
+function openAccountModal() {
+  var p = profile || {};
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>My Account</h2>' +
+      '<div class="sub">Your account lives on this phone — stored on this device only, no server.</div>' +
+      '<div class="ob-field"><label>Your name</label><input type="text" id="accName" value="' + esc(p.name || '') + '" placeholder="Your name"></div>' +
+      '<div class="ob-field"><label>Passcode (optional)</label><input type="password" inputmode="numeric" id="accPass" value="' + esc(p.passcode || '') + '" placeholder="4-digit passcode"></div>' +
+      '<div class="actions"><button class="btn" id="accCancel">Cancel</button>' +
+      '<button class="btn primary" id="accSave">Save</button></div>' +
+    '</div></div>';
+  document.getElementById('accCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('accSave').addEventListener('click', function () {
+    var name = document.getElementById('accName').value.trim();
+    if (!name) { toast('Enter your name'); return; }
+    if (!profile) profile = {};
+    profile.name = name;
+    profile.passcode = document.getElementById('accPass').value;
+    lsSet('profile', profile);
+    modalRoot.innerHTML = '';
+    toast('Account saved');
+    render();
+  });
 }
 
 /* Swap card stills to looping GIFs when they scroll into view */
@@ -929,6 +1915,7 @@ function openWeightsModal(day) {
     '<div class="overlay"><div class="sheet">' +
       '<h2>Today\'s weights — ' + DAYS[day].label + '</h2>' +
       '<div class="sub">Prefilled from your last session. Adjust anything that changed, then start.</div>' +
+      '<div class="rec-line ' + recLine().cls + '" style="margin:0 0 12px">' + esc(recLine().text) + '</div>' +
       rows +
       '<div class="actions"><button class="btn" id="mCancel">Cancel</button>' +
       '<button class="btn primary" id="mStart">Start Workout</button></div>' +
@@ -1080,8 +2067,156 @@ document.getElementById('favChip').addEventListener('click', function () {
   render();
 });
 document.getElementById('histBtn').addEventListener('click', function () {
+  ui.tab = 'exercises';
   ui.showHistory = !ui.showHistory;
   render();
+});
+
+/* ============================== ONBOARDING ============================== */
+/* First open only: create a local account, then age/height/weight, then the result.
+   Existing data (workouts, favorites, settings) is never touched here. */
+var ob = { step: 1, name: '', passcode: '', age: '', heightUnit: 'ft', heightFt: '', heightIn: '', heightCm: '', weightUnit: 'lb', weightLb: '', weightKg: '', activity: 'light' };
+var onboardRoot = document.getElementById('onboardRoot');
+
+function showOnboarding() {
+  ob.step = 1;
+  renderOnboarding();
+}
+function renderOnboarding() {
+  var dots = '<div class="ob-dots"><i class="' + (ob.step >= 1 ? 'on' : '') + '"></i><i class="' + (ob.step >= 2 ? 'on' : '') + '"></i><i class="' + (ob.step >= 3 ? 'on' : '') + '"></i></div>';
+  var html = '<div class="onboard"><div class="inner">' + dots;
+  if (ob.step === 1) {
+    html += '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="WheyFit" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Whey<span class="fit">Fit</span></div>' +
+      '<h1>Create your account</h1>' +
+      '<p class="lede">Your personal gym plan starts here. Just your name — nothing leaves this phone.</p>' +
+      '<div class="ob-field"><label>Your name</label><input type="text" id="obName" value="' + esc(ob.name) + '" placeholder="Your name"></div>' +
+      '<div class="ob-field"><label>Passcode (optional)</label><input type="password" inputmode="numeric" id="obPass" value="' + esc(ob.passcode) + '" placeholder="4-digit passcode"></div>' +
+      '<p class="fineprint">Your account lives on this phone. It is stored on this device only — there is no server and no sign-in on other devices.</p>' +
+      '<div class="actions"><button class="btn primary" id="obNext1" style="flex:1">Continue</button></div>';
+  } else if (ob.step === 2) {
+    html += '<h1>About your body</h1>' +
+      '<p class="lede">A few details so WheyFit can set your personal calorie target.</p>' +
+      '<div class="ob-field"><label>Age</label><input type="number" inputmode="numeric" id="obAge" value="' + esc(ob.age) + '" placeholder="25"></div>' +
+      '<div class="ob-field"><label>Height</label><div class="pill-row" style="margin-bottom:10px">' +
+        '<button class="pill' + (ob.heightUnit !== 'cm' ? ' on' : '') + '" data-ob-hunit="ft">ft / in</button>' +
+        '<button class="pill' + (ob.heightUnit === 'cm' ? ' on' : '') + '" data-ob-hunit="cm">cm</button></div>' +
+        '<div class="ob-row" id="obHeightFt"' + (ob.heightUnit === 'cm' ? ' style="display:none"' : '') + '>' +
+          '<input type="number" inputmode="numeric" id="obFt" value="' + esc(ob.heightFt) + '" placeholder="ft">' +
+          '<input type="number" inputmode="numeric" id="obIn" value="' + esc(ob.heightIn) + '" placeholder="in"></div>' +
+        '<div id="obHeightCm"' + (ob.heightUnit !== 'cm' ? ' style="display:none"' : '') + '>' +
+          '<input type="number" inputmode="decimal" id="obCm" value="' + esc(ob.heightCm) + '" placeholder="cm"></div></div>' +
+      '<div class="ob-field"><label>Weight</label><div class="pill-row" style="margin-bottom:10px">' +
+        '<button class="pill' + (ob.weightUnit !== 'kg' ? ' on' : '') + '" data-ob-wunit="lb">lb</button>' +
+        '<button class="pill' + (ob.weightUnit === 'kg' ? ' on' : '') + '" data-ob-wunit="kg">kg</button></div>' +
+        '<div id="obWeightLb"' + (ob.weightUnit === 'kg' ? ' style="display:none"' : '') + '>' +
+          '<input type="number" inputmode="decimal" id="obLb" value="' + esc(ob.weightLb) + '" placeholder="lb"></div>' +
+        '<div id="obWeightKg"' + (ob.weightUnit !== 'kg' ? ' style="display:none"' : '') + '>' +
+          '<input type="number" inputmode="decimal" id="obKg" value="' + esc(ob.weightKg) + '" placeholder="kg"></div></div>' +
+      '<div class="ob-field"><label>How active are you?</label><select id="obActivity">' +
+        Object.keys(ACTIVITY).map(function (k) { return '<option value="' + k + '"' + (ob.activity === k ? ' selected' : '') + '>' + ACTIVITY[k].label + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="actions"><button class="btn" id="obBack2">Back</button>' +
+      '<button class="btn primary" id="obNext2">See my plan</button></div>';
+  } else {
+    var draft = {
+      age: parseInt(ob.age, 10) || 0, heightUnit: ob.heightUnit, heightFt: parseFloat(ob.heightFt) || 0,
+      heightIn: parseFloat(ob.heightIn) || 0, heightCm: parseFloat(ob.heightCm) || 0,
+      weightUnit: ob.weightUnit, weightLb: parseFloat(ob.weightLb) || 0, weightKg: parseFloat(ob.weightKg) || 0,
+      activity: ob.activity
+    };
+    var calc = bodyCalc(draft);
+    html += '<h1>Your personal plan</h1>';
+    if (calc) {
+      html += '<div class="result-box"><div class="big">' + (calc.status === 'healthy' ? 'You are in a healthy range.' : (calc.status === 'overweight' ? 'A little over — and fixable.' : 'A little under — and fixable.')) + '</div>' +
+        '<p>Your BMI is <b>' + calc.bmi.toFixed(1) + '</b>. For your height, a healthy weight is about <b>' + calc.loLb + ' to ' + calc.hiLb + ' lb</b>. ' + bodyStatusText(calc) + '</p>' +
+        '<p>Your maintenance is about <b>' + calc.maint.toLocaleString() + ' kcal</b> a day, so your personal target is <b>' + calc.suggested.toLocaleString() + ' kcal</b>.</p>' +
+        '<p>WheyFit will help you get fit — eat to your target, train Push/Pull/Legs, and log your meals daily.</p></div>' +
+        '<p class="fineprint">General estimate only — not medical advice.</p>' +
+        '<div class="actions"><button class="btn" id="obBack3">Back</button>' +
+        '<button class="btn primary" id="obStart">Start — my target is ' + calc.suggested.toLocaleString() + ' kcal</button></div>';
+    } else {
+      html += '<div class="result-box"><div class="big">We could not work out your plan yet.</div>' +
+        '<p>Go back and fill in your age, height and weight — then WheyFit will set your personal target.</p></div>' +
+        '<div class="actions"><button class="btn primary" id="obBack3">Back</button></div>';
+    }
+  }
+  html += '</div></div>';
+  onboardRoot.innerHTML = html;
+
+  if (ob.step === 1) {
+    document.getElementById('obNext1').addEventListener('click', function () {
+      var name = document.getElementById('obName').value.trim();
+      if (!name) { toast('Enter your name to continue'); return; }
+      ob.name = name;
+      ob.passcode = document.getElementById('obPass').value;
+      ob.step = 2;
+      renderOnboarding();
+    });
+  }
+  if (ob.step === 2) {
+    document.querySelectorAll('[data-ob-hunit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        ob.heightUnit = btn.getAttribute('data-ob-hunit');
+        document.getElementById('obHeightFt').style.display = ob.heightUnit === 'cm' ? 'none' : '';
+        document.getElementById('obHeightCm').style.display = ob.heightUnit === 'cm' ? '' : 'none';
+        document.querySelectorAll('[data-ob-hunit]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      });
+    });
+    document.querySelectorAll('[data-ob-wunit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        ob.weightUnit = btn.getAttribute('data-ob-wunit');
+        document.getElementById('obWeightLb').style.display = ob.weightUnit === 'kg' ? 'none' : '';
+        document.getElementById('obWeightKg').style.display = ob.weightUnit === 'kg' ? '' : 'none';
+        document.querySelectorAll('[data-ob-wunit]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      });
+    });
+    document.getElementById('obBack2').addEventListener('click', function () { ob.step = 1; renderOnboarding(); });
+    document.getElementById('obNext2').addEventListener('click', function () {
+      ob.age = document.getElementById('obAge').value;
+      ob.heightFt = document.getElementById('obFt').value;
+      ob.heightIn = document.getElementById('obIn').value;
+      ob.heightCm = document.getElementById('obCm').value;
+      ob.weightLb = document.getElementById('obLb').value;
+      ob.weightKg = document.getElementById('obKg').value;
+      ob.activity = document.getElementById('obActivity').value;
+      if (!ob.age || (!ob.heightFt && !ob.heightCm) || (!ob.weightLb && !ob.weightKg)) {
+        toast('Fill in age, height and weight');
+        return;
+      }
+      ob.step = 3;
+      renderOnboarding();
+    });
+  }
+  if (ob.step === 3) {
+    var back3 = document.getElementById('obBack3');
+    if (back3) back3.addEventListener('click', function () { ob.step = 2; renderOnboarding(); });
+    var start = document.getElementById('obStart');
+    if (start) start.addEventListener('click', function () {
+      var draft = {
+        age: parseInt(ob.age, 10) || 0, heightUnit: ob.heightUnit, heightFt: parseFloat(ob.heightFt) || 0,
+        heightIn: parseFloat(ob.heightIn) || 0, heightCm: parseFloat(ob.heightCm) || 0,
+        weightUnit: ob.weightUnit, weightLb: parseFloat(ob.weightLb) || 0, weightKg: parseFloat(ob.weightKg) || 0,
+        activity: ob.activity
+      };
+      var calc = bodyCalc(draft);
+      profile = {
+        name: ob.name, passcode: ob.passcode, age: draft.age,
+        heightUnit: draft.heightUnit, heightFt: draft.heightFt, heightIn: draft.heightIn, heightCm: draft.heightCm,
+        weightUnit: draft.weightUnit, weightLb: draft.weightLb, weightKg: draft.weightKg, activity: draft.activity
+      };
+      lsSet('profile', profile);
+      if (calc) { targets.cal = calc.suggested; saveTargets(); }
+      onboardRoot.innerHTML = '';
+      ui.tab = 'today';
+      render();
+      toast('Welcome to WheyFit, ' + ob.name.split(' ')[0]);
+    });
+  }
+}
+
+/* Bottom tab bar */
+document.querySelectorAll('#tabBar [data-tab]').forEach(function (b) {
+  b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
 });
 
 /* ============================== INIT ============================== */
@@ -1089,6 +2224,7 @@ if (session && !session.log) session.log = {};
 paintSessionBar();
 render();
 checkReminders();
+if (!profile) showOnboarding();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   var _wfReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
