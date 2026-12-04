@@ -356,6 +356,19 @@ button.circle:active{border-color:var(--accent);}
 .status-line{font-size:15px; font-weight:900; margin:2px 2px 10px;}
 .status-line.over{color:#ff8f8f;}
 .status-line.under{color:#8fe6b6;}
+.sleep-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px;}
+.sleep-card .lbl{font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted);}
+.sleep-card .big{font-size:24px; font-weight:900; margin-top:5px;}
+.sleep-q{font-size:16.5px; font-weight:900; margin-top:6px;}
+.sleep-sub{color:var(--muted); font-size:13.5px; font-weight:700; margin-top:3px;}
+.sleep-row{display:flex; gap:10px; margin-top:12px;}
+.sleep-field{flex:1; min-width:0;}
+.sleep-field label{display:block; font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:6px;}
+.sleep-field input{width:100%; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:11px 10px; font-size:16px; font-weight:800; color-scheme:dark;}
+.sleep-status{font-size:14px; font-weight:800; margin-top:8px; line-height:1.45;}
+.sleep-status.good{color:#8fe6b6;}
+.sleep-status.low{color:#ff8f8f;}
+.sleep-status.long{color:#ffd9a8;}
 .recipe-card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px; margin-bottom:10px;}
 .recipe-card b{font-size:15.5px;}
 .recipe-card .rmeta{color:var(--muted); font-size:13px; font-weight:700; margin-top:3px;}
@@ -867,7 +880,7 @@ function bodyStatusText(b) {
 /* IMPORTANT: existing data (favs, weights, history, settings, session) is untouched.
    Profile, meals, water and prep live in their own keys. */
 var profile = lsGet('profile', null);           // {name, passcode, age, heightUnit, heightFt, heightIn, heightCm, weightUnit, weightLb, weightKg, activity}
-var targets = lsGet('targets', { cal: 2500, water: 3000 });
+var targets = lsGet('targets', { cal: 2500, water: 3000, sleepHrs: 0 });
 var mealsByDay = lsGet('meals', {});            // { 'YYYY-MM-DD': [{id, cat, name, cal, pro, servings, ts}] }
 var waterByDay = lsGet('water', {});            // { 'YYYY-MM-DD': ml }
 var prepByDay = lsGet('prep', {});              // { 'YYYY-MM-DD': [{id, name, cal, pro, cat, time}] }
@@ -933,6 +946,77 @@ function suggestedWaterGoal() {
   if (!kg) return null;
   return Math.round(kg * 35 / 250) * 250; /* ~35 ml per kg, rounded to nearest 250 ml */
 }
+
+/* ============================== SLEEP ============================== */
+/* CDC "About Sleep" recommended sleep per night, by age. Baked in as the
+   app's sleep standard. General guidance only — not medical advice. */
+var SLEEP_CDC = [
+  { minAge: 6, maxAge: 12, lo: 9, hi: 12 },
+  { minAge: 13, maxAge: 17, lo: 8, hi: 10 },
+  { minAge: 18, maxAge: 60, lo: 7, hi: 9 },
+  { minAge: 61, maxAge: 64, lo: 7, hi: 9 },
+  { minAge: 65, maxAge: 200, lo: 7, hi: 8 }
+];
+function cdcSleepRange(age) {
+  if (!age || age < 6) return null;
+  for (var i = 0; i < SLEEP_CDC.length; i++) {
+    if (age >= SLEEP_CDC[i].minAge && age <= SLEEP_CDC[i].maxAge) return { lo: SLEEP_CDC[i].lo, hi: SLEEP_CDC[i].hi };
+  }
+  return null;
+}
+var sleepByDay = lsGet('sleep', {});            // { 'YYYY-MM-DD': {sleep:'23:00', wake:'07:00', mins:480} } — keyed by WAKE-UP date
+var sleepEditing = false;                       // transient edit mode for today's entry
+function daySleep(k) { return sleepByDay[k || todayKey()] || null; }
+function sleepMins(sleep, wake) {
+  function toMin(t) { var p = String(t || '').split(':'); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+  var s = toMin(sleep), w = toMin(wake), d = w - s;
+  if (d <= 0) d += 24 * 60; /* slept past midnight */
+  return d;
+}
+function fmtSleep(mins) {
+  var h = Math.floor(mins / 60), m = mins % 60;
+  return h + 'h' + (m ? ' ' + m + 'm' : '');
+}
+function fmtTime12(t) {
+  var p = String(t || '').split(':');
+  var h = parseInt(p[0], 10) || 0, m = p[1] || '00';
+  var ap = h >= 12 ? 'PM' : 'AM';
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ':' + m + ' ' + ap;
+}
+function sleepGoalHrs() { return targets.sleepHrs || 0; }
+/* Status vs personal goal (takes precedence) or the CDC range for the user's age. */
+function sleepStatus(mins) {
+  var goal = sleepGoalHrs();
+  if (goal > 0) {
+    if (mins >= goal * 60) return { cls: 'good', text: 'Good sleep — hit your ' + goal + 'h goal' };
+    return { cls: 'low', text: 'Low — your sleep goal is ' + goal + 'h' };
+  }
+  var range = profile && profile.age ? cdcSleepRange(profile.age) : null;
+  if (!range) return { cls: '', text: 'Set your age in Your Profile to see the CDC range for you.' };
+  var hrs = mins / 60;
+  if (hrs >= range.lo && hrs <= range.hi) return { cls: 'good', text: 'Good sleep — inside the CDC range for your age (' + range.lo + '–' + range.hi + 'h)' };
+  if (hrs < range.lo) return { cls: 'low', text: 'Low — adults your age need ' + range.lo + '–' + range.hi + 'h (CDC)' };
+  return { cls: 'long', text: 'Long sleep — above the CDC range for your age (' + range.lo + '–' + range.hi + 'h)' };
+}
+function sleepRangeLine() {
+  var goal = sleepGoalHrs();
+  if (goal > 0) return 'Your sleep goal: ' + goal + 'h a night';
+  var range = profile && profile.age ? cdcSleepRange(profile.age) : null;
+  if (!range) return 'CDC recommends 7–9h a night for adults 18–60';
+  return 'CDC recommends ' + range.lo + '–' + range.hi + 'h a night for your age';
+}
+function saveSleep(sleep, wake) {
+  var k = todayKey();
+  sleepByDay[k] = { sleep: sleep, wake: wake, mins: sleepMins(sleep, wake) };
+  lsSet('sleep', sleepByDay);
+}
+function deleteSleep(k) {
+  k = k || todayKey();
+  delete sleepByDay[k];
+  lsSet('sleep', sleepByDay);
+}
+
 /* Simple rule-based suggestion from today's intake vs target. A suggestion, never a medical claim. */
 function recLine() {
   var t = dayTotals();
@@ -1073,6 +1157,29 @@ function switchTab(t) {
 /* ============================== RENDER: TODAY ============================== */
 var MEAL_CATS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
+function sleepCardHTML() {
+  var entry = daySleep();
+  var html = '<div class="sleep-card"><div class="lbl">Sleep · Last night</div>';
+  if (entry && !sleepEditing) {
+    var st = sleepStatus(entry.mins);
+    html += '<div class="big">' + fmtSleep(entry.mins) + '</div>' +
+      '<div class="sleep-sub">Slept ' + fmtTime12(entry.sleep) + ' – woke ' + fmtTime12(entry.wake) + '</div>' +
+      '<div class="sleep-status ' + st.cls + '">' + esc(st.text) + '</div>' +
+      '<div class="fineprint" style="margin-top:6px">' + esc(sleepRangeLine()) + ' · Source: CDC “About Sleep”. General guidance only — not medical advice.</div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px">' +
+      '<button class="mini-btn" id="sleepEditBtn">Edit</button>' +
+      '<button class="mini-btn danger" id="sleepDelBtn">Delete</button></div>';
+  } else {
+    html += '<div class="sleep-q">How did you sleep last night?</div>' +
+      '<div class="sleep-row">' +
+        '<div class="sleep-field"><label>When did you sleep?</label><input type="time" id="sleepTime" value="' + (entry ? entry.sleep : '23:00') + '"></div>' +
+        '<div class="sleep-field"><label>When did you wake up?</label><input type="time" id="wakeTime" value="' + (entry ? entry.wake : '07:00') + '"></div></div>' +
+      '<div class="fineprint" style="margin-top:10px">' + esc(sleepRangeLine()) + '</div>' +
+      '<div style="margin-top:12px"><button class="mini-btn primary" id="sleepSaveBtn">' + (entry ? 'Save changes' : 'Save sleep') + '</button></div>';
+  }
+  return html + '</div>';
+}
+
 function renderToday() {
   var t = dayTotals();
   var calDiff = t.cal - targets.cal;
@@ -1100,6 +1207,9 @@ function renderToday() {
       '<div class="wcustom"><input type="number" inputmode="numeric" id="wCustom" placeholder="ml" min="0">' +
       '<button class="wbtn" id="wCustomAdd">Add</button></div></div>' +
   '</div>';
+
+  /* Sleep — last night */
+  html += sleepCardHTML();
 
   /* Today's workout */
   html += '<div class="group-title"><span class="part-dot"></span>Today\'s Workout</div>' +
@@ -1167,6 +1277,19 @@ function renderToday() {
     var v = parseInt(document.getElementById('wCustom').value, 10);
     if (v > 0) { addWater(v); render(); toast(v + ' ml logged'); }
   });
+  var sSave = document.getElementById('sleepSaveBtn');
+  if (sSave) sSave.addEventListener('click', function () {
+    var s = document.getElementById('sleepTime').value, w = document.getElementById('wakeTime').value;
+    if (!s || !w) { toast('Pick both times'); return; }
+    saveSleep(s, w);
+    sleepEditing = false;
+    render();
+    toast('Sleep logged: ' + fmtSleep(sleepMins(s, w)));
+  });
+  var sEdit = document.getElementById('sleepEditBtn');
+  if (sEdit) sEdit.addEventListener('click', function () { sleepEditing = true; render(); });
+  var sDel = document.getElementById('sleepDelBtn');
+  if (sDel) sDel.addEventListener('click', function () { deleteSleep(); sleepEditing = false; render(); toast('Sleep entry deleted'); });
   mainEl.querySelectorAll('[data-open-targets]').forEach(function (b) {
     b.addEventListener('click', openTargetsModal);
   });
@@ -1196,6 +1319,7 @@ function pastDaysHTML() {
   var keys = [];
   Object.keys(mealsByDay).forEach(function (k) { if (k !== todayKey() && dayMeals(k).length) keys.push(k); });
   Object.keys(waterByDay).forEach(function (k) { if (k !== todayKey() && dayWater(k) > 0 && keys.indexOf(k) < 0) keys.push(k); });
+  Object.keys(sleepByDay).forEach(function (k) { if (k !== todayKey() && daySleep(k) && keys.indexOf(k) < 0) keys.push(k); });
   keys.sort().reverse();
   keys = keys.slice(0, 7);
   if (!keys.length) return '';
@@ -1204,8 +1328,9 @@ function pastDaysHTML() {
     var t = dayTotals(k), w = dayWater(k);
     var diff = t.cal - targets.cal;
     var st = t.cal ? (diff > 0 ? diff + ' cal over' : (-diff) + ' cal left') : 'no meals logged';
+    var s = daySleep(k);
     html += '<div class="meal-row"><div class="mn"><b>' + esc(fmtDayLabel(k)) + '</b>' +
-      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water</span></div>' +
+      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + '</span></div>' +
       '<div class="mc">' + st + '</div></div>';
   });
   return html;
@@ -1262,6 +1387,8 @@ function renderProfile() {
     '<div class="ob-row">' +
       '<div class="ob-field"><label>Calories (kcal)</label><input type="number" inputmode="numeric" id="goalCal" value="' + targets.cal + '"></div>' +
       '<div class="ob-field"><label>Water (ml)</label><input type="number" inputmode="numeric" id="goalWater" value="' + targets.water + '"></div></div>' +
+    '<div class="ob-field"><label>Sleep goal (hours per night — optional)</label><input type="number" inputmode="decimal" step="0.5" min="0" max="16" id="goalSleep" value="' + (targets.sleepHrs || '') + '" placeholder="e.g. 8"></div>' +
+    '<div class="fineprint" style="margin-bottom:12px">' + esc(sleepRangeLine()) + '. A personal goal takes precedence over the CDC range for the sleep status.</div>' +
     (wg ? '<div class="fineprint" style="margin-bottom:12px">Based on your weight, about ' + wg + ' ml of water a day is a good goal. <button class="link-btn" id="applyWaterGoal" style="margin-top:0">Apply ' + wg + ' ml</button></div>' : '') +
     '<button class="mini-btn primary" id="goalSave">Save goals</button></div>';
 
@@ -1360,6 +1487,8 @@ function renderProfile() {
     var w = parseInt(document.getElementById('goalWater').value, 10);
     if (c > 0) targets.cal = c;
     if (w > 0) targets.water = w;
+    var s = parseFloat(document.getElementById('goalSleep').value);
+    targets.sleepHrs = (s > 0 && s <= 16) ? s : 0;
     saveTargets();
     toast('Goals saved');
     render();
