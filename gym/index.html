@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+  WheyFit — © 2026 Afrid Mohammed. All rights reserved.
+  This application, its code, design, and exercise media are the exclusive
+  property of Afrid Mohammed. No part of this work may be copied, reproduced,
+  modified, or redistributed in any form without prior written permission.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -14,9 +20,9 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{
-  --bg:#0c0e12; --bg2:#10131a; --card:#161a22; --card2:#1e232f; --border:#262c38;
+  --bg:#0a0b0e; --bg2:#0f1116; --card:#15181f; --card2:#1e222c; --border:#262b36;
   --text:#f2f4f8; --muted:#9aa3b2; --muted2:#6b7484;
-  --accent:#ff6a2b; --accent2:#ffb03a; --red:#ff4545; --green:#35d07f; --blue:#3aa0ff;
+  --accent:#E5322D; --accent2:#ff7a1a; --red:#E5322D; --green:#35d07f; --blue:#3aa0ff; --purple:#a78bfa;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
@@ -56,7 +62,7 @@ input{font-family:inherit;}
   flex:1; border:0; background:transparent; color:var(--muted); font-size:14px; font-weight:700;
   padding:9px 4px; border-radius:9px;
 }
-.seg button.on{background:var(--accent); color:#14100c;}
+.seg button.on{background:var(--accent); color:#fff;}
 .chips{display:flex; gap:8px; margin-top:10px; overflow-x:auto; scrollbar-width:none;}
 .chips::-webkit-scrollbar{display:none;}
 .chip{
@@ -64,7 +70,7 @@ input{font-family:inherit;}
   border-radius:999px; padding:7px 13px; font-size:13px; font-weight:700; white-space:nowrap;
   display:inline-flex; align-items:center; gap:6px;
 }
-.chip.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.chip.on{background:var(--accent); border-color:var(--accent); color:#fff;}
 .chip svg{width:13px; height:13px; fill:currentColor;}
 
 /* ---------- Session bar ---------- */
@@ -98,7 +104,7 @@ main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
   flex:1; padding:12px 4px; border-radius:13px; border:1px solid var(--border);
   background:var(--card); color:var(--muted); font-size:15px; font-weight:800;
 }
-.daytabs button.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.daytabs button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
 .daytabs button small{display:block; font-size:11px; font-weight:700; opacity:.75; margin-top:2px;}
 .group-title{
   font-size:13px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase;
@@ -108,14 +114,14 @@ main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
 .group-title .part-dot{width:7px; height:7px; border-radius:50%; background:var(--accent); display:inline-block;}
 
 .warmup{
-  display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#1c2733,#141a24);
-  border:1px solid #2b4a63; border-radius:16px; padding:14px; margin-bottom:6px;
+  display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#241418,#141118);
+  border:1px solid rgba(229,50,45,.32); border-radius:16px; padding:14px; margin-bottom:6px;
 }
 .warmup .wic{
-  width:46px; height:46px; border-radius:13px; background:#0e2a3f; flex:0 0 auto;
+  width:46px; height:46px; border-radius:13px; background:#2a1416; flex:0 0 auto;
   display:flex; align-items:center; justify-content:center;
 }
-.warmup .wic svg{width:26px; height:26px; fill:none; stroke:#7cc4ff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+.warmup .wic svg{width:26px; height:26px; fill:none; stroke:#ff8f8f; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
 .warmup b{font-size:16px;}
 .warmup p{margin:2px 0 0; color:var(--muted); font-size:13px; font-weight:600;}
 
@@ -129,7 +135,7 @@ main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
 }
 .card .info{flex:1; min-width:0;}
 .card .nm{font-size:16px; font-weight:800; line-height:1.2;}
-.card .pt{color:var(--accent2); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; margin-top:3px;}
+.card .pt{color:#ff6a4a; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; margin-top:3px;}
 .card .meta{color:var(--muted); font-size:13px; font-weight:600; margin-top:4px;}
 .card .done-badge{color:var(--green); font-size:12px; font-weight:800; margin-top:4px;}
 .star{
@@ -141,7 +147,7 @@ main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
 .startbar{margin:16px 0 4px;}
 .start-btn{
   width:100%; padding:16px; border:0; border-radius:15px; font-size:16px; font-weight:900;
-  background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#171106;
+  background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#fff;
 }
 .start-btn:active{opacity:.85;}
 .empty{
@@ -187,7 +193,7 @@ main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
   flex:1; padding:10px 2px; border-radius:10px; border:1px solid var(--border);
   background:var(--card); color:var(--muted); font-weight:800; font-size:13.5px;
 }
-.dtabs button.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.dtabs button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
 .dbody{padding:14px;}
 .dbody h3{margin:16px 0 8px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--muted);}
 .dbody h3:first-child{margin-top:0;}
@@ -274,7 +280,7 @@ button.circle:active{border-color:var(--accent);}
   flex:1; padding:15px; border-radius:13px; font-size:15px; font-weight:900; border:1px solid var(--border);
   background:var(--card2); color:var(--text);
 }
-.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2)); border:0; color:#171106;}
+.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2)); border:0; color:#fff;}
 .btn:active{opacity:.85;}
 .setrow{margin-bottom:14px;}
 .setrow label{display:block; font-size:12px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin-bottom:7px;}
@@ -309,20 +315,12 @@ button.circle:active{border-color:var(--accent);}
 .tabbar button.on{color:var(--accent);}
 
 /* ---------- Today page ---------- */
-.sumrow{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
-.sumcard{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; min-width:0;}
-.sumcard .lbl{font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted);}
-.sumcard .big{font-size:22px; font-weight:900; margin-top:5px; white-space:nowrap;}
-.sumcard .big small{font-size:13px; color:var(--muted); font-weight:700;}
 .pbar{height:8px; background:var(--bg2); border-radius:99px; margin-top:9px; overflow:hidden;}
 .pbar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:99px;}
 .pbar.over i{background:var(--red);}
-.sumcard .st{font-size:12.5px; font-weight:700; color:var(--muted); margin-top:7px;}
-.sumcard .st.over{color:#ff8f8f;}
-.sumcard .st.under{color:#8fe6b6;}
 .waterbtns{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
 .wbtn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:9px; padding:7px 10px; font-size:13px; font-weight:800;}
-.wbtn:active{background:var(--accent); color:#14100c; border-color:var(--accent);}
+.wbtn:active{background:var(--accent); color:#fff; border-color:var(--accent);}
 .wcustom{display:flex; gap:6px; margin-top:6px;}
 .wcustom input{
   width:74px; background:var(--bg2); border:1px solid var(--border); color:var(--text);
@@ -331,7 +329,7 @@ button.circle:active{border-color:var(--accent);}
 }
 .wcustom input::-webkit-outer-spin-button,.wcustom input::-webkit-inner-spin-button{-webkit-appearance:none;}
 .link-btn{background:none; border:0; color:var(--accent2); font-size:12.5px; font-weight:800; padding:0; margin-top:8px; text-align:left;}
-.today-workout{background:linear-gradient(135deg,#1c2733,#141a24); border:1px solid #2b4a63; border-radius:16px; padding:15px; margin-bottom:4px;}
+.today-workout{background:linear-gradient(135deg,#241418,#141118); border:1px solid rgba(229,50,45,.32); border-radius:16px; padding:15px; margin-bottom:4px;}
 .today-workout b{font-size:17px;}
 .today-workout p{margin:3px 0 0; color:var(--muted); font-size:13px; font-weight:600;}
 .rec-line{font-size:13.5px; font-weight:700; line-height:1.5; color:#ffd9a8; background:#2a1d0c; border:1px solid #5a3d16; border-radius:12px; padding:11px 13px; margin-top:10px;}
@@ -347,7 +345,7 @@ button.circle:active{border-color:var(--accent);}
 .add-btn{width:100%; padding:13px; border:1px dashed var(--border); background:var(--card); color:var(--text); border-radius:13px; font-size:14.5px; font-weight:800; margin-top:4px;}
 .add-btn:active{background:var(--card2);}
 .mini-btn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:9px; padding:8px 12px; font-size:13px; font-weight:800; flex:0 0 auto;}
-.mini-btn.primary{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.mini-btn.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
 .mini-btn.danger{border-color:#5a2020; color:#ff8f8f;}
 .tot-row{display:flex; justify-content:space-between; align-items:baseline; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:13px; margin-bottom:8px;}
 .tot-row .tl{font-size:13px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.7px;}
@@ -378,7 +376,7 @@ button.circle:active{border-color:var(--accent);}
 .recipe-card .ractions{display:flex; gap:8px; margin-top:11px;}
 .cat-pills{display:flex; gap:7px; margin-bottom:12px; flex-wrap:wrap;}
 .cat-pills button{border:1px solid var(--border); background:var(--card); color:var(--muted); border-radius:999px; padding:8px 14px; font-size:13.5px; font-weight:800;}
-.cat-pills button.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.cat-pills button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
 .search-inp{width:100%; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:13px; font-size:15px; font-weight:600; margin-bottom:12px;}
 .serv-inp{width:62px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:9px 6px; font-size:15px; font-weight:800; text-align:center; -moz-appearance:textfield; appearance:textfield;}
 .serv-inp::-webkit-outer-spin-button,.serv-inp::-webkit-inner-spin-button{-webkit-appearance:none;}
@@ -396,7 +394,7 @@ button.circle:active{border-color:var(--accent);}
 .ob-row .ob-field{flex:1;}
 .pill-row{display:flex; gap:8px; flex-wrap:wrap;}
 .pill{border:1px solid var(--border); background:var(--card); color:var(--muted); border-radius:999px; padding:9px 14px; font-size:14px; font-weight:800;}
-.pill.on{background:var(--accent); border-color:var(--accent); color:#14100c;}
+.pill.on{background:var(--accent); border-color:var(--accent); color:#fff;}
 .fineprint{font-size:12.5px; color:var(--muted2); font-weight:600; line-height:1.5;}
 .onboard{position:fixed; inset:0; z-index:90; background:var(--bg); overflow-y:auto; padding:calc(20px + var(--sat)) 20px calc(30px + var(--sab));}
 .onboard .inner{max-width:480px; margin:0 auto;}
@@ -422,6 +420,68 @@ button.circle:active{border-color:var(--accent);}
 .auth-alt .auth-link{font-size:14px;}
 .auth-div{display:flex; align-items:center; gap:12px; color:var(--muted2); font-size:12.5px; font-weight:800; margin:18px 0 4px;}
 .auth-div:before,.auth-div:after{content:""; flex:1; height:1px; background:var(--border);}
+
+/* ---------- RED ENERGY theme refresh (2026-12-04) ----------
+   Rings, donut, bar charts, nutrient panel, motion. All charts are
+   hand-rolled inline SVG — no libraries, works offline. */
+.rings-card{background:var(--card); border:1px solid rgba(229,50,45,.35); border-radius:18px; padding:16px 12px 14px; box-shadow:0 0 28px rgba(229,50,45,.10);}
+.rings-row{display:flex; justify-content:space-around; gap:4px;}
+.ring-box{text-align:center; min-width:0;}
+.ring-wrap{position:relative; width:100px; height:100px; margin:0 auto;}
+.ring-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 6px;}
+.ring-big{font-size:19px; font-weight:900; line-height:1.05;}
+.ring-sub{font-size:10px; color:var(--muted); font-weight:800; margin-top:2px;}
+.ring-label{font-size:12px; font-weight:800; color:var(--text); margin-top:7px;}
+.ring-status{font-size:11.5px; font-weight:700; color:var(--muted); margin-top:2px;}
+.ring-status.over{color:#ff8f8f;}
+.ring-status.good{color:#8fe6b6;}
+.ring-track{fill:none; stroke:#232833; stroke-width:10;}
+.ring-val{fill:none; stroke-width:10; stroke-linecap:round; transform:rotate(-90deg); transform-origin:56px 56px; transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1);}
+.sleep-ring{width:84px; height:84px; flex:0 0 auto;}
+.sleep-ring .ring-track,.sleep-ring .ring-val{stroke-width:9;}
+.sleep-flex{display:flex; gap:14px; align-items:center;}
+.sleep-info{flex:1; min-width:0;}
+.nutri-panel{margin-top:14px; padding-top:13px; border-top:1px solid var(--border);}
+.nutri-row{display:flex; align-items:center; gap:9px; margin-bottom:9px;}
+.nutri-row:last-child{margin-bottom:0;}
+.nutri-lbl{font-size:12px; font-weight:800; color:var(--muted); width:46px; flex:0 0 auto; text-transform:uppercase; letter-spacing:.5px;}
+.nutri-row .pbar{flex:1; margin-top:0;}
+.nutri-row .pbar.fiber i{background:linear-gradient(90deg,#8b5cf6,#a78bfa);}
+.nutri-val{font-size:12.5px; font-weight:800; white-space:nowrap;}
+.nutri-need{font-size:11.5px; font-weight:700; color:var(--muted); white-space:nowrap;}
+.nutri-row.pro .nutri-need{color:#ff9a8a; font-weight:800;}
+.rings-card .waterbtns{margin-top:14px; padding-top:13px; border-top:1px solid var(--border);}
+.rings-card .wcustom{margin-top:0; display:flex; gap:6px;}
+.rings-card .link-btn{margin-top:0; margin-left:auto; align-self:center;}
+.donut-card{display:flex; gap:16px; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:10px;}
+.donut-wrap{position:relative; width:132px; height:132px; flex:0 0 auto;}
+.donut-seg{fill:none; stroke-width:16; transform:rotate(-90deg); transform-origin:60px 60px;}
+.donut-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.donut-big{font-size:22px; font-weight:900;}
+.donut-sub{font-size:11px; color:var(--muted); font-weight:800;}
+.donut-legend{flex:1; min-width:0;}
+.donut-leg{display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13.5px;}
+.donut-leg .dot{width:10px; height:10px; border-radius:3px; flex:0 0 auto;}
+.dl-cat{font-weight:800;}
+.dl-count{color:var(--muted); font-weight:700; font-size:12px;}
+.dl-cal{margin-left:auto; font-weight:900; white-space:nowrap;}
+.chart-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:13px 12px 8px; margin-bottom:10px;}
+.chart-title{font-size:12.5px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); margin:0 2px 6px;}
+.bchart{width:100%; height:auto; display:block;}
+.bchart .bar{transform-box:fill-box; transform-origin:bottom; animation:barGrow .7s cubic-bezier(.22,1,.36,1) both;}
+.bar-val{font-size:9px; font-weight:800; fill:var(--text);}
+.bar-lbl{font-size:9.5px; font-weight:700; fill:var(--muted);}
+.goal-line{stroke:#ff8f8f; stroke-width:1.2; stroke-dasharray:5 4; opacity:.8;}
+.goal-lbl{font-size:9.5px; font-weight:800; fill:#ff8f8f;}
+@keyframes barGrow{from{transform:scaleY(0)} to{transform:scaleY(1)}}
+@keyframes fadeUp{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)}}
+@keyframes ringPulse{0%{transform:scale(1)} 30%{transform:scale(1.02); box-shadow:0 0 34px rgba(229,50,45,.28)} 100%{transform:scale(1)}}
+.rings-card.pulse{animation:ringPulse .6s ease;}
+main.anim>*{animation:fadeUp .32s ease both;}
+.start-btn:active,.btn:active,.mini-btn:active,.wbtn:active,.add-btn:active,.chip:active,.daytabs button:active,.pill:active,.icon-btn:active{transform:scale(.96);}
+.tabbar button.on svg{filter:drop-shadow(0 0 6px rgba(229,50,45,.55));}
+.onboard h1{background:linear-gradient(90deg,#ff5a3c,#ff8a3d); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;}
+@media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important;}}
 </style>
 </head>
 <body>
@@ -769,56 +829,56 @@ function toast(msg) {
 /* ============================== MEALS / WATER / PROFILE ============================== */
 /* Food database — standard USDA-style values per serving. */
 var FOODS = [
-  { id:'egg', name:'Egg (1 large)', unit:'1 egg', cal:70, pro:6 },
-  { id:'egg-whites', name:'Egg whites (3)', unit:'3 whites', cal:51, pro:11 },
-  { id:'chicken-breast', name:'Chicken breast (150 g cooked)', unit:'150 g', cal:248, pro:46 },
-  { id:'grilled-chicken-sandwich', name:'Grilled chicken sandwich', unit:'1 sandwich', cal:380, pro:32 },
-  { id:'rotisserie-chicken', name:'Rotisserie chicken (150 g)', unit:'150 g', cal:290, pro:38 },
-  { id:'turkey-breast', name:'Turkey breast (100 g)', unit:'100 g', cal:135, pro:24 },
-  { id:'ground-beef', name:'Ground beef 90/10 (100 g cooked)', unit:'100 g', cal:176, pro:26 },
-  { id:'salmon', name:'Salmon (150 g)', unit:'150 g', cal:310, pro:34 },
-  { id:'tuna', name:'Tuna, canned in water (120 g)', unit:'120 g', cal:132, pro:29 },
-  { id:'shrimp', name:'Shrimp (100 g)', unit:'100 g', cal:85, pro:20 },
-  { id:'pork-tenderloin', name:'Pork tenderloin (100 g)', unit:'100 g', cal:143, pro:26 },
-  { id:'tofu', name:'Tofu (100 g)', unit:'100 g', cal:76, pro:8 },
-  { id:'white-rice', name:'White rice (1 cup cooked)', unit:'1 cup', cal:205, pro:4 },
-  { id:'brown-rice', name:'Brown rice (1 cup cooked)', unit:'1 cup', cal:216, pro:5 },
-  { id:'pasta', name:'Pasta (1 cup cooked)', unit:'1 cup', cal:220, pro:8 },
-  { id:'quinoa', name:'Quinoa (1 cup cooked)', unit:'1 cup', cal:222, pro:8 },
-  { id:'oats', name:'Oats (1/2 cup dry)', unit:'1/2 cup', cal:154, pro:5 },
-  { id:'bread', name:'Bread slice (whole wheat)', unit:'1 slice', cal:79, pro:4 },
-  { id:'bagel', name:'Bagel', unit:'1 bagel', cal:290, pro:11 },
-  { id:'flour-tortilla', name:'Flour tortilla', unit:'1 tortilla', cal:140, pro:4 },
-  { id:'corn-tortilla', name:'Corn tortilla', unit:'1 tortilla', cal:46, pro:1 },
-  { id:'sweet-potato', name:'Sweet potato (1 medium)', unit:'1 medium', cal:112, pro:2 },
-  { id:'lentils', name:'Lentils (1 cup cooked)', unit:'1 cup', cal:230, pro:18 },
-  { id:'black-beans', name:'Black beans (1 cup cooked)', unit:'1 cup', cal:227, pro:15 },
-  { id:'chickpeas', name:'Chickpeas (1 cup cooked)', unit:'1 cup', cal:269, pro:15 },
-  { id:'whey', name:'Whey protein shake (1 scoop)', unit:'1 scoop', cal:120, pro:24 },
-  { id:'greek-yogurt', name:'Greek yogurt, plain nonfat (170 g)', unit:'170 g', cal:100, pro:17 },
-  { id:'cottage-cheese', name:'Cottage cheese (1/2 cup)', unit:'1/2 cup', cal:110, pro:14 },
-  { id:'whole-milk', name:'Whole milk (1 cup)', unit:'1 cup', cal:149, pro:8 },
-  { id:'skim-milk', name:'Skim milk (1 cup)', unit:'1 cup', cal:83, pro:8 },
-  { id:'cheese', name:'Cheese slice, cheddar (28 g)', unit:'1 slice', cal:113, pro:7 },
-  { id:'protein-bar', name:'Protein bar', unit:'1 bar', cal:210, pro:20 },
-  { id:'banana', name:'Banana', unit:'1 banana', cal:105, pro:1 },
-  { id:'apple', name:'Apple', unit:'1 apple', cal:95, pro:1 },
-  { id:'orange', name:'Orange', unit:'1 orange', cal:62, pro:1 },
-  { id:'blueberries', name:'Blueberries (1 cup)', unit:'1 cup', cal:84, pro:1 },
-  { id:'strawberries', name:'Strawberries (1 cup)', unit:'1 cup', cal:49, pro:1 },
-  { id:'mango', name:'Mango (1 cup)', unit:'1 cup', cal:99, pro:1 },
-  { id:'avocado', name:'Avocado (1/2)', unit:'1/2 avocado', cal:120, pro:2 },
-  { id:'almonds', name:'Almonds (28 g)', unit:'28 g', cal:164, pro:6 },
-  { id:'peanut-butter', name:'Peanut butter (2 tbsp)', unit:'2 tbsp', cal:188, pro:8 },
-  { id:'mixed-nuts', name:'Mixed nuts (28 g)', unit:'28 g', cal:170, pro:5 },
-  { id:'hummus', name:'Hummus (1/4 cup)', unit:'1/4 cup', cal:100, pro:3 },
-  { id:'granola', name:'Granola (1/4 cup)', unit:'1/4 cup', cal:120, pro:3 },
-  { id:'broccoli', name:'Broccoli (1 cup)', unit:'1 cup', cal:55, pro:4 },
-  { id:'carrots', name:'Carrots (1 cup)', unit:'1 cup', cal:52, pro:1 },
-  { id:'spinach', name:'Spinach (1 cup raw)', unit:'1 cup', cal:7, pro:1 },
-  { id:'cucumber', name:'Cucumber (1 cup)', unit:'1 cup', cal:16, pro:1 },
-  { id:'tomato', name:'Tomato (1 medium)', unit:'1 medium', cal:22, pro:1 },
-  { id:'olive-oil', name:'Olive oil (1 tbsp)', unit:'1 tbsp', cal:119, pro:0 }
+  { id:'egg', name:'Egg (1 large)', unit:'1 egg', cal:70, pro:6 , fib:0 },
+  { id:'egg-whites', name:'Egg whites (3)', unit:'3 whites', cal:51, pro:11 , fib:0 },
+  { id:'chicken-breast', name:'Chicken breast (150 g cooked)', unit:'150 g', cal:248, pro:46 , fib:0 },
+  { id:'grilled-chicken-sandwich', name:'Grilled chicken sandwich', unit:'1 sandwich', cal:380, pro:32 , fib:2 },
+  { id:'rotisserie-chicken', name:'Rotisserie chicken (150 g)', unit:'150 g', cal:290, pro:38 , fib:0 },
+  { id:'turkey-breast', name:'Turkey breast (100 g)', unit:'100 g', cal:135, pro:24 , fib:0 },
+  { id:'ground-beef', name:'Ground beef 90/10 (100 g cooked)', unit:'100 g', cal:176, pro:26 , fib:0 },
+  { id:'salmon', name:'Salmon (150 g)', unit:'150 g', cal:310, pro:34 , fib:0 },
+  { id:'tuna', name:'Tuna, canned in water (120 g)', unit:'120 g', cal:132, pro:29 , fib:0 },
+  { id:'shrimp', name:'Shrimp (100 g)', unit:'100 g', cal:85, pro:20 , fib:0 },
+  { id:'pork-tenderloin', name:'Pork tenderloin (100 g)', unit:'100 g', cal:143, pro:26 , fib:0 },
+  { id:'tofu', name:'Tofu (100 g)', unit:'100 g', cal:76, pro:8 , fib:1 },
+  { id:'white-rice', name:'White rice (1 cup cooked)', unit:'1 cup', cal:205, pro:4 , fib:1 },
+  { id:'brown-rice', name:'Brown rice (1 cup cooked)', unit:'1 cup', cal:216, pro:5 , fib:4 },
+  { id:'pasta', name:'Pasta (1 cup cooked)', unit:'1 cup', cal:220, pro:8 , fib:2 },
+  { id:'quinoa', name:'Quinoa (1 cup cooked)', unit:'1 cup', cal:222, pro:8 , fib:5 },
+  { id:'oats', name:'Oats (1/2 cup dry)', unit:'1/2 cup', cal:154, pro:5 , fib:4 },
+  { id:'bread', name:'Bread slice (whole wheat)', unit:'1 slice', cal:79, pro:4 , fib:2 },
+  { id:'bagel', name:'Bagel', unit:'1 bagel', cal:290, pro:11 , fib:2 },
+  { id:'flour-tortilla', name:'Flour tortilla', unit:'1 tortilla', cal:140, pro:4 , fib:3 },
+  { id:'corn-tortilla', name:'Corn tortilla', unit:'1 tortilla', cal:46, pro:1 , fib:2 },
+  { id:'sweet-potato', name:'Sweet potato (1 medium)', unit:'1 medium', cal:112, pro:2 , fib:4 },
+  { id:'lentils', name:'Lentils (1 cup cooked)', unit:'1 cup', cal:230, pro:18 , fib:16 },
+  { id:'black-beans', name:'Black beans (1 cup cooked)', unit:'1 cup', cal:227, pro:15 , fib:15 },
+  { id:'chickpeas', name:'Chickpeas (1 cup cooked)', unit:'1 cup', cal:269, pro:15 , fib:12 },
+  { id:'whey', name:'Whey protein shake (1 scoop)', unit:'1 scoop', cal:120, pro:24 , fib:0 },
+  { id:'greek-yogurt', name:'Greek yogurt, plain nonfat (170 g)', unit:'170 g', cal:100, pro:17 , fib:0 },
+  { id:'cottage-cheese', name:'Cottage cheese (1/2 cup)', unit:'1/2 cup', cal:110, pro:14 , fib:0 },
+  { id:'whole-milk', name:'Whole milk (1 cup)', unit:'1 cup', cal:149, pro:8 , fib:0 },
+  { id:'skim-milk', name:'Skim milk (1 cup)', unit:'1 cup', cal:83, pro:8 , fib:0 },
+  { id:'cheese', name:'Cheese slice, cheddar (28 g)', unit:'1 slice', cal:113, pro:7 , fib:0 },
+  { id:'protein-bar', name:'Protein bar', unit:'1 bar', cal:210, pro:20 , fib:3 },
+  { id:'banana', name:'Banana', unit:'1 banana', cal:105, pro:1 , fib:3 },
+  { id:'apple', name:'Apple', unit:'1 apple', cal:95, pro:1 , fib:4 },
+  { id:'orange', name:'Orange', unit:'1 orange', cal:62, pro:1 , fib:3 },
+  { id:'blueberries', name:'Blueberries (1 cup)', unit:'1 cup', cal:84, pro:1 , fib:4 },
+  { id:'strawberries', name:'Strawberries (1 cup)', unit:'1 cup', cal:49, pro:1 , fib:3 },
+  { id:'mango', name:'Mango (1 cup)', unit:'1 cup', cal:99, pro:1 , fib:3 },
+  { id:'avocado', name:'Avocado (1/2)', unit:'1/2 avocado', cal:120, pro:2 , fib:5 },
+  { id:'almonds', name:'Almonds (28 g)', unit:'28 g', cal:164, pro:6 , fib:4 },
+  { id:'peanut-butter', name:'Peanut butter (2 tbsp)', unit:'2 tbsp', cal:188, pro:8 , fib:2 },
+  { id:'mixed-nuts', name:'Mixed nuts (28 g)', unit:'28 g', cal:170, pro:5 , fib:3 },
+  { id:'hummus', name:'Hummus (1/4 cup)', unit:'1/4 cup', cal:100, pro:3 , fib:3 },
+  { id:'granola', name:'Granola (1/4 cup)', unit:'1/4 cup', cal:120, pro:3 , fib:3 },
+  { id:'broccoli', name:'Broccoli (1 cup)', unit:'1 cup', cal:55, pro:4 , fib:5 },
+  { id:'carrots', name:'Carrots (1 cup)', unit:'1 cup', cal:52, pro:1 , fib:4 },
+  { id:'spinach', name:'Spinach (1 cup raw)', unit:'1 cup', cal:7, pro:1 , fib:1 },
+  { id:'cucumber', name:'Cucumber (1 cup)', unit:'1 cup', cal:16, pro:1 , fib:1 },
+  { id:'tomato', name:'Tomato (1 medium)', unit:'1 medium', cal:22, pro:1 , fib:2 },
+  { id:'olive-oil', name:'Olive oil (1 tbsp)', unit:'1 tbsp', cal:119, pro:0, fib:0 }
 ];
 var FOOD = {};
 FOODS.forEach(function (f) { FOOD[f.id] = f; });
@@ -978,6 +1038,7 @@ function addMeal(cat, name, cal, pro, servings) {
   if (!mealsByDay[k]) mealsByDay[k] = [];
   mealsByDay[k].push({ id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro), servings: servings || 1, ts: Date.now() });
   lsSet('meals', mealsByDay);
+  pulseRings = true;
 }
 function deleteMeal(id) {
   var k = todayKey();
@@ -988,6 +1049,7 @@ function addWater(ml) {
   var k = todayKey();
   waterByDay[k] = (waterByDay[k] || 0) + ml;
   lsSet('water', waterByDay);
+  pulseRings = true;
 }
 function addPrep(item) {
   var k = todayKey();
@@ -1077,6 +1139,7 @@ function saveSleep(sleep, wake) {
   var k = todayKey();
   sleepByDay[k] = { sleep: sleep, wake: wake, mins: sleepMins(sleep, wake) };
   lsSet('sleep', sleepByDay);
+  pulseRings = true;
 }
 function deleteSleep(k) {
   k = k || todayKey();
@@ -1219,24 +1282,182 @@ function switchTab(t) {
   ui.tab = t;
   ui.showHistory = false;
   render();
+  mainEl.classList.add('anim');
+  setTimeout(function () { mainEl.classList.remove('anim'); }, 400);
   window.scrollTo(0, 0);
 }
 
 /* ============================== RENDER: TODAY ============================== */
 var MEAL_CATS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+var MEAL_COLORS = { Breakfast: '#E5322D', Lunch: '#ff8a3d', Dinner: '#8b5cf6', Snack: '#3aa0ff' };
+var pulseRings = false; /* set by addMeal/addWater/saveSleep; consumed by renderToday */
+
+function fmtNum(v) {
+  v = Math.round(v * 10) / 10;
+  if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString();
+  return (v % 1 === 0) ? String(v) : v.toFixed(1);
+}
+/* Protein goal: ~1.6 g per kg of body weight (Body Profile), fallback 120 g. */
+function proteinGoal() {
+  var kg = profileWeightKg(profile);
+  if (kg > 0) return Math.round(kg * 1.6);
+  return 120;
+}
+/* Fiber is an estimate: look today's logged items up in the food DB by name
+   (built-in foods carry a USDA-style fib value per serving); custom and
+   recipe entries have no fiber value and count as 0. */
+function dayFiber(k) {
+  var total = 0;
+  dayMeals(k).forEach(function (m) {
+    var f = null;
+    for (var i = 0; i < FOODS.length; i++) { if (FOODS[i].name === m.name) { f = FOODS[i]; break; } }
+    if (f && f.fib) total += f.fib * (m.servings || 1);
+  });
+  return Math.round(total * 10) / 10;
+}
+/* Apple-Fitness-style ring. Rendered empty, then animateRings() sweeps it to
+   its value (CSS transition on stroke-dashoffset). r=46, C=289.03. */
+function ringHTML(value, goal, pct, key, colors, big, sub, label, status, statusCls) {
+  var C = 289.03;
+  var off = (C * (1 - Math.min(100, pct) / 100)).toFixed(1);
+  var gid = 'rg-' + key;
+  return '<div class="ring-box">' +
+    '<div class="ring-wrap"><svg class="ring" viewBox="0 0 112 112" width="100" height="100">' +
+    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="' + colors[0] + '"/><stop offset="1" stop-color="' + colors[1] + '"/></linearGradient></defs>' +
+    '<circle cx="56" cy="56" r="46" class="ring-track"/>' +
+    '<circle cx="56" cy="56" r="46" class="ring-val" stroke="url(#' + gid + ')" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + C.toFixed(2) + '" data-off="' + off + '"/>' +
+    '</svg><div class="ring-center"><div class="ring-big">' + big + '</div><div class="ring-sub">' + sub + '</div></div></div>' +
+    '<div class="ring-label">' + esc(label) + '</div>' +
+    '<div class="ring-status ' + (statusCls || '') + '">' + esc(status) + '</div></div>';
+}
+function animateRings() {
+  var vals = document.querySelectorAll('.ring-val');
+  if (!vals.length) return;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      vals.forEach(function (el) { el.style.strokeDashoffset = el.getAttribute('data-off'); });
+    });
+  });
+}
+/* Donut of today's calories split by meal, with item counts per slice. */
+function mealDonutHTML() {
+  var meals = dayMeals();
+  if (!meals.length) return '';
+  var total = 0;
+  var parts = MEAL_CATS.map(function (c) {
+    var ms = meals.filter(function (m) { return m.cat === c; });
+    var cal = 0; ms.forEach(function (m) { cal += m.cal; });
+    total += cal;
+    return { cat: c, cal: cal, count: ms.length };
+  }).filter(function (p) { return p.count > 0; });
+  if (!total) return '';
+  var svg = '<svg class="donut" viewBox="0 0 120 120" width="132" height="132">';
+  var acc = 0;
+  parts.forEach(function (p) {
+    var pct = p.cal / total * 100;
+    svg += '<circle cx="60" cy="60" r="46" class="donut-seg" stroke="' + MEAL_COLORS[p.cat] + '" stroke-dasharray="' + pct.toFixed(1) + ' ' + (100 - pct).toFixed(1) + '" stroke-dashoffset="' + (-acc).toFixed(1) + '"/>';
+    acc += pct;
+  });
+  svg += '</svg>';
+  var legend = parts.map(function (p) {
+    return '<div class="donut-leg"><span class="dot" style="background:' + MEAL_COLORS[p.cat] + '"></span>' +
+      '<span class="dl-cat">' + p.cat + '</span><span class="dl-count">' + p.count + (p.count === 1 ? ' item' : ' items') + '</span>' +
+      '<span class="dl-cal">' + fmtNum(p.cal) + ' cal</span></div>';
+  }).join('');
+  return '<div class="donut-card"><div class="donut-wrap">' + svg +
+    '<div class="donut-center"><div class="donut-big">' + fmtNum(total) + '</div><div class="donut-sub">cal today</div></div></div>' +
+    '<div class="donut-legend">' + legend + '</div></div>';
+}
+/* Reusable SVG bar chart. series: [{label, value, valueLabel?}];
+   goal: {v, label} or null (dashed goal line). colors: [top, bottom]. */
+var __chartSeq = 0;
+function barChartHTML(title, series, goal, colors) {
+  var id = 'bc' + (++__chartSeq);
+  var W = 320, H = 118, padT = 20, padB = 20;
+  var maxV = goal ? goal.v : 0;
+  series.forEach(function (s) { if (s.value > maxV) maxV = s.value; });
+  if (maxV <= 0) maxV = 1;
+  maxV *= 1.12;
+  var base = H - padB;
+  function y(v) { return padT + (base - padT) * (1 - v / maxV); }
+  var n = series.length, slot = W / n, bw = Math.min(26, slot * 0.55);
+  var svg = '<svg class="bchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(title) + '">' +
+    '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + colors[0] + '"/><stop offset="1" stop-color="' + colors[1] + '"/></linearGradient></defs>';
+  if (goal) {
+    var gy = y(goal.v);
+    svg += '<line x1="0" y1="' + gy.toFixed(1) + '" x2="' + W + '" y2="' + gy.toFixed(1) + '" class="goal-line"/>' +
+      '<text x="' + (W - 2) + '" y="' + Math.max(10, gy - 4).toFixed(1) + '" class="goal-lbl" text-anchor="end">' + esc(goal.label) + '</text>';
+  }
+  series.forEach(function (s, i) {
+    var x = slot * i + (slot - bw) / 2;
+    var h = Math.max(0, base - y(s.value));
+    svg += '<rect class="bar" x="' + x.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="url(#' + id + ')"/>';
+    if (s.value > 0) svg += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + Math.max(10, base - h - 4).toFixed(1) + '" class="bar-val" text-anchor="middle">' + esc(s.valueLabel || fmtNum(s.value)) + '</text>';
+    svg += '<text x="' + (slot * i + slot / 2).toFixed(1) + '" y="' + (H - 6) + '" class="bar-lbl" text-anchor="middle">' + esc(s.label) + '</text>';
+  });
+  svg += '</svg>';
+  return '<div class="chart-card"><div class="chart-title">' + esc(title) + '</div>' + svg + '</div>';
+}
+function last7Keys() {
+  var out = [];
+  var now = new Date();
+  for (var i = 6; i >= 0; i--) {
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    out.push(dateKey(d));
+  }
+  return out;
+}
+function dayShort(key) {
+  var p = key.split('-');
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][d.getDay()];
+}
+function weekChartsHTML() {
+  var keys = last7Keys();
+  var calSeries = keys.map(function (k) { return { label: dayShort(k), value: dayTotals(k).cal }; });
+  var watSeries = keys.map(function (k) { return { label: dayShort(k), value: dayWater(k) }; });
+  var slpSeries = keys.map(function (k) {
+    var s = daySleep(k);
+    return { label: dayShort(k), value: s ? Math.round(s.mins / 6) / 10 : 0, valueLabel: s ? (Math.round(s.mins / 6) / 10) + 'h' : '' };
+  });
+  var wkSeries = keys.map(function (k) {
+    var n = 0;
+    histLog.forEach(function (h) { if (dateKey(new Date(h.ts)) === k) n++; });
+    return { label: dayShort(k), value: n };
+  });
+  var slpGoal = sleepGoalHrs();
+  if (!slpGoal) { var r = profile && profile.age ? cdcSleepRange(profile.age) : null; slpGoal = r ? r.lo : 7; }
+  var html = '<div class="group-title"><span class="part-dot"></span>This Week</div>';
+  html += barChartHTML('Calories — last 7 days', calSeries, { v: targets.cal, label: 'goal ' + fmtNum(targets.cal) }, ['#ff5a3c', '#E5322D']);
+  html += barChartHTML('Water — last 7 days (ml)', watSeries, { v: targets.water, label: 'goal ' + fmtNum(targets.water) }, ['#5db4ff', '#3aa0ff']);
+  html += barChartHTML('Sleep — last 7 days (hours)', slpSeries, { v: slpGoal, label: 'goal ' + slpGoal + 'h' }, ['#c4b5fd', '#8b5cf6']);
+  html += barChartHTML('Workouts — last 7 days', wkSeries, null, ['#4ade80', '#22a35a']);
+  return html;
+}
 
 function sleepCardHTML() {
   var entry = daySleep();
   var html = '<div class="sleep-card"><div class="lbl">Sleep · Last night</div>';
   if (entry && !sleepEditing) {
     var st = sleepStatus(entry.mins);
-    html += '<div class="big">' + fmtSleep(entry.mins) + '</div>' +
+    var goalMins = sleepGoalHrs() > 0 ? sleepGoalHrs() * 60 : (function () { var r = profile && profile.age ? cdcSleepRange(profile.age) : null; return r ? r.hi * 60 : 8 * 60; })();
+    var slPct = Math.min(100, Math.round(entry.mins / goalMins * 100));
+    var slC = 226.19; /* r=36 */
+    var slOff = (slC * (1 - slPct / 100)).toFixed(1);
+    html += '<div class="sleep-flex"><div class="ring-wrap sleep-ring"><svg class="ring" viewBox="0 0 112 112" width="84" height="84">' +
+      '<defs><linearGradient id="rg-sleep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>' +
+      '<circle cx="56" cy="56" r="36" class="ring-track"/>' +
+      '<circle cx="56" cy="56" r="36" class="ring-val" stroke="url(#rg-sleep)" stroke-dasharray="' + slC.toFixed(2) + '" stroke-dashoffset="' + slC.toFixed(2) + '" data-off="' + slOff + '"/>' +
+      '</svg><div class="ring-center"><div class="ring-big" style="font-size:16px">' + fmtSleep(entry.mins) + '</div><div class="ring-sub">slept</div></div></div>' +
+      '<div class="sleep-info">' +
       '<div class="sleep-sub">Slept ' + fmtTime12(entry.sleep) + ' – woke ' + fmtTime12(entry.wake) + '</div>' +
       '<div class="sleep-status ' + st.cls + '">' + esc(st.text) + '</div>' +
       '<div class="fineprint" style="margin-top:6px">' + esc(sleepRangeLine()) + ' · Source: CDC “About Sleep”. General guidance only — not medical advice.</div>' +
       '<div style="display:flex;gap:8px;margin-top:12px">' +
       '<button class="mini-btn" id="sleepEditBtn">Edit</button>' +
-      '<button class="mini-btn danger" id="sleepDelBtn">Delete</button></div>';
+      '<button class="mini-btn danger" id="sleepDelBtn">Delete</button></div></div></div>';
   } else {
     html += '<div class="sleep-q">How did you sleep last night?</div>' +
       '<div class="sleep-row">' +
@@ -1251,29 +1472,37 @@ function sleepCardHTML() {
 function renderToday() {
   var t = dayTotals();
   var calDiff = t.cal - targets.cal;
-  var calPct = targets.cal > 0 ? Math.min(100, Math.round(t.cal / targets.cal * 100)) : 0;
   var w = dayWater();
-  var wPct = targets.water > 0 ? Math.min(100, Math.round(w / targets.water * 100)) : 0;
-  var calStatus = calDiff > 0
-    ? '<div class="st over">' + calDiff + ' cal over target</div>'
-    : '<div class="st under">' + (-calDiff) + ' cal left today</div>';
   var rec = recLine();
   var day = todayDay();
   var dayEx = EXERCISES.filter(function (e) { return e.day === day; });
+  var proGoal = proteinGoal();
+  var proPct = proGoal > 0 ? Math.min(100, Math.round(t.pro / proGoal * 100)) : 0;
+  var calPct = targets.cal > 0 ? Math.min(100, Math.round(t.cal / targets.cal * 100)) : 0;
+  var wPct = targets.water > 0 ? Math.min(100, Math.round(w / targets.water * 100)) : 0;
+  var fib = dayFiber();
+  var fibGoal = 30;
+  var fibPct = Math.min(100, Math.round(fib / fibGoal * 100));
+  var proLeft = Math.max(0, proGoal - t.pro);
+  var fibLeft = Math.max(0, Math.round((fibGoal - fib) * 10) / 10);
+  var hadPulse = pulseRings;
+  pulseRings = false;
 
-  var html = '<div class="sumrow">' +
-    '<div class="sumcard"><div class="lbl">Calories</div>' +
-      '<div class="big">' + t.cal + ' <small>/ ' + targets.cal + ' goal</small></div>' +
-      '<div class="pbar' + (calDiff > 0 ? ' over' : '') + '"><i style="width:' + calPct + '%"></i></div>' +
-      calStatus +
-      '<button class="link-btn" data-open-targets>Edit target</button></div>' +
-    '<div class="sumcard"><div class="lbl">Water</div>' +
-      '<div class="big">' + w + ' <small>/ ' + targets.water + ' ml</small></div>' +
-      '<div class="pbar"><i style="width:' + wPct + '%"></i></div>' +
-      '<div class="waterbtns"><button class="wbtn" data-water-add="250">+250 ml</button>' +
-      '<button class="wbtn" data-water-add="500">+500 ml</button></div>' +
-      '<div class="wcustom"><input type="number" inputmode="numeric" id="wCustom" placeholder="ml" min="0">' +
-      '<button class="wbtn" id="wCustomAdd">Add</button></div></div>' +
+  var html = '<div class="rings-card' + (hadPulse ? ' pulse' : '') + '" id="ringsCard">' +
+    '<div class="rings-row">' +
+      ringHTML(t.cal, targets.cal, calPct, 'cal', ['#ff5a3c', '#E5322D'], fmtNum(t.cal), '/ ' + fmtNum(targets.cal), 'Calories', calDiff > 0 ? '+' + fmtNum(calDiff) + ' over' : fmtNum(-calDiff) + ' left', calDiff > 0 ? 'over' : '') +
+      ringHTML(t.pro, proGoal, proPct, 'pro', ['#ff8a3d', '#ff5a3c'], t.pro + 'g', '/ ' + proGoal + 'g', 'Protein', proLeft > 0 ? proLeft + 'g more needed' : 'Goal hit', proLeft > 0 ? '' : 'good') +
+      ringHTML(w, targets.water, wPct, 'wat', ['#5db4ff', '#3aa0ff'], fmtNum(w), '/ ' + fmtNum(targets.water) + ' ml', 'Water', wPct >= 100 ? 'Goal hit' : fmtNum(targets.water - w) + ' ml to go', '') +
+    '</div>' +
+    '<div class="nutri-panel">' +
+      '<div class="nutri-row pro"><span class="nutri-lbl">Protein</span><div class="pbar"><i style="width:' + proPct + '%"></i></div><span class="nutri-val">' + t.pro + ' / ' + proGoal + ' g</span><span class="nutri-need">' + (proLeft > 0 ? proLeft + ' g more needed' : 'Goal hit') + '</span></div>' +
+      '<div class="nutri-row"><span class="nutri-lbl">Fiber</span><div class="pbar fiber"><i style="width:' + fibPct + '%"></i></div><span class="nutri-val">' + fmtNum(fib) + ' / 30 g</span><span class="nutri-need">' + (fibLeft > 0 ? fibLeft + ' g more · estimate' : 'Goal hit · estimate') + '</span></div>' +
+    '</div>' +
+    '<div class="waterbtns"><button class="wbtn" data-water-add="250">+250 ml</button>' +
+    '<button class="wbtn" data-water-add="500">+500 ml</button>' +
+    '<span class="wcustom"><input type="number" inputmode="numeric" id="wCustom" placeholder="ml" min="0">' +
+    '<button class="wbtn" id="wCustomAdd">Add</button></span>' +
+    '<button class="link-btn" data-open-targets>Edit target</button></div>' +
   '</div>';
 
   /* Sleep — last night */
@@ -1288,6 +1517,7 @@ function renderToday() {
 
   /* Today's Intake */
   html += '<div class="group-title"><span class="part-dot"></span>Today\'s Intake</div>';
+  html += mealDonutHTML();
   var meals = dayMeals();
   MEAL_CATS.forEach(function (cat) {
     var catMeals = meals.filter(function (m) { return m.cat === cat; });
@@ -1332,10 +1562,18 @@ function renderToday() {
     '<p>Pick your ingredients and WheyFit finds healthy recipes you can make — with calories counted.</p>' +
     '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" data-recipe-open>Find recipes</button></div></div>';
 
+  /* This week — charts first, past-day rows after as detail */
+  html += weekChartsHTML();
+
   /* Past days */
   html += pastDaysHTML();
 
   mainEl.innerHTML = html;
+  animateRings();
+  if (hadPulse) {
+    var rc = document.getElementById('ringsCard');
+    if (rc) setTimeout(function () { rc.classList.remove('pulse'); }, 650);
+  }
 
   mainEl.querySelectorAll('[data-water-add]').forEach(function (b) {
     b.addEventListener('click', function () { addWater(parseInt(b.getAttribute('data-water-add'), 10)); render(); });
