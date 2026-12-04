@@ -2788,7 +2788,7 @@ try {
   var fb = {
     auth: auth,
     db: db,
-    emailLinkPending: isSignInWithEmailLink(window.location.href),
+    emailLinkPending: isSignInWithEmailLink(auth, window.location.href),
     fns: { doc: doc, getDoc: getDoc, setDoc: setDoc, deleteDoc: deleteDoc },
     signUp: function (name, email, password) {
       return createUserWithEmailAndPassword(auth, email, password).then(function (cred) {
