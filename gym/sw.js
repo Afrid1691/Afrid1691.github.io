@@ -1,6 +1,6 @@
 /* WheyFit service worker — caches the app shell so it works offline after first load.
    Media (GIFs/stills) is cached opportunistically at runtime, cache-first. */
-var CACHE = 'wheyfit-v10';
+var CACHE = 'wheyfit-v11';
 var CORE = [
   './',
   './index.html',
@@ -49,6 +49,23 @@ self.addEventListener('fetch', function (e) {
     );
     return;
   }
+  /* Firebase SDK (versioned, immutable): cache-first so sign-in still loads
+     offline after the first visit. */
+  if (url.origin === 'https://www.gstatic.com' && url.pathname.indexOf('/firebasejs/') === 0) {
+    e.respondWith(
+      caches.match(e.request).then(function (hit) {
+        if (hit) return hit;
+        return fetch(e.request).then(function (res) {
+          if (res && res.status === 200) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () {});
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
   /* Media and other assets: cache-first (they are large and versioned by name). */
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
@@ -60,7 +77,11 @@ self.addEventListener('fetch', function (e) {
         }
         return res;
       }).catch(function () {
-        return caches.match('./index.html');
+        /* Only same-origin requests fall back to the app shell; a failed
+           cross-origin fetch (e.g. the Firebase SDK) must fail cleanly so
+           the app's offline fallback can run. */
+        if (sameOrigin) return caches.match('./index.html');
+        throw new Error('offline');
       });
     })
   );

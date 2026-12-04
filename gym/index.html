@@ -413,6 +413,15 @@ button.circle:active{border-color:var(--accent);}
 .profile-card h3{margin:0 0 12px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--muted);}
 .profile-card .who{font-size:19px; font-weight:900;}
 .profile-card .who-sub{color:var(--muted); font-size:13.5px; font-weight:600; margin-top:3px;}
+
+/* ---------- Auth (Firebase) ---------- */
+.auth-err{background:#3a1414; border:1px solid #7a2b2b; color:#ffc9c9; border-radius:12px; padding:11px 13px; font-size:14px; font-weight:700; line-height:1.45; margin-bottom:14px;}
+.auth-ok{background:#123324; border:1px solid #1e4d33; color:#a7d8bf; border-radius:12px; padding:11px 13px; font-size:14px; font-weight:700; line-height:1.45; margin-bottom:14px;}
+.auth-link{background:none; border:0; color:var(--accent2); font-size:14.5px; font-weight:800; padding:6px 0; text-align:left;}
+.auth-alt{margin-top:18px; text-align:center; font-size:14px; color:var(--muted); font-weight:700;}
+.auth-alt .auth-link{font-size:14px;}
+.auth-div{display:flex; align-items:center; gap:12px; color:var(--muted2); font-size:12.5px; font-weight:800; margin:18px 0 4px;}
+.auth-div:before,.auth-div:after{content:""; flex:1; height:1px; background:var(--border);}
 </style>
 </head>
 <body>
@@ -463,6 +472,7 @@ button.circle:active{border-color:var(--accent);}
 <div id="detailRoot"></div>
 <div id="modalRoot"></div>
 <div id="onboardRoot"></div>
+<div id="authRoot"></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -664,12 +674,37 @@ var EX = {};
 EXERCISES.forEach(function (e) { EX[e.id] = e; });
 
 /* ============================== STATE ============================== */
+/* Local storage is namespaced per signed-in account (wheyfit.<uid>.<key>) so
+   two accounts on one phone never mix data. Before sign-in the legacy
+   wheyfit.<key> prefix is used; on first sign-in that data is migrated. */
+var LS_NS = 'wheyfit.';
+var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings'];
 function lsGet(key, fallback) {
-  try { var v = localStorage.getItem('wheyfit.' + key); return v ? JSON.parse(v) : fallback; }
+  try { var v = localStorage.getItem(LS_NS + key); return v ? JSON.parse(v) : fallback; }
   catch (e) { return fallback; }
 }
+function lsGetLegacy(key) {
+  try { var v = localStorage.getItem('wheyfit.' + key); return v ? JSON.parse(v) : null; }
+  catch (e) { return null; }
+}
 function lsSet(key, val) {
-  try { localStorage.setItem('wheyfit.' + key, JSON.stringify(val)); } catch (e) {}
+  try { localStorage.setItem(LS_NS + key, JSON.stringify(val)); } catch (e) {}
+  if (!wfApplyingCloud && SYNC_KEYS.indexOf(key) >= 0) wfMarkDirty();
+}
+/* Re-read every state variable from local storage (after the namespace
+   changes on sign-in / sign-out). */
+function loadLocalState() {
+  favs = lsGet('favs', []);
+  savedWeights = lsGet('weights', {});
+  histLog = lsGet('history', []);
+  settings = lsGet('settings', { medEnabled: false, medTime: '21:00' });
+  session = lsGet('session', null);
+  profile = lsGet('profile', null);
+  targets = lsGet('targets', { cal: 2500, water: 3000, sleepHrs: 0 });
+  mealsByDay = lsGet('meals', {});
+  waterByDay = lsGet('water', {});
+  prepByDay = lsGet('prep', {});
+  sleepByDay = lsGet('sleep', {});
 }
 var favs = lsGet('favs', []);                 // [exerciseId]
 var savedWeights = lsGet('weights', {});      // {id: lb}
@@ -1163,6 +1198,7 @@ function paintTabBar() {
   });
 }
 function switchTab(t) {
+  if (wfGuestOffline && (t === 'today' || t === 'profile')) { showAuth('offline'); return; }
   ui.tab = t;
   ui.showHistory = false;
   render();
@@ -1361,10 +1397,11 @@ function renderProfile() {
   html += '<div class="group-title"><span class="part-dot"></span>My Account</div>' +
     '<div class="profile-card">' +
     (profile
-      ? '<div class="who">' + esc(profile.name) + '</div><div class="who-sub">Your account lives on this phone — no server, no sign-in needed on other devices.</div>'
+      ? '<div class="who">' + esc(profile.name) + '</div><div class="who-sub">' + (wfUser ? 'Signed in as ' + esc(wfUser.email || '') + ' · Your data syncs to your cloud account and works on any device.' : 'Your account lives on this phone.') + '</div>'
       : '<div class="who">No account yet</div><div class="who-sub">Set up your profile to get your personal plan.</div>') +
-    '<div style="display:flex;gap:8px;margin-top:14px">' +
-    '<button class="mini-btn" id="editAccountBtn">' + (profile ? 'Edit account' : 'Create account') + '</button></div></div>';
+    '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+    '<button class="mini-btn" id="editAccountBtn">' + (profile ? 'Edit account' : 'Create account') + '</button>' +
+    (wfUser ? '<button class="mini-btn danger" id="signOutBtn">Sign out</button>' : '') + '</div></div>';
 
   /* My Body */
   var p = profile || { age: '', heightUnit: 'ft', heightFt: '', heightIn: '', heightCm: '', weightUnit: 'lb', weightLb: '', weightKg: '', activity: 'light' };
@@ -1497,6 +1534,13 @@ function renderProfile() {
   });
 
   document.getElementById('editAccountBtn').addEventListener('click', openAccountModal);
+  var soBtn = document.getElementById('signOutBtn');
+  if (soBtn) soBtn.addEventListener('click', function () {
+    if (soBtn.getAttribute('data-arm')) { wfSignOut(); return; }
+    soBtn.setAttribute('data-arm', '1');
+    soBtn.textContent = 'Tap again to sign out';
+    setTimeout(function () { soBtn.removeAttribute('data-arm'); soBtn.textContent = 'Sign out'; }, 4000);
+  });
   document.getElementById('goalSave').addEventListener('click', function () {
     var c = parseInt(document.getElementById('goalCal').value, 10);
     var w = parseInt(document.getElementById('goalWater').value, 10);
@@ -1527,6 +1571,7 @@ function renderProfile() {
     if (rp.getAttribute('data-arm')) {
       profile = null;
       lsSet('profile', null);
+      wfDeleteCloudProfile();
       toast('Profile cleared — starting over');
       showOnboarding();
       return;
@@ -1781,7 +1826,7 @@ function openAccountModal() {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>My Account</h2>' +
-      '<div class="sub">Your account lives on this phone — stored on this device only, no server.</div>' +
+      '<div class="sub">Your name shows on your profile and syncs with your cloud account.</div>' +
       '<div class="ob-field"><label>Your name</label><input type="text" id="accName" value="' + esc(p.name || '') + '" placeholder="Your name"></div>' +
       '<div class="ob-field"><label>Passcode (optional)</label><input type="password" inputmode="numeric" id="accPass" value="' + esc(p.passcode || '') + '" placeholder="4-digit passcode"></div>' +
       '<div class="actions"><button class="btn" id="accCancel">Cancel</button>' +
@@ -1795,6 +1840,7 @@ function openAccountModal() {
     profile.name = name;
     profile.passcode = document.getElementById('accPass').value;
     lsSet('profile', profile);
+    wfPushProfile();
     modalRoot.innerHTML = '';
     toast('Account saved');
     render();
@@ -2223,19 +2269,21 @@ var ob = { step: 1, name: '', passcode: '', age: '', heightUnit: 'ft', heightFt:
 var onboardRoot = document.getElementById('onboardRoot');
 
 function showOnboarding() {
-  ob.step = 1;
+  if (wfUser && wfUser.displayName && !ob.name) ob.name = wfUser.displayName;
+  ob.step = (wfUser && ob.name) ? 2 : 1;
   renderOnboarding();
 }
 function renderOnboarding() {
   var dots = '<div class="ob-dots"><i class="' + (ob.step >= 1 ? 'on' : '') + '"></i><i class="' + (ob.step >= 2 ? 'on' : '') + '"></i><i class="' + (ob.step >= 3 ? 'on' : '') + '"></i></div>';
   var html = '<div class="onboard"><div class="inner">' + dots;
   if (ob.step === 1) {
+    var authed = !!wfUser;
     html += '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="WheyFit" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Whey<span class="fit">Fit</span></div>' +
-      '<h1>Create your account</h1>' +
-      '<p class="lede">Your personal gym plan starts here. Just your name — nothing leaves this phone.</p>' +
+      '<h1>' + (authed ? 'Your profile' : 'Create your account') + '</h1>' +
+      '<p class="lede">' + (authed ? 'Signed in as ' + esc(wfUser.email || '') + '. Tell us your name, then a few details so WheyFit can set your personal plan.' : 'Your personal gym plan starts here. Just your name — nothing leaves this phone.') + '</p>' +
       '<div class="ob-field"><label>Your name</label><input type="text" id="obName" value="' + esc(ob.name) + '" placeholder="Your name"></div>' +
-      '<div class="ob-field"><label>Passcode (optional)</label><input type="password" inputmode="numeric" id="obPass" value="' + esc(ob.passcode) + '" placeholder="4-digit passcode"></div>' +
-      '<p class="fineprint">Your account lives on this phone. It is stored on this device only — there is no server and no sign-in on other devices.</p>' +
+      (authed ? '' : '<div class="ob-field"><label>Passcode (optional)</label><input type="password" inputmode="numeric" id="obPass" value="' + esc(ob.passcode) + '" placeholder="4-digit passcode"></div>') +
+      '<p class="fineprint">' + (authed ? 'Your profile syncs to your WheyFit cloud account, so it follows you to any device.' : 'Your account lives on this phone. It is stored on this device only — there is no server and no sign-in on other devices.') + '</p>' +
       '<div class="actions"><button class="btn primary" id="obNext1" style="flex:1">Continue</button></div>';
   } else if (ob.step === 2) {
     html += '<h1>About your body</h1>' +
@@ -2292,7 +2340,8 @@ function renderOnboarding() {
       var name = document.getElementById('obName').value.trim();
       if (!name) { toast('Enter your name to continue'); return; }
       ob.name = name;
-      ob.passcode = document.getElementById('obPass').value;
+      var _obPass = document.getElementById('obPass');
+      ob.passcode = _obPass ? _obPass.value : '';
       ob.step = 2;
       renderOnboarding();
     });
@@ -2349,6 +2398,7 @@ function renderOnboarding() {
         weightUnit: draft.weightUnit, weightLb: draft.weightLb, weightKg: draft.weightKg, activity: draft.activity
       };
       lsSet('profile', profile);
+      wfPushProfile();
       if (calc) { targets.cal = calc.suggested; saveTargets(); }
       onboardRoot.innerHTML = '';
       ui.tab = 'today';
@@ -2363,12 +2413,324 @@ document.querySelectorAll('#tabBar [data-tab]').forEach(function (b) {
   b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
 });
 
+/* ============================== FIREBASE AUTH + CLOUD SYNC ============================== */
+/* Free Spark plan only: Email/Password + email-link sign-in, Firestore.
+   The Firebase SDK loads as an ES module (the module script at the end of
+   this file) and hands its handles to window.__wfFirebaseReady. Until auth
+   resolves the app does not render — signed-out users never see app data.
+   Local storage is the offline cache; Firestore is the cloud copy. */
+var WF = null;               /* firebase handles, once the SDK loads */
+var wfUser = null;           /* firebase User, or null */
+var wfBooted = false;        /* true once the app has rendered behind auth */
+var wfGuestOffline = false;  /* true when browsing exercises with no SDK */
+var wfApplyingCloud = false; /* true while cloud data is being applied locally */
+var wfDirtyTimer = null;
+
+function wfGetDataUpdatedAt() {
+  try { return parseInt(localStorage.getItem(LS_NS + 'dataUpdatedAt'), 10) || 0; } catch (e) { return 0; }
+}
+function wfSetDataUpdatedAt(ts) {
+  try { localStorage.setItem(LS_NS + 'dataUpdatedAt', String(ts)); } catch (e) {}
+}
+/* Strip undefined values (Firestore rejects them) before any cloud write. */
+function wfClean(v) {
+  if (v && typeof v === 'object') {
+    if (Array.isArray(v)) return v.map(wfClean);
+    var o = {};
+    Object.keys(v).forEach(function (k) { if (v[k] !== undefined) o[k] = wfClean(v[k]); });
+    return o;
+  }
+  return v;
+}
+/* A local write happened — push the changed data to the cloud shortly after. */
+function wfMarkDirty() {
+  if (!wfUser || !WF) return;
+  wfSetDataUpdatedAt(Date.now());
+  if (wfDirtyTimer) clearTimeout(wfDirtyTimer);
+  wfDirtyTimer = setTimeout(function () { wfPushAll(); }, 1000);
+}
+/* Firestore paths: profile lives at users/{uid}/profile/main and the rest of
+   the user's data at users/{uid}/data/app. The published rules allow
+   read/write only where request.auth.uid == userId under users/{uid}/**. */
+function wfPushProfile() {
+  if (!wfUser || !WF || !profile) return Promise.resolve();
+  var p = wfClean(Object.assign({}, profile, { email: wfUser.email || null, updatedAt: Date.now() }));
+  profile.updatedAt = p.updatedAt;
+  return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'profile', 'main'), p, { merge: true }).catch(function () {});
+}
+function wfPushAll() {
+  if (!wfUser || !WF) return Promise.resolve();
+  var ts = wfGetDataUpdatedAt() || Date.now();
+  wfSetDataUpdatedAt(ts);
+  var data = wfClean({
+    targets: targets, meals: mealsByDay, water: waterByDay, prep: prepByDay,
+    sleep: sleepByDay, favs: favs, weights: savedWeights, history: histLog,
+    settings: settings, updatedAt: ts
+  });
+  return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app'), data)
+    .then(function () { return wfPushProfile(); })
+    .catch(function () {});
+}
+function wfDeleteCloudProfile() {
+  if (!wfUser || !WF) return Promise.resolve();
+  return WF.fns.deleteDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'profile', 'main')).catch(function () {});
+}
+/* First sign-in on a device that already used WheyFit signed-out: move the
+   legacy wheyfit.* keys into this account's namespace so nothing is lost,
+   then clear the legacy keys so a second account on this phone never
+   inherits them. */
+function wfMigrateLegacy() {
+  var keys = SYNC_KEYS.concat(['session']);
+  var hasLocal = keys.some(function (k) { return lsGet(k, null) != null; });
+  if (hasLocal) return;
+  var moved = false;
+  keys.forEach(function (k) {
+    var v = lsGetLegacy(k);
+    if (v !== null && v !== undefined) { lsSet(k, v); moved = true; }
+  });
+  var ts = lsGetLegacy('dataUpdatedAt');
+  if (ts) wfSetDataUpdatedAt(ts);
+  keys.forEach(function (k) { try { localStorage.removeItem('wheyfit.' + k); } catch (e) {} });
+  try { localStorage.removeItem('wheyfit.dataUpdatedAt'); } catch (e) {}
+  if (moved) toast('Your existing data was moved into your account');
+}
+/* Pull the cloud copy on sign-in. Last-write-wins per document, by
+   updatedAt — the newer side wins, the other side is uploaded. If the
+   cloud is unreachable, boot anyway with local data after 6s. */
+function wfSyncOnSignIn() {
+  if (!wfUser || !WF) return Promise.resolve();
+  var profRef = WF.fns.doc(WF.db, 'users', wfUser.uid, 'profile', 'main');
+  var dataRef = WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app');
+  var timeout = new Promise(function (res) { setTimeout(res, 6000); });
+  var work = Promise.all([WF.fns.getDoc(profRef), WF.fns.getDoc(dataRef)]).then(function (snaps) {
+    var cloudProfile = snaps[0].exists() ? snaps[0].data() : null;
+    var cloud = snaps[1].exists() ? snaps[1].data() : null;
+    var localTs = wfGetDataUpdatedAt();
+    wfApplyingCloud = true;
+    try {
+      if (cloudProfile && (!profile || (cloudProfile.updatedAt || 0) > (profile.updatedAt || 0))) {
+        profile = cloudProfile;
+        lsSet('profile', profile);
+      } else if (profile && !cloudProfile) {
+        wfPushProfile();
+      }
+      if (cloud) {
+        if ((cloud.updatedAt || 0) > localTs) {
+          if (cloud.targets) { targets = cloud.targets; lsSet('targets', targets); }
+          if (cloud.meals) { mealsByDay = cloud.meals; lsSet('meals', mealsByDay); }
+          if (cloud.water) { waterByDay = cloud.water; lsSet('water', waterByDay); }
+          if (cloud.prep) { prepByDay = cloud.prep; lsSet('prep', prepByDay); }
+          if (cloud.sleep) { sleepByDay = cloud.sleep; lsSet('sleep', sleepByDay); }
+          if (cloud.favs) { favs = cloud.favs; lsSet('favs', favs); }
+          if (cloud.weights) { savedWeights = cloud.weights; lsSet('weights', savedWeights); }
+          if (cloud.history) { histLog = cloud.history; lsSet('history', histLog); }
+          if (cloud.settings) { settings = cloud.settings; lsSet('settings', settings); }
+          wfSetDataUpdatedAt(cloud.updatedAt || Date.now());
+        } else if (localTs > (cloud.updatedAt || 0)) {
+          wfPushAll();
+        }
+      } else if (localTs > 0) {
+        wfPushAll();
+      }
+    } finally { wfApplyingCloud = false; }
+  }).catch(function () { wfApplyingCloud = false; });
+  return Promise.race([work, timeout]);
+}
+
+function wfAuthError(e) {
+  var c = (e && e.code) || '';
+  if (c === 'auth/email-already-in-use') return 'That email already has an account — try signing in instead.';
+  if (c === 'auth/weak-password') return 'Password needs to be at least 6 characters.';
+  if (c === 'auth/invalid-email') return 'That email address doesn’t look right.';
+  if (c === 'auth/user-not-found' || c === 'auth/wrong-password' || c === 'auth/invalid-credential') return 'Wrong email or password — try again.';
+  if (c === 'auth/too-many-requests') return 'Too many tries — wait a bit and try again.';
+  if (c === 'auth/network-request-failed') return 'No connection — check you’re online and try again.';
+  if (c === 'auth/invalid-action-code' || c === 'auth/expired-action-code') return 'That sign-in link has expired — request a new one.';
+  return 'Something went wrong — please try again.';
+}
+function wfAuthMsg(msg, ok) {
+  var el = document.getElementById('authMsg');
+  if (!el) return;
+  el.className = ok ? 'auth-ok' : 'auth-err';
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+/* Sign-up is the first screen for a signed-out user; sign-in links switch
+   between the two. The auth overlay covers the app until sign-in succeeds. */
+function showAuth(mode) {
+  var root = document.getElementById('authRoot');
+  if (!root) return;
+  var h = '<div class="onboard"><div class="inner">' +
+    '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="WheyFit" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Whey<span class="fit">Fit</span></div>';
+  if (mode === 'offline') {
+    h += '<h1>You’re offline</h1>' +
+      '<p class="lede">WheyFit couldn’t reach sign-in. Your data is safe on this phone — connect to the internet and try again.</p>' +
+      '<div class="actions"><button class="btn primary" id="authRetry" style="flex:1">Try again</button></div>' +
+      '<div class="auth-alt"><button class="auth-link" id="authGuest">Browse exercises offline</button></div>';
+  } else if (mode === 'link-sent') {
+    h += '<h1>Check your inbox</h1>' +
+      '<p class="lede">We emailed you a sign-in link. Tap it on this phone and you’ll be signed straight in — no password needed.</p>' +
+      '<div class="auth-alt"><button class="auth-link" id="authToSignIn">Back to sign in</button></div>';
+  } else if (mode === 'link-complete') {
+    h += '<h1>Finish signing in</h1>' +
+      '<p class="lede">You tapped a WheyFit sign-in link. Confirm the email you used and you’re in.</p>' +
+      '<div id="authMsg" class="auth-err hidden"></div>' +
+      '<div class="ob-field"><label>Email</label><input type="email" id="authEmail" value="' + esc(WF ? WF.savedLinkEmail() : '') + '" placeholder="you@example.com" autocomplete="email"></div>' +
+      '<div class="actions"><button class="btn primary" id="authComplete" style="flex:1">Complete sign-in</button></div>' +
+      '<div class="auth-alt"><button class="auth-link" id="authToSignIn">Use a password instead</button></div>';
+  } else if (mode === 'signup') {
+    h += '<h1>Create your account</h1>' +
+      '<p class="lede">Free account — your workouts, meals, water and sleep sync to the cloud, so they follow you to any device.</p>' +
+      '<div id="authMsg" class="auth-err hidden"></div>' +
+      '<div class="ob-field"><label>Your name</label><input type="text" id="authName" placeholder="Your name" autocomplete="name"></div>' +
+      '<div class="ob-field"><label>Email</label><input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email"></div>' +
+      '<div class="ob-field"><label>Password</label><input type="password" id="authPass" placeholder="At least 6 characters" autocomplete="new-password"></div>' +
+      '<div class="actions"><button class="btn primary" id="authSubmit" style="flex:1">Create account</button></div>' +
+      '<div class="auth-alt">Already have an account? <button class="auth-link" id="authToSignIn">Sign in</button></div>';
+  } else { /* signin */
+    h += '<h1>Welcome back</h1>' +
+      '<p class="lede">Sign in to your WheyFit account — your data syncs across devices.</p>' +
+      '<div id="authMsg" class="auth-err hidden"></div>' +
+      '<div class="ob-field"><label>Email</label><input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email"></div>' +
+      '<div class="ob-field"><label>Password</label><input type="password" id="authPass" placeholder="Your password" autocomplete="current-password"></div>' +
+      '<div class="actions"><button class="btn primary" id="authSubmit" style="flex:1">Sign in</button></div>' +
+      '<div style="margin-top:14px"><button class="auth-link" id="authForgot">Forgot password?</button></div>' +
+      '<div class="auth-div">or</div>' +
+      '<div class="actions" style="margin-top:0"><button class="btn" id="authLink" style="flex:1">Email me a sign-in link instead</button></div>' +
+      '<div class="auth-alt">New here? <button class="auth-link" id="authToSignUp">Create an account</button></div>';
+  }
+  h += '<p class="fineprint" style="margin-top:22px;text-align:center">WheyFit © 2026 Afrid Mohammed. All rights reserved.</p>' +
+    '</div></div>';
+  root.innerHTML = h;
+
+  function busy(btn, on, label) { if (btn) { btn.disabled = on; btn.textContent = on ? 'Please wait…' : label; } }
+  if (mode === 'offline') {
+    document.getElementById('authRetry').addEventListener('click', function () { location.reload(); });
+    document.getElementById('authGuest').addEventListener('click', wfBootGuest);
+    return;
+  }
+  if (mode === 'link-sent') {
+    document.getElementById('authToSignIn').addEventListener('click', function () { showAuth('signin'); });
+    return;
+  }
+  if (mode === 'link-complete') {
+    document.getElementById('authComplete').addEventListener('click', function () {
+      var btn = document.getElementById('authComplete');
+      var email = document.getElementById('authEmail').value.trim();
+      if (!email) { wfAuthMsg('Enter the email you used for the sign-in link.'); return; }
+      busy(btn, true, 'Complete sign-in');
+      WF.completeLink(email).catch(function (e) { busy(btn, false, 'Complete sign-in'); wfAuthMsg(wfAuthError(e)); });
+    });
+    document.getElementById('authToSignIn').addEventListener('click', function () { showAuth('signin'); });
+    return;
+  }
+  var submit = document.getElementById('authSubmit');
+  if (submit) submit.addEventListener('click', function () {
+    var email = document.getElementById('authEmail').value.trim();
+    var pass = document.getElementById('authPass').value;
+    if (!email || !pass) { wfAuthMsg('Enter your email and password.'); return; }
+    busy(submit, true, mode === 'signup' ? 'Create account' : 'Sign in');
+    if (mode === 'signup') {
+      var name = document.getElementById('authName').value.trim();
+      if (!name) { busy(submit, false, 'Create account'); wfAuthMsg('Enter your name.'); return; }
+      if (pass.length < 6) { busy(submit, false, 'Create account'); wfAuthMsg('Password needs to be at least 6 characters.'); return; }
+      ob.name = name;
+      WF.signUp(name, email, pass).catch(function (e) { busy(submit, false, 'Create account'); wfAuthMsg(wfAuthError(e)); });
+    } else {
+      WF.signIn(email, pass).catch(function (e) { busy(submit, false, 'Sign in'); wfAuthMsg(wfAuthError(e)); });
+    }
+  });
+  var toSignIn = document.getElementById('authToSignIn');
+  if (toSignIn) toSignIn.addEventListener('click', function () { showAuth('signin'); });
+  var toSignUp = document.getElementById('authToSignUp');
+  if (toSignUp) toSignUp.addEventListener('click', function () { showAuth('signup'); });
+  var forgot = document.getElementById('authForgot');
+  if (forgot) forgot.addEventListener('click', function () {
+    var email = document.getElementById('authEmail').value.trim();
+    if (!email) { wfAuthMsg('Enter your email above first, then tap Forgot password.'); return; }
+    WF.resetPassword(email).then(function () {
+      wfAuthMsg('Password reset email sent — check your inbox.', true);
+    }).catch(function (e) { wfAuthMsg(wfAuthError(e)); });
+  });
+  var link = document.getElementById('authLink');
+  if (link) link.addEventListener('click', function () {
+    var email = document.getElementById('authEmail').value.trim();
+    if (!email) { wfAuthMsg('Enter your email above first.'); return; }
+    busy(link, true, 'Email me a sign-in link instead');
+    WF.sendLink(email).then(function () { showAuth('link-sent'); })
+      .catch(function (e) { busy(link, false, 'Email me a sign-in link instead'); wfAuthMsg(wfAuthError(e)); });
+  });
+}
+
+function wfSignOut() {
+  if (WF) WF.signOutUser().catch(function () {});
+}
+function wfBootAuthed() {
+  if (wfBooted) return;
+  wfBooted = true;
+  if (session && !session.log) session.log = {};
+  paintSessionBar();
+  render();
+  checkReminders();
+  if (!profile) showOnboarding();
+}
+/* SDK never loaded (offline on a first run): let the user browse the
+   exercise library from cache, but keep their data behind sign-in. */
+function wfBootGuest() {
+  wfGuestOffline = true;
+  document.getElementById('authRoot').innerHTML = '';
+  LS_NS = 'wheyfit.';
+  loadLocalState();
+  ui.tab = 'exercises';
+  if (!wfBooted) {
+    wfBooted = true;
+    if (session && !session.log) session.log = {};
+    paintSessionBar();
+    render();
+    checkReminders();
+  } else {
+    render();
+  }
+  toast('Browsing exercises offline — sign in to see your data');
+}
+function wfBootOffline() {
+  if (wfBooted || WF) return;
+  showAuth('offline');
+}
+/* Called by the Firebase module whenever the signed-in user changes. */
+function wfOnAuth(user) {
+  if (user && wfUser && wfUser.uid === user.uid && wfBooted) return; /* token refresh */
+  if (user) {
+    if (wfBooted) document.getElementById('main').innerHTML = '';
+    wfUser = user;
+    wfGuestOffline = false;
+    wfBooted = false;
+    LS_NS = 'wheyfit.' + user.uid + '.';
+    loadLocalState();
+    wfMigrateLegacy();
+    document.getElementById('authRoot').innerHTML = '';
+    wfSyncOnSignIn().then(function () { wfBootAuthed(); });
+  } else {
+    var wasBooted = wfBooted;
+    wfUser = null;
+    LS_NS = 'wheyfit.';
+    loadLocalState();
+    if (wasBooted) {
+      document.getElementById('main').innerHTML = '';
+      ui.tab = 'today';
+      wfGuestOffline = false;
+    }
+    showAuth(WF && WF.emailLinkPending ? 'link-complete' : (wasBooted ? 'signin' : 'signup'));
+  }
+}
+window.__wfFirebaseReady = function (fb) { WF = fb; };
+window.__wfOnAuth = function (user) { wfOnAuth(user); };
+
 /* ============================== INIT ============================== */
-if (session && !session.log) session.log = {};
-paintSessionBar();
-render();
-checkReminders();
-if (!profile) showOnboarding();
+/* Sign-in gates the app: the Firebase module (below) resolves the auth
+   state and calls wfOnAuth. If the SDK never loads — offline on a first
+   run — show the sign-in screen with an offline notice after 8s. */
+setTimeout(function () { if (!wfBooted && !WF) wfBootOffline(); }, 8000);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   var _wfReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
@@ -2379,6 +2741,70 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('sw.js').then(function (reg) {
     if (reg && reg.update) reg.update();
   }).catch(function () {});
+}
+</script>
+
+<script type="module">
+/* Firebase Web SDK (Auth + Firestore) — the app's one external dependency.
+   Config is the WheyFit project (Spark free plan), copied from
+   ~/workspace/gym-app/firebase-config.json. If these imports fail (offline
+   on a first run), the classic script's fallback timer shows the offline
+   sign-in screen. */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendSignInLinkToEmail, signInWithEmailLink, isSignInWithEmailLink, signOut, updateProfile } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+var firebaseConfig = {
+  apiKey: 'AIzaSyCrvZf0d6_PDqpTEV1O1n3kxkt5uhOMzqs',
+  authDomain: 'wheyfit.firebaseapp.com',
+  projectId: 'wheyfit',
+  storageBucket: 'wheyfit.firebasestorage.app',
+  messagingSenderId: '830651286953',
+  appId: '1:830651286953:web:07c968a4a771271e0970b8'
+};
+
+try {
+  var app = initializeApp(firebaseConfig);
+  var auth = getAuth(app);
+  var db = getFirestore(app);
+  var fb = {
+    auth: auth,
+    db: db,
+    emailLinkPending: isSignInWithEmailLink(window.location.href),
+    fns: { doc: doc, getDoc: getDoc, setDoc: setDoc, deleteDoc: deleteDoc },
+    signUp: function (name, email, password) {
+      return createUserWithEmailAndPassword(auth, email, password).then(function (cred) {
+        if (name) updateProfile(cred.user, { displayName: name }).catch(function () {});
+        return cred.user;
+      });
+    },
+    signIn: function (email, password) {
+      return signInWithEmailAndPassword(auth, email, password).then(function (c) { return c.user; });
+    },
+    resetPassword: function (email) { return sendPasswordResetEmail(auth, email); },
+    sendLink: function (email) {
+      var settings = { url: 'https://afrid1691.github.io/gym/', handleCodeInApp: true };
+      return sendSignInLinkToEmail(auth, email, settings).then(function () {
+        try { localStorage.setItem('wheyfit.emailForSignIn', email); } catch (e) {}
+      });
+    },
+    completeLink: function (email) {
+      return signInWithEmailLink(auth, email, window.location.href).then(function (cred) {
+        try { localStorage.removeItem('wheyfit.emailForSignIn'); } catch (e) {}
+        if (window.history && window.history.replaceState) window.history.replaceState({}, '', window.location.pathname);
+        return cred.user;
+      });
+    },
+    savedLinkEmail: function () {
+      try { return localStorage.getItem('wheyfit.emailForSignIn') || ''; } catch (e) { return ''; }
+    },
+    signOutUser: function () { return signOut(auth); }
+  };
+  window.__wfFirebaseReady(fb);
+  onAuthStateChanged(auth, function (user) { window.__wfOnAuth(user); });
+} catch (e) {
+  /* SDK failed to load/init — the classic script's fallback timer shows the
+     offline sign-in screen. */
 }
 </script>
 </body>
