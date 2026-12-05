@@ -592,6 +592,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
 .meds-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px; display:flex; flex-direction:column; gap:12px;}
 .med-row{white-space:normal; line-height:1.4;}
 .med-row b{color:var(--text);}
+.med-row small{display:block; font-size:12px; color:var(--muted); font-weight:700; margin-top:1px;}
 .eod-card .lbl{font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:10px;}
 /* ---------- Calendar tab ---------- */
 .cal-nav{display:flex; align-items:center; gap:10px; margin:2px 2px 12px;}
@@ -1218,10 +1219,10 @@ function setSupp(kind, val, k) {
 /* ---------- Medicines ---------- */
 /* Afrid's daily medicines/supplements, with when he takes each one. */
 var MEDS = [
-  { id: 'd3k2', name: 'Vitamin D3 + K2', when: 'After breakfast' },
-  { id: 'omega3', name: 'Omega 3 (fish oil)', when: 'After lunch' },
-  { id: 'creatine', name: 'Creatine 5 g in water', when: 'While working out' },
-  { id: 'magnesium', name: 'Magnesium glycinate', when: 'At night' }
+  { id: 'd3k2', name: 'Vitamin D3 + K2', when: 'After breakfast', why: 'Bones & immunity' },
+  { id: 'omega3', name: 'Omega 3 (fish oil)', when: 'After lunch', why: 'Heart & brain' },
+  { id: 'creatine', name: 'Creatine 5 g in water', when: 'While working out', why: 'Strength & muscle' },
+  { id: 'magnesium', name: 'Magnesium glycinate', when: 'At night', why: 'Sleep & recovery' }
 ];
 var medsByDay = lsGet('meds', {});            /* {date: {d3k2, omega3, creatine, magnesium:bool}} */
 function dayMeds(k) {
@@ -2069,9 +2070,9 @@ function medsCardHTML() {
   var m = dayMeds();
   var html = '<div class="meds-card">';
   MEDS.forEach(function (d) {
-    html += '<label class="trk-check med-row"><input type="checkbox" data-med-item="' + d.id + '"' + (m[d.id] ? ' checked' : '') + '><span><b>' + esc(d.name) + '</b> · ' + esc(d.when) + '</span></label>';
+    html += '<label class="trk-check med-row"><input type="checkbox" data-med-item="' + d.id + '"' + (m[d.id] ? ' checked' : '') + '><span><b>' + esc(d.name) + '</b> · ' + esc(d.when) + '<small>' + esc(d.why) + '</small></span></label>';
   });
-  return html + '</div>';
+  return html + '<div class="fineprint">General info only — not medical advice.</div></div>';
 }
 function renderToday() {
   var t = dayTotals();
