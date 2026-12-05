@@ -516,6 +516,8 @@ button.circle:active{border-color:var(--accent);}
 .ring-track{fill:none; stroke:#232833; stroke-width:10;}
 .ring-val{fill:none; stroke-width:10; stroke-linecap:round; transform:rotate(-90deg); transform-origin:56px 56px; transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1);}
 .sleep-ring{width:84px; height:84px; flex:0 0 auto;}
+.sleep-ring-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;}
+.sleep-dur{font-size:12px;font-weight:700;color:var(--muted2);text-align:center;}
 .sleep-ring .ring-track,.sleep-ring .ring-val{stroke-width:9;}
 .sleep-flex{display:flex; gap:14px; align-items:center;}
 .sleep-info{flex:1; min-width:0;}
@@ -985,154 +987,6 @@ function toast(msg) {
 }
 
 /* ============================== MEALS / WATER / PROFILE ============================== */
-/* Food database — standard USDA-style values per serving, plus per-100g
-   values (per100) and tags for food preferences. Indian staples included;
-   est:true marks a standard-average value shown as an estimate. */
-var FOODS = [
-  { id:'egg', name:'Egg (1 large)', unit:'1 egg', cal:70, pro:6, fib:0, tags:['eggs'], per100:{cal:143, pro:12} },
-  { id:'egg-whites', name:'Egg whites (3)', unit:'3 whites', cal:51, pro:11, fib:0, tags:['eggs'], per100:{cal:52, pro:11} },
-  { id:'chicken-breast', name:'Chicken breast (150 g cooked)', unit:'150 g', cal:248, pro:46, fib:0, tags:['chicken'], per100:{cal:165, pro:31} },
-  { id:'grilled-chicken-sandwich', name:'Grilled chicken sandwich', unit:'1 sandwich', cal:380, pro:32, fib:2, tags:['chicken'], per100:{cal:152, pro:13} },
-  { id:'rotisserie-chicken', name:'Rotisserie chicken (150 g)', unit:'150 g', cal:290, pro:38, fib:0, tags:['chicken'], per100:{cal:193, pro:25} },
-  { id:'turkey-breast', name:'Turkey breast (100 g)', unit:'100 g', cal:135, pro:24, fib:0, tags:['turkey'], per100:{cal:135, pro:24} },
-  { id:'ground-beef', name:'Ground beef 90/10 (100 g cooked)', unit:'100 g', cal:176, pro:26, fib:0, tags:['beef'], per100:{cal:176, pro:26} },
-  { id:'salmon', name:'Salmon (150 g)', unit:'150 g', cal:310, pro:34, fib:0, tags:['fish'], per100:{cal:207, pro:23} },
-  { id:'tuna', name:'Tuna, canned in water (120 g)', unit:'120 g', cal:132, pro:29, fib:0, tags:['fish'], per100:{cal:110, pro:24} },
-  { id:'shrimp', name:'Shrimp (100 g)', unit:'100 g', cal:85, pro:20, fib:0, tags:['seafood'], per100:{cal:85, pro:20} },
-  { id:'pork-tenderloin', name:'Pork tenderloin (100 g)', unit:'100 g', cal:143, pro:26, fib:0, tags:['pork'], per100:{cal:143, pro:26} },
-  { id:'tofu', name:'Tofu (100 g)', unit:'100 g', cal:76, pro:8, fib:1, tags:[], per100:{cal:76, pro:8} },
-  { id:'white-rice', name:'White rice (1 cup cooked)', unit:'1 cup', cal:205, pro:4, fib:1, tags:[], per100:{cal:130, pro:2.7} },
-  { id:'brown-rice', name:'Brown rice (1 cup cooked)', unit:'1 cup', cal:216, pro:5, fib:4, tags:[], per100:{cal:111, pro:2.6} },
-  { id:'pasta', name:'Pasta (1 cup cooked)', unit:'1 cup', cal:220, pro:8, fib:2, tags:[], per100:{cal:157, pro:5.7} },
-  { id:'quinoa', name:'Quinoa (1 cup cooked)', unit:'1 cup', cal:222, pro:8, fib:5, tags:[], per100:{cal:120, pro:4.4} },
-  { id:'oats', name:'Oats (1/2 cup dry)', unit:'1/2 cup', cal:154, pro:5, fib:4, tags:[], per100:{cal:385, pro:13} },
-  { id:'bread', name:'Bread slice (whole wheat)', unit:'1 slice', cal:79, pro:4, fib:2, tags:[], per100:{cal:282, pro:13} },
-  { id:'bagel', name:'Bagel', unit:'1 bagel', cal:290, pro:11, fib:2, tags:[], per100:{cal:296, pro:11} },
-  { id:'flour-tortilla', name:'Flour tortilla', unit:'1 tortilla', cal:140, pro:4, fib:3, tags:[], per100:{cal:311, pro:8} },
-  { id:'corn-tortilla', name:'Corn tortilla', unit:'1 tortilla', cal:46, pro:1, fib:2, tags:[], per100:{cal:164, pro:4} },
-  { id:'sweet-potato', name:'Sweet potato (1 medium)', unit:'1 medium', cal:112, pro:2, fib:4, tags:[], per100:{cal:86, pro:1.6} },
-  { id:'lentils', name:'Lentils (1 cup cooked)', unit:'1 cup', cal:230, pro:18, fib:16, tags:[], per100:{cal:116, pro:9} },
-  { id:'black-beans', name:'Black beans (1 cup cooked)', unit:'1 cup', cal:227, pro:15, fib:15, tags:[], per100:{cal:132, pro:9} },
-  { id:'chickpeas', name:'Chickpeas (1 cup cooked)', unit:'1 cup', cal:269, pro:15, fib:12, tags:[], per100:{cal:164, pro:9} },
-  { id:'whey', name:'Whey protein shake (1 scoop)', unit:'1 scoop', cal:120, pro:24, fib:0, tags:['dairy'], per100:{cal:400, pro:80} },
-  { id:'greek-yogurt', name:'Greek yogurt, plain nonfat (170 g)', unit:'170 g', cal:100, pro:17, fib:0, tags:['dairy'], per100:{cal:59, pro:10} },
-  { id:'cottage-cheese', name:'Cottage cheese (1/2 cup)', unit:'1/2 cup', cal:110, pro:14, fib:0, tags:['dairy'], per100:{cal:97, pro:12} },
-  { id:'whole-milk', name:'Whole milk (1 cup)', unit:'1 cup', cal:149, pro:8, fib:0, tags:['dairy'], per100:{cal:61, pro:3.3} },
-  { id:'skim-milk', name:'Skim milk (1 cup)', unit:'1 cup', cal:83, pro:8, fib:0, tags:['dairy'], per100:{cal:34, pro:3.4} },
-  { id:'cheese', name:'Cheese slice, cheddar (28 g)', unit:'1 slice', cal:113, pro:7, fib:0, tags:['dairy'], per100:{cal:404, pro:25} },
-  { id:'protein-bar', name:'Protein bar', unit:'1 bar', cal:210, pro:20, fib:3, tags:[], per100:{cal:350, pro:33} },
-  { id:'banana', name:'Banana', unit:'1 banana', cal:105, pro:1, fib:3, tags:[], per100:{cal:89, pro:1.1} },
-  { id:'apple', name:'Apple', unit:'1 apple', cal:95, pro:1, fib:4, tags:[], per100:{cal:52, pro:0.3} },
-  { id:'orange', name:'Orange', unit:'1 orange', cal:62, pro:1, fib:3, tags:[], per100:{cal:47, pro:0.9} },
-  { id:'blueberries', name:'Blueberries (1 cup)', unit:'1 cup', cal:84, pro:1, fib:4, tags:[], per100:{cal:57, pro:0.7} },
-  { id:'strawberries', name:'Strawberries (1 cup)', unit:'1 cup', cal:49, pro:1, fib:3, tags:[], per100:{cal:32, pro:0.7} },
-  { id:'mango', name:'Mango (1 cup)', unit:'1 cup', cal:99, pro:1, fib:3, tags:[], per100:{cal:60, pro:0.8} },
-  { id:'avocado', name:'Avocado (1/2)', unit:'1/2 avocado', cal:120, pro:2, fib:5, tags:[], per100:{cal:176, pro:2} },
-  { id:'almonds', name:'Almonds (28 g)', unit:'28 g', cal:164, pro:6, fib:4, tags:[], per100:{cal:579, pro:21} },
-  { id:'peanut-butter', name:'Peanut butter (2 tbsp)', unit:'2 tbsp', cal:188, pro:8, fib:2, tags:[], per100:{cal:588, pro:25} },
-  { id:'mixed-nuts', name:'Mixed nuts (28 g)', unit:'28 g', cal:170, pro:5, fib:3, tags:[], per100:{cal:607, pro:18} },
-  { id:'hummus', name:'Hummus (1/4 cup)', unit:'1/4 cup', cal:100, pro:3, fib:3, tags:[], per100:{cal:167, pro:5} },
-  { id:'granola', name:'Granola (1/4 cup)', unit:'1/4 cup', cal:120, pro:3, fib:3, tags:[], per100:{cal:429, pro:10} },
-  { id:'broccoli', name:'Broccoli (1 cup)', unit:'1 cup', cal:55, pro:4, fib:5, tags:[], per100:{cal:35, pro:2.8} },
-  { id:'carrots', name:'Carrots (1 cup)', unit:'1 cup', cal:52, pro:1, fib:4, tags:[], per100:{cal:41, pro:0.9} },
-  { id:'spinach', name:'Spinach (1 cup raw)', unit:'1 cup', cal:7, pro:1, fib:1, tags:[], per100:{cal:23, pro:2.9} },
-  { id:'cucumber', name:'Cucumber (1 cup)', unit:'1 cup', cal:16, pro:1, fib:1, tags:[], per100:{cal:13, pro:0.7} },
-  { id:'tomato', name:'Tomato (1 medium)', unit:'1 medium', cal:22, pro:1, fib:2, tags:[], per100:{cal:18, pro:0.9} },
-  { id:'olive-oil', name:'Olive oil (1 tbsp)', unit:'1 tbsp', cal:119, pro:0, fib:0, tags:[], per100:{cal:884, pro:0} },
-  { id:'idli', name:'Idli (1 piece)', unit:'1 idli', cal:58, pro:1.6, fib:0, tags:[], per100:{cal:149, pro:4.1}, est:true },
-  { id:'dosa', name:'Dosa, plain (1 medium)', unit:'1 dosa', cal:168, pro:4, fib:1, tags:[], per100:{cal:150, pro:3.6}, est:true },
-  { id:'chapati', name:'Chapati / roti (1)', unit:'1 chapati', cal:104, pro:3, fib:3, tags:[], per100:{cal:297, pro:8.6}, est:true },
-  { id:'sambar', name:'Sambar (1 cup)', unit:'1 cup', cal:120, pro:5, fib:4, tags:[], per100:{cal:49, pro:2}, est:true },
-  { id:'dal-tadka', name:'Dal tadka (1 cup)', unit:'1 cup', cal:180, pro:9, fib:6, tags:[], per100:{cal:73, pro:3.7}, est:true },
-  { id:'curd', name:'Curd / yogurt (100 g)', unit:'100 g', cal:61, pro:3.5, fib:0, tags:['dairy'], per100:{cal:61, pro:3.5} },
-  { id:'paneer', name:'Paneer (100 g)', unit:'100 g', cal:265, pro:18, fib:0, tags:['dairy'], per100:{cal:265, pro:18} },
-  { id:'poha', name:'Poha (1 cup)', unit:'1 cup', cal:180, pro:4, fib:2, tags:[], per100:{cal:90, pro:2}, est:true },
-  { id:'upma', name:'Upma (1 cup)', unit:'1 cup', cal:200, pro:5, fib:2, tags:[], per100:{cal:83, pro:2.1}, est:true },
-  { id:'paratha', name:'Aloo paratha (1)', unit:'1 paratha', cal:190, pro:4, fib:3, tags:[], per100:{cal:211, pro:4.4}, est:true },
-  { id:'vada', name:'Medu vada (1)', unit:'1 vada', cal:100, pro:3, fib:1, tags:[], per100:{cal:200, pro:6}, est:true },
-  { id:'chicken-biryani', name:'Chicken biryani (1 cup)', unit:'1 cup', cal:320, pro:15, fib:2, tags:['chicken'], per100:{cal:160, pro:7.5}, est:true },
-  { id:'rajma', name:'Rajma (1 cup)', unit:'1 cup', cal:230, pro:11, fib:8, tags:[], per100:{cal:115, pro:5.5} },
-  { id:'chana-masala', name:'Chana masala (1 cup)', unit:'1 cup', cal:240, pro:11, fib:9, tags:[], per100:{cal:120, pro:5.5} }
-];
-var FOOD = {};
-FOODS.forEach(function (f) { FOOD[f.id] = f; });
-
-/* Healthy recipes — grilled/baked/steamed, high-protein, no deep-fried or heavy-sugar.
-   ings: [foodId, servings]. Calories/protein are computed from the food database. */
-var RECIPES = [
-  { id:'r-chicken-rice', name:'Grilled Chicken & Rice Bowl', cat:'Lunch',
-    ings:[['chicken-breast',1],['white-rice',1],['broccoli',1],['olive-oil',1]],
-    steps:['Grill the chicken breast until cooked through, then slice it.','Cook the rice and steam the broccoli.','Drizzle with olive oil and serve everything in one bowl.'] },
-  { id:'r-salmon-sweet', name:'Baked Salmon & Sweet Potato', cat:'Dinner',
-    ings:[['salmon',1],['sweet-potato',1],['broccoli',1]],
-    steps:['Bake the salmon at 200°C for 12–15 minutes.','Bake or microwave the sweet potato until soft.','Steam the broccoli and plate it all together.'] },
-  { id:'r-tuna-wrap', name:'Tuna Salad Wrap', cat:'Lunch',
-    ings:[['tuna',1],['flour-tortilla',1],['avocado',1],['cucumber',1],['tomato',1]],
-    steps:['Mix the tuna with mashed avocado instead of mayo.','Dice the cucumber and tomato and fold them in.','Spoon into the tortilla, roll it up and eat.'] },
-  { id:'r-yogurt-parfait', name:'Greek Yogurt Parfait', cat:'Breakfast',
-    ings:[['greek-yogurt',1],['blueberries',1],['granola',1]],
-    steps:['Spoon the yogurt into a bowl.','Top with blueberries and granola.','Eat right away so the granola stays crunchy.'] },
-  { id:'r-chicken-burrito', name:'Chicken Burrito Bowl', cat:'Dinner',
-    ings:[['chicken-breast',1],['brown-rice',1],['black-beans',1],['avocado',1]],
-    steps:['Grill and slice the chicken breast.','Cook the rice and warm the black beans.','Build the bowl with rice, beans, chicken and sliced avocado.'] },
-  { id:'r-egg-omelette', name:'Egg White Omelette', cat:'Breakfast',
-    ings:[['egg-whites',1],['cheese',1],['spinach',1],['tomato',1]],
-    steps:['Whisk the egg whites and pour into a hot non-stick pan.','Add spinach, diced tomato and cheese.','Fold in half once set and slide onto a plate.'] },
-  { id:'r-overnight-oats', name:'Overnight Oats', cat:'Breakfast',
-    ings:[['oats',1],['skim-milk',1],['banana',1],['peanut-butter',1]],
-    steps:['Stir the oats and milk together in a jar.','Top with sliced banana and peanut butter.','Chill overnight and eat cold in the morning.'] },
-  { id:'r-cottage-bowl', name:'Cottage Cheese Berry Bowl', cat:'Snack',
-    ings:[['cottage-cheese',1],['strawberries',1],['almonds',1]],
-    steps:['Spoon the cottage cheese into a bowl.','Top with strawberries and almonds.','A quick high-protein snack, ready in a minute.'] },
-  { id:'r-shrimp-stirfry', name:'Shrimp & Veggie Stir-Fry', cat:'Dinner',
-    ings:[['shrimp',1],['brown-rice',1],['broccoli',1],['carrots',1],['olive-oil',1]],
-    steps:['Cook the rice and set aside.','Sauté the shrimp in olive oil for 2–3 minutes per side.','Stir-fry the broccoli and carrots, then toss everything together.'] },
-  { id:'r-turkey-wraps', name:'Turkey & Hummus Wraps', cat:'Lunch',
-    ings:[['turkey-breast',1],['hummus',1],['cucumber',1],['tomato',1]],
-    steps:['Spread hummus over the turkey slices.','Add cucumber and tomato strips.','Roll up and eat — no bread needed.'] },
-  { id:'r-tofu-quinoa', name:'Tofu & Quinoa Bowl', cat:'Dinner',
-    ings:[['tofu',1],['quinoa',1],['broccoli',1],['olive-oil',1]],
-    steps:['Cook the quinoa and steam the broccoli.','Pan-fry the tofu cubes in olive oil until golden.','Combine in a bowl and serve.'] },
-  { id:'r-lentil-bowl', name:'Hearty Lentil Bowl', cat:'Lunch',
-    ings:[['lentils',1],['carrots',1],['tomato',1],['olive-oil',1]],
-    steps:['Simmer the lentils until tender, about 20 minutes.','Stir in diced carrots and tomato.','Finish with olive oil and serve warm.'] },
-  { id:'r-chicken-pasta', name:'Grilled Chicken Pasta', cat:'Dinner',
-    ings:[['chicken-breast',1],['pasta',1],['tomato',1],['olive-oil',1]],
-    steps:['Cook the pasta and grill the chicken.','Toss the pasta with diced tomato and olive oil.','Top with sliced chicken and serve.'] },
-  { id:'r-tuna-chickpea', name:'Tuna & Chickpea Salad', cat:'Lunch',
-    ings:[['tuna',1],['chickpeas',1],['cucumber',1],['tomato',1],['olive-oil',1]],
-    steps:['Drain the tuna and chickpeas and mix in a bowl.','Dice the cucumber and tomato and fold in.','Drizzle with olive oil and serve chilled.'] },
-  { id:'r-beef-tacos', name:'Lean Beef Tacos', cat:'Dinner',
-    ings:[['ground-beef',1],['corn-tortilla',1],['cheese',1],['tomato',1]],
-    steps:['Brown the ground beef in a pan and drain any fat.','Warm the corn tortillas.','Fill with beef, cheese and diced tomato.'] },
-  { id:'r-salmon-rice', name:'Salmon Rice Bowl', cat:'Lunch',
-    ings:[['salmon',1],['white-rice',1],['avocado',1],['cucumber',1]],
-    steps:['Bake the salmon and cook the rice.','Slice the avocado and cucumber.','Build the bowl with rice on the bottom and salmon on top.'] },
-  { id:'r-pb-shake', name:'PB Banana Protein Shake', cat:'Snack',
-    ings:[['whey',1],['banana',1],['whole-milk',1],['peanut-butter',1]],
-    steps:['Add the milk, banana, whey and peanut butter to a blender.','Blend until smooth, about 30 seconds.','Pour into a glass and drink right away.'] },
-  { id:'r-egg-avocado-toast', name:'Egg & Avocado Toast', cat:'Breakfast',
-    ings:[['egg',1],['bread',1],['avocado',1]],
-    steps:['Toast the bread and fry or boil the egg.','Mash the avocado onto the toast.','Top with the egg and serve.'] },
-  { id:'r-greek-chicken-salad', name:'Greek Chicken Salad', cat:'Lunch',
-    ings:[['chicken-breast',1],['greek-yogurt',1],['cucumber',1],['tomato',1]],
-    steps:['Grill the chicken and dice it once cool.','Stir in the yogurt, cucumber and tomato.','Season and serve chilled.'] },
-  { id:'r-pork-sweet', name:'Pork & Sweet Potato Plate', cat:'Dinner',
-    ings:[['pork-tenderloin',1],['sweet-potato',1],['broccoli',1]],
-    steps:['Grill or bake the pork tenderloin until cooked through.','Bake the sweet potato and steam the broccoli.','Slice the pork and plate it all together.'] },
-  { id:'r-shrimp-tacos', name:'Shrimp Tacos', cat:'Dinner',
-    ings:[['shrimp',1],['corn-tortilla',1],['avocado',1],['tomato',1]],
-    steps:['Sauté the shrimp for 2–3 minutes per side.','Warm the corn tortillas.','Fill with shrimp, avocado and diced tomato.'] },
-  { id:'r-quinoa-chickpea', name:'Quinoa Chickpea Bowl', cat:'Lunch',
-    ings:[['quinoa',1],['chickpeas',1],['cucumber',1],['tomato',1],['olive-oil',1]],
-    steps:['Cook the quinoa and let it cool slightly.','Mix in the chickpeas, cucumber and tomato.','Drizzle with olive oil and serve.'] }
-];
-function recipeTotals(r) {
-  var cal = 0, pro = 0;
-  r.ings.forEach(function (ing) { var f = FOOD[ing[0]]; if (f) { cal += f.cal * ing[1]; pro += f.pro * ing[1]; } });
-  return { cal: Math.round(cal), pro: Math.round(pro) };
-}
-
 /* ============================== BODY PROFILE CALC ============================== */
 var ACTIVITY = {
   sedentary: { label: 'Sedentary (desk job, little exercise)', mult: 1.2 },
@@ -1277,11 +1131,10 @@ var SKIP_NAME_WORDS = {
   eggs: ['egg', 'omelette', 'omelet'],
   dairy: ['milk', 'cheese', 'yogurt', 'yoghurt', 'curd', 'paneer', 'butter', 'ghee', 'cream']
 };
-var MEAT_TAGS = ['chicken', 'turkey', 'beef', 'pork', 'fish', 'seafood'];
 
 var mealChecksByDay = lsGet('mealChecks', {});  /* {date: {Breakfast:{taken,med,medTime}, ...}} */
 var suppsByDay = lsGet('supps', {});            /* {date: {creatine:bool, shake:bool}} */
-var myFoods = lsGet('myfoods', []);             /* [{id, name, cal, pro, est}] — per serving */
+var myFoods = lsGet('myfoods', []);             /* [{id, name, cal, pro, fib, est}] — per serving */
 var __lastSugg = [];                            /* last protein suggestions shown, for one-tap add */
 
 function nowMins() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
@@ -1335,8 +1188,10 @@ function setSupp(kind, val, k) {
   if (kind === 'shake') {
     var has = dayMeals(k).some(function (m) { return m.supp === 'shake'; });
     if (val && !has) {
-      var w = FOOD['whey'];
-      addMeal('Snack', w.name, w.cal, w.pro, 1, { supp: 'shake' });
+      var w = null;
+      myFoods.forEach(function (f) { if (!w && /whey|protein shake/i.test(f.name)) w = f; });
+      if (w) addMeal('Snack', w.name, w.cal, w.pro, 1, { supp: 'shake' });
+      else { addMeal('Snack', 'Whey protein shake (1 scoop)', 120, 24, 1, { supp: 'shake' }); saveMyFood('Whey protein shake (1 scoop)', 120, 24, true); }
     } else if (!val && has) {
       mealsByDay[k] = dayMeals(k).filter(function (m) { return m.supp !== 'shake'; });
       lsSet('meals', mealsByDay);
@@ -1350,15 +1205,6 @@ function foodPrefs() {
   var p = profile || {};
   return { diet: p.diet || 'nonveg', skip: p.skip || {} };
 }
-function foodHiddenByTags(tags) {
-  tags = tags || [];
-  var pr = foodPrefs();
-  function hasAny(list) { return tags.some(function (t) { return list.indexOf(t) >= 0; }); }
-  if (pr.diet === 'vegan' && hasAny(MEAT_TAGS.concat(['eggs', 'dairy']))) return true;
-  if (pr.diet === 'veg' && hasAny(MEAT_TAGS)) return true;
-  return Object.keys(SKIP_GROUPS).some(function (key) { return pr.skip[key] && hasAny(SKIP_GROUPS[key]); });
-}
-function foodVisible(f) { return !foodHiddenByTags(f.tags); }
 function myFoodHidden(mf) {
   var words = normFoodName(mf.name).split(' ');
   function hit(list) {
@@ -1375,13 +1221,13 @@ function myFoodHidden(mf) {
 function myFoodVisible(mf) { return !myFoodHidden(mf); }
 
 /* ---------- My Foods ---------- */
-/* Any custom food a user adds is saved here (name + calories + protein) and
-   shown next time — never ask for its details again. Re-adding updates the
-   values (normalised-name match, no duplicates). */
+/* Any custom food a user adds is saved here (name + calories + protein +
+   fiber) and shown next time — never ask for its details again.
+   Re-adding updates the values (normalised-name match, no duplicates). */
 function normFoodName(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
-function saveMyFood(name, cal, pro, est) {
+function saveMyFood(name, cal, pro, est, fib) {
   name = String(name || '').trim();
   if (!name || !(cal > 0)) return null;
   var norm = normFoodName(name);
@@ -1389,8 +1235,10 @@ function saveMyFood(name, cal, pro, est) {
   myFoods.forEach(function (f) { if (normFoodName(f.name) === norm) found = f; });
   if (found) {
     found.name = name; found.cal = Math.round(cal); found.pro = Math.round(pro || 0); found.est = !!est;
+    if (fib > 0) found.fib = Math.round(fib);
+    else if (found.fib == null) found.fib = 0;
   } else {
-    found = { id: uid('mf'), name: name, cal: Math.round(cal), pro: Math.round(pro || 0), est: !!est };
+    found = { id: uid('mf'), name: name, cal: Math.round(cal), pro: Math.round(pro || 0), fib: Math.round(fib || 0), est: !!est };
     myFoods.push(found);
   }
   lsSet('myfoods', myFoods);
@@ -1401,23 +1249,20 @@ function deleteMyFood(id) {
   lsSet('myfoods', myFoods);
 }
 function lookupFood(id) {
-  if (FOOD[id]) return FOOD[id];
   var found = null;
   myFoods.forEach(function (f) { if (f.id === id) found = f; });
   return found;
 }
-/* Type-a-food lookup: My Foods first, then the built-in DB, both filtered
-   by the user's food preferences. */
+/* Type-a-food lookup: the user's own saved My Foods only, filtered by
+   their food preferences. No built-in food list — foods come from what
+   the user has added. */
 function searchFoods(q) {
   q = normFoodName(q);
-  var mine = [], built = [];
+  var mine = [];
   myFoods.forEach(function (f) {
     if (myFoodVisible(f) && (!q || normFoodName(f.name).indexOf(q) >= 0)) mine.push(f);
   });
-  FOODS.forEach(function (f) {
-    if (foodVisible(f) && (!q || normFoodName(f.name).indexOf(q) >= 0)) built.push(f);
-  });
-  return { mine: mine, built: built };
+  return { mine: mine, built: [] };
 }
 
 /* ---------- Smart meal text ---------- */
@@ -1437,7 +1282,6 @@ function matchFood(query) {
     });
   }
   consider(myFoods.filter(myFoodVisible), true);
-  consider(FOODS.filter(foodVisible), false);
   if (!cands.length) return null;
   cands.sort(function (a, b) { return (b.mine - a.mine) || (b.score - a.score) || (a.len - b.len); });
   return cands[0];
@@ -1485,9 +1329,6 @@ function proteinSuggestions(n) {
   var logged = {};
   dayMeals().forEach(function (m) { logged[normFoodName(m.name)] = true; });
   var pool = [];
-  FOODS.forEach(function (f) {
-    if (foodVisible(f) && f.pro >= 10 && !logged[normFoodName(f.name)]) pool.push({ name: f.name, cal: f.cal, pro: f.pro });
-  });
   myFoods.forEach(function (f) {
     if (myFoodVisible(f) && f.pro >= 10 && !logged[normFoodName(f.name)]) pool.push({ name: f.name, cal: f.cal, pro: f.pro, mine: true });
   });
@@ -1799,16 +1640,14 @@ function proteinGoal() {
   if (kg > 0) return Math.round(kg * 1.6);
   return 120;
 }
-/* Fiber is an estimate: look the day's logged items up in the food DB by name
-   (built-in foods carry a USDA-style fib value per serving); custom and
-   recipe entries have no fiber value and count as 0. hasData is true only
-   when at least one logged item maps to a food with a known fiber value. */
+/* Fiber: summed from the user's own My Foods (matched by name). hasData is
+   true only when at least one logged item has a fiber value above zero. */
 function dayFiberInfo(k) {
   var total = 0, hasData = false;
   dayMeals(k).forEach(function (m) {
     var f = null;
-    for (var i = 0; i < FOODS.length; i++) { if (FOODS[i].name === m.name) { f = FOODS[i]; break; } }
-    if (f) { hasData = true; if (f.fib) total += f.fib * (m.servings || 1); }
+    myFoods.forEach(function (x) { if (!f && normFoodName(x.name) === normFoodName(m.name)) f = x; });
+    if (f && f.fib > 0) { hasData = true; total += f.fib * (m.servings || 1); }
   });
   return { total: Math.round(total * 10) / 10, hasData: hasData };
 }
@@ -2065,11 +1904,11 @@ function sleepCardHTML() {
     var slPct = Math.min(100, Math.round(entry.mins / goalMins * 100));
     var slC = 226.19; /* r=36 */
     var slOff = (slC * (1 - slPct / 100)).toFixed(1);
-    html += '<div class="sleep-flex"><div class="ring-wrap sleep-ring"><svg class="ring" viewBox="0 0 112 112" width="84" height="84">' +
+    html += '<div class="sleep-flex"><div class="sleep-ring-col"><div class="ring-wrap sleep-ring"><svg class="ring" viewBox="0 0 112 112" width="84" height="84">' +
       '<defs><linearGradient id="rg-sleep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>' +
       '<circle cx="56" cy="56" r="36" class="ring-track"/>' +
       '<circle cx="56" cy="56" r="36" class="ring-val" stroke="url(#rg-sleep)" stroke-dasharray="' + slC.toFixed(2) + '" stroke-dashoffset="' + slC.toFixed(2) + '" data-off="' + slOff + '"/>' +
-      '</svg><div class="ring-center"><div class="ring-big" style="font-size:16px">' + fmtSleep(entry.mins) + '</div><div class="ring-sub">slept</div></div></div>' +
+      '</svg></div><div class="sleep-dur">' + fmtSleep(entry.mins) + ' slept</div></div>' +
       '<div class="sleep-info">' +
       '<div class="sleep-sub">Slept ' + fmtTime12(entry.sleep) + ' – woke ' + fmtTime12(entry.wake) + '</div>' +
       '<div class="sleep-status ' + st.cls + '">' + esc(st.text) + '</div>' +
@@ -2127,7 +1966,7 @@ function renderToday() {
     '</div>' +
     '<div class="nutri-panel">' +
       '<div class="nutri-row pro"><span class="nutri-lbl">Protein</span><div class="pbar"><i style="width:' + proPct + '%"></i></div><span class="nutri-val">' + t.pro + ' / ' + proGoal + ' g</span><span class="nutri-need">' + (proLeft > 0 ? proLeft + ' g more needed' : 'Goal hit') + '</span></div>' +
-      '<div class="nutri-row"><span class="nutri-lbl">Fiber</span><div class="pbar fiber"><i style="width:' + fibPct + '%"></i></div><span class="nutri-val">' + fmtNum(fib) + ' / 30 g</span><span class="nutri-need">' + (fibLeft > 0 ? fibLeft + ' g more · estimate' : 'Goal hit · estimate') + '</span></div>' +
+      (dayFiberInfo().hasData ? '<div class="nutri-row"><span class="nutri-lbl">Fiber</span><div class="pbar fiber"><i style="width:' + fibPct + '%"></i></div><span class="nutri-val">' + fmtNum(fib) + ' / 30 g</span><span class="nutri-need">' + (fibLeft > 0 ? fibLeft + ' g more · estimate' : 'Goal hit · estimate') + '</span></div>' : '') +
     '</div>' +
     '<div class="waterbtns"><button class="wbtn" data-water-add="250">+250 ml</button>' +
     '<button class="wbtn" data-water-add="500">+500 ml</button>' +
@@ -2213,11 +2052,6 @@ function renderToday() {
   });
   html += '<button class="add-btn" data-plan-meal>+ Plan a meal</button>';
 
-  /* Recipe maker entry */
-  html += '<div class="group-title"><span class="part-dot"></span>Make a Meal</div>' +
-    '<div class="today-workout"><b>What do you have at home?</b>' +
-    '<p>Pick your ingredients and WheyFit finds healthy recipes you can make — with calories counted.</p>' +
-    '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" data-recipe-open>Find recipes</button></div></div>';
 
   mainEl.innerHTML = html;
   animateRings();
@@ -2314,9 +2148,6 @@ function renderToday() {
   });
   mainEl.querySelectorAll('[data-smart-open]').forEach(function (b) {
     b.addEventListener('click', function () { openSmartMealModal(); });
-  });
-  mainEl.querySelectorAll('[data-recipe-open]').forEach(function (b) {
-    b.addEventListener('click', openRecipeModal);
   });
 }
 
@@ -2628,14 +2459,14 @@ function renderProfile() {
     return '<button class="pill' + (fp.skip[k] ? ' on' : '') + '" data-skip="' + k + '">' + SKIP_LABELS[k] + '</button>';
   }).join('');
   var myFoodRows = myFoods.length ? myFoods.map(function (f) {
-    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b><span>' + f.cal + ' cal · ' + f.pro + ' g protein · per serving</span></div>' +
+    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b><span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per serving</span></div>' +
       '<button class="del-btn" data-myfood-del="' + f.id + '" aria-label="Delete">×</button></div>';
   }).join('') : '<div class="fineprint">No custom foods saved yet — add one from Add meal and it will show up here.</div>';
   html += '<div class="group-title"><span class="part-dot"></span>Food Preferences</div>' +
     '<div class="profile-card"><h3>What you eat · Foods to skip</h3>' +
     '<div class="ob-field"><label>How do you eat?</label><div class="pill-row">' + dietPills + '</div></div>' +
     '<div class="ob-field"><label>Skip these foods</label><div class="pill-row">' + skipPills + '</div>' +
-    '<div class="fineprint" style="margin-top:8px">Skipped foods never show up in search, suggestions, recipes or Rock\'s advice.</div></div>' +
+    '<div class="fineprint" style="margin-top:8px">Skipped foods never show up in search, suggestions or Rock\'s advice.</div></div>' +
     '<div class="ob-field"><label>My Foods (' + myFoods.length + ')</label>' + myFoodRows + '</div></div>';
 
   /* Reminders (same content as Settings) */
@@ -2805,7 +2636,7 @@ function renderProfile() {
   });
 }
 
-/* ============================== MODALS: MEALS / RECIPES / PREP / TARGETS ============================== */
+/* ============================== MODALS: MEALS / PREP / TARGETS ============================== */
 function openTargetsModal() {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
@@ -2840,7 +2671,7 @@ function openMealModal(prefCat) {
   function foodRowHTML(f, isMine) {
     var per100 = f.per100 ? ' · 100 g: ' + f.per100.cal + ' cal · ' + f.per100.pro + ' g protein' : '';
     return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein · per ' + esc(f.unit || '1 serving') + per100 + '</span></div>' +
+      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + per100 + '</span></div>' +
       '<input type="number" inputmode="decimal" min="0.25" step="0.25" value="1" class="serv-inp" data-serv="' + f.id + '">' +
       '<button class="mini-btn" data-addfood="' + f.id + '">Add</button></div>';
   }
@@ -2851,11 +2682,7 @@ function openMealModal(prefCat) {
       html += '<div class="cat-label" style="margin-top:2px">My Foods — yours, saved</div>';
       html += res.mine.map(function (f) { return foodRowHTML(f, true); }).join('');
     }
-    if (res.built.length) {
-      if (res.mine.length) html += '<div class="cat-label">Food database</div>';
-      html += res.built.map(function (f) { return foodRowHTML(f, false); }).join('');
-    }
-    if (!res.mine.length && !res.built.length) html += '<div class="empty">No foods match that search.</div>';
+    if (!res.mine.length) html += '<div class="empty">No foods match — add it as a custom food.</div><button class="mini-btn primary" data-add-custom style="margin:2px 0 8px">+ Add custom food</button>';
     return html;
   }
   function mealTimeVal() {
@@ -2865,7 +2692,7 @@ function openMealModal(prefCat) {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Add a meal</h2>' +
-      '<div class="sub">Pick a category, then a food — or add your own below. My Foods show first.</div>' +
+      '<div class="sub">Pick a category, then one of your foods — or add your own below.</div>' +
       '<div class="cat-pills" id="mealCats">' +
         MEAL_CATS.map(function (c) {
           var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c) ? ' locked' : '');
@@ -2873,14 +2700,15 @@ function openMealModal(prefCat) {
         }).join('') +
       '</div>' +
       '<div class="ob-field" style="margin-bottom:12px"><label>Time taken</label><input type="time" id="mealTime" value="' + nowHHMM() + '"></div>' +
-      '<input class="search-inp" id="foodSearch" placeholder="Search foods… (idli, egg, chicken, rice…)">' +
+      '<input class="search-inp" id="foodSearch" placeholder="Search your foods…">' +
       '<div id="foodList">' + foodRows() + '</div>' +
       '<div id="offList"></div>' +
       '<div class="cat-label">Custom entry — saves to My Foods</div>' +
       '<div class="ob-field"><label>Food name</label><input type="text" id="customName" placeholder="e.g. Mom\'s dal"></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Calories *</label><input type="number" inputmode="numeric" id="customCal" placeholder="250"></div>' +
-        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="numeric" id="customPro" placeholder="15"></div></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="numeric" id="customPro" placeholder="15"></div>' +
+        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="number" inputmode="numeric" id="customFib" placeholder="3"></div></div>' +
       '<div class="fineprint" style="margin-bottom:12px">* Calories are required — your best estimate is fine, it is marked as one.</div>' +
       '<div class="actions"><button class="btn" id="mealCancel">Cancel</button>' +
       '<button class="btn primary" id="customAdd">Add custom</button></div>' +
@@ -2898,6 +2726,12 @@ function openMealModal(prefCat) {
         modalRoot.innerHTML = '';
         toast(f.name + ' added to ' + selCat);
         render();
+      });
+    });
+    modalRoot.querySelectorAll('[data-add-custom]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var n = document.getElementById('customName');
+        if (n) { if (query.trim()) n.value = query.trim(); n.focus(); n.scrollIntoView({ block: 'center' }); }
       });
     });
   }
@@ -2936,7 +2770,7 @@ function openMealModal(prefCat) {
         box.innerHTML = offRowsHTML();
         bindOffList();
       })
-      .catch(function () { /* offline — built-in DB + My Foods still work */ });
+      .catch(function () { /* offline — My Foods still work */ });
   }
   function offRowsHTML() {
     if (!offResults.length) return '';
@@ -2970,11 +2804,12 @@ function openMealModal(prefCat) {
     var name = document.getElementById('customName').value.trim();
     var cal = parseFloat(document.getElementById('customCal').value) || 0;
     var pro = parseFloat(document.getElementById('customPro').value) || 0;
+    var fib = parseFloat(document.getElementById('customFib').value) || 0;
     if (!name) { toast('Enter a food name'); return; }
     if (cal <= 0) { toast('Enter calories — your best estimate is fine'); return; }
     if (!mealUnlocked(selCat)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
     addMeal(selCat, name, cal, pro, 1, { time: mealTimeVal(), est: true });
-    saveMyFood(name, cal, pro, true); /* saved to My Foods — never ask again */
+    saveMyFood(name, cal, pro, true, fib); /* saved to My Foods — never ask again */
     modalRoot.innerHTML = '';
     toast(name + ' added to ' + selCat + ' · saved to My Foods');
     render();
@@ -2991,7 +2826,7 @@ function openSmartMealModal(prefCat) {
   function renderConfirm() {
     var box = document.getElementById('smartResults');
     if (!box) return;
-    if (!parsed || !parsed.length) { box.innerHTML = '<div class="empty">Type a meal above, e.g. “2 idli and a cup of sambar”.</div>'; return; }
+    if (!parsed || !parsed.length) { box.innerHTML = '<div class="empty">Type a meal above, e.g. “grilled chicken, rice and salad”.</div>'; return; }
     var tot = { cal: 0, pro: 0, missing: 0 };
     parsed.forEach(function (it) { if (it.cal != null) { tot.cal += it.cal; tot.pro += it.pro; } else tot.missing++; });
     var html = mealDonutHTML(); /* today's split so far, hand-rolled SVG */
@@ -3000,6 +2835,7 @@ function openSmartMealModal(prefCat) {
         '<span>' + (it.known ? it.qty + ' × ' + esc(it.food.unit || '1 serving') : 'not found in your foods — enter calories') + '</span></div>' +
         '<input type="number" inputmode="numeric" min="0" data-smart-cal="' + i + '" value="' + (it.cal != null ? Math.round(it.cal) : '') + '" placeholder="kcal">' +
         '<input type="number" inputmode="numeric" min="0" data-smart-pro="' + i + '" value="' + (it.pro != null ? Math.round(it.pro * 10) / 10 : '') + '" placeholder="protein">' +
+        '<input type="number" inputmode="numeric" min="0" data-smart-fib="' + i + '" value="' + (it.food && it.food.fib ? it.food.fib : '') + '" placeholder="fiber">' +
         (it.cal == null ? '<span class="si-unknown">calories needed</span>' : '') +
         '</div>';
     }).join('');
@@ -3016,15 +2852,18 @@ function openSmartMealModal(prefCat) {
       parsed.forEach(function (it, i) {
         var calEl = document.querySelector('[data-smart-cal="' + i + '"]');
         var proEl = document.querySelector('[data-smart-pro="' + i + '"]');
+        var fibEl = document.querySelector('[data-smart-fib="' + i + '"]');
         it.cal = calEl ? parseFloat(calEl.value) : NaN;
         it.pro = proEl ? parseFloat(proEl.value) : 0;
+        it.fib = fibEl ? parseFloat(fibEl.value) || 0 : 0;
         if (!(it.cal > 0)) ok = false;
       });
       if (!ok) { toast('Enter calories for every item — your estimate is fine'); return; }
       var time = smartTimeVal();
       parsed.forEach(function (it) {
         addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { time: time, est: !!it.est || !it.known });
-        if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true);
+        if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true, it.fib || 0);
+        else if (it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib); lsSet('myfoods', myFoods); }
       });
       modalRoot.innerHTML = '';
       toast('Meal saved to ' + selCat);
@@ -3042,7 +2881,7 @@ function openSmartMealModal(prefCat) {
         }).join('') +
       '</div>' +
       '<div class="ob-field" style="margin-bottom:12px"><label>Time taken</label><input type="time" id="smartTime" value="' + nowHHMM() + '"></div>' +
-      '<div class="ob-field"><label>What did you eat?</label><textarea id="smartText" rows="3" placeholder="e.g. 2 idli and a cup of sambar" style="width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px;font-size:15px;font-weight:600;font-family:inherit;resize:vertical"></textarea></div>' +
+      '<div class="ob-field"><label>What did you eat?</label><textarea id="smartText" rows="3" placeholder="e.g. grilled chicken and rice" style="width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px;font-size:15px;font-weight:600;font-family:inherit;resize:vertical"></textarea></div>' +
       '<div class="actions"><button class="btn" id="smartCancel">Cancel</button><button class="btn primary" id="smartParse">Parse meal</button></div>' +
       '<div id="smartResults" style="margin-top:14px"></div>' +
     '</div></div>';
@@ -3063,103 +2902,6 @@ function openSmartMealModal(prefCat) {
 }
 
 
-function openRecipeModal() {
-  var picked = [];
-  var freeText = [];
-  function haveIds() {
-    var have = picked.slice();
-    freeText.forEach(function (t) {
-      FOODS.forEach(function (f) {
-        if (foodVisible(f) && f.name.toLowerCase().indexOf(t) >= 0 && have.indexOf(f.id) < 0) have.push(f.id);
-      });
-    });
-    return have;
-  }
-  function ranked() {
-    var have = haveIds();
-    return RECIPES.filter(function (r) {
-      /* A recipe that needs a skipped food never shows up. */
-      return !r.ings.some(function (ing) { var f = FOOD[ing[0]]; return f && !foodVisible(f); });
-    }).map(function (r) {
-      var missing = r.ings.filter(function (ing) { return have.indexOf(ing[0]) < 0; });
-      var tot = recipeTotals(r);
-      return { r: r, missing: missing, cal: tot.cal, pro: tot.pro };
-    }).sort(function (a, b) { return a.missing.length - b.missing.length || b.pro - a.pro; });
-  }
-  function resultsHTML() {
-    if (!picked.length && !freeText.length) {
-      return '<div class="empty">Pick what you have at home above — recipes you can make will show up here, fully-makeable first.</div>';
-    }
-    return ranked().map(function (m) {
-      var miss = m.missing.map(function (ing) { return FOOD[ing[0]].name; }).join(', ');
-      var steps = m.r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
-      return '<div class="recipe-card"><b>' + esc(m.r.name) + '</b>' +
-        '<div class="rmeta">' + m.cal + ' cal · ' + m.pro + ' g protein · ' + esc(m.r.cat) + '</div>' +
-        (m.missing.length
-          ? '<div class="rmiss">Missing: ' + esc(miss) + '</div>'
-          : '<div class="rmiss" style="color:var(--green)">You have everything for this one.</div>') +
-        '<ol class="rsteps">' + steps + '</ol>' +
-        '<div class="ractions"><button class="mini-btn primary" data-recipe-eat="' + m.r.id + '">I ate this</button>' +
-        '<button class="mini-btn" data-recipe-prep="' + m.r.id + '">Add to meal prep</button></div></div>';
-    }).join('');
-  }
-  modalRoot.innerHTML =
-    '<div class="overlay"><div class="sheet">' +
-      '<h2>Make a meal</h2>' +
-      '<div class="sub">Tap the ingredients you have at home, or type one and add it. Healthy recipes only — grilled, baked or steamed.</div>' +
-      '<div class="pill-row" id="ingPills" style="margin-bottom:12px">' +
-        FOODS.filter(foodVisible).map(function (f) { return '<button class="pill" data-ing="' + f.id + '">' + esc(f.name) + '</button>'; }).join('') +
-      '</div>' +
-      '<div class="ob-row"><div class="ob-field" style="flex:1"><input type="text" id="ingFree" placeholder="Type an ingredient…"></div>' +
-      '<button class="mini-btn" id="ingFreeAdd" style="align-self:flex-start;margin-top:2px">Add</button></div>' +
-      '<div id="recipeResults">' + resultsHTML() + '</div>' +
-      '<div class="actions"><button class="btn primary" id="recipeClose">Done</button></div>' +
-    '</div></div>';
-  function refreshResults() { document.getElementById('recipeResults').innerHTML = resultsHTML(); bindRecipeBtns(); }
-  function bindRecipeBtns() {
-    modalRoot.querySelectorAll('[data-recipe-eat]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var r = null;
-        RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-recipe-eat')) r = x; });
-        var tot = recipeTotals(r);
-        addMeal(r.cat, r.name, tot.cal, tot.pro, 1);
-        modalRoot.innerHTML = '';
-        toast(r.name + ' logged as ' + r.cat);
-        render();
-      });
-    });
-    modalRoot.querySelectorAll('[data-recipe-prep]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var r = null;
-        RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-recipe-prep')) r = x; });
-        var tot = recipeTotals(r);
-        addPrep({ name: r.name, cal: tot.cal, pro: tot.pro, cat: r.cat, time: '' });
-        toast(r.name + ' added to Meal Prep');
-        render();
-      });
-    });
-  }
-  bindRecipeBtns();
-  document.getElementById('ingPills').querySelectorAll('[data-ing]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var id = btn.getAttribute('data-ing');
-      var i = picked.indexOf(id);
-      if (i >= 0) picked.splice(i, 1); else picked.push(id);
-      btn.classList.toggle('on', i < 0);
-      refreshResults();
-    });
-  });
-  document.getElementById('ingFreeAdd').addEventListener('click', function () {
-    var v = document.getElementById('ingFree').value.trim().toLowerCase();
-    if (!v) return;
-    freeText.push(v);
-    document.getElementById('ingFree').value = '';
-    refreshResults();
-    toast('Added "' + v + '"');
-  });
-  document.getElementById('recipeClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
-}
-
 function openPrepModal() {
   var selCat = 'Lunch';
   var timeVal = '';
@@ -3178,7 +2920,7 @@ function openPrepModal() {
   var q = '';
   function prepRowHTML(f) {
     return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein · per ' + esc(f.unit || '1 serving') + '</span></div>' +
+      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
       '<button class="mini-btn" data-prepfood="' + f.id + '">Plan it</button></div>';
   }
   function listHTML() {
@@ -3188,11 +2930,7 @@ function openPrepModal() {
       html += '<div class="cat-label" style="margin-top:2px">My Foods</div>';
       html += res.mine.map(function (f) { return prepRowHTML(f); }).join('');
     }
-    if (res.built.length) {
-      if (res.mine.length) html += '<div class="cat-label">Food database</div>';
-      html += res.built.map(function (f) { return prepRowHTML(f); }).join('');
-    }
-    return html || '<div class="empty">No foods match that search.</div>';
+    return html || '<div class="empty">No foods match — add foods from the Add a meal screen.</div>';
   }
   function bindList() {
     modalRoot.querySelectorAll('[data-prepfood]').forEach(function (btn) {
