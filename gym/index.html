@@ -589,6 +589,9 @@ main.anim>*{animation:fadeUp .32s ease both;}
 .rec-sec:first-child{margin-top:0;}
 .rec-sec b{font-size:14px;}
 .rec-text{font-size:13.5px; line-height:1.55; color:var(--muted); margin-top:2px;}
+.meds-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px; display:flex; flex-direction:column; gap:12px;}
+.med-row{white-space:normal; line-height:1.4;}
+.med-row b{color:var(--text);}
 .eod-card .lbl{font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:10px;}
 /* ---------- Calendar tab ---------- */
 .cal-nav{display:flex; align-items:center; gap:10px; margin:2px 2px 12px;}
@@ -920,7 +923,7 @@ EXERCISES.forEach(function (e) { EX[e.id] = e; });
    two accounts on one phone never mix data. Before sign-in the legacy
    wheyfit.<key> prefix is used; on first sign-in that data is migrated. */
 var LS_NS = 'wheyfit.';
-var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'myfoods'];
+var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods'];
 function lsGet(key, fallback) {
   try { var v = localStorage.getItem(LS_NS + key); return v ? JSON.parse(v) : fallback; }
   catch (e) { return fallback; }
@@ -1188,7 +1191,7 @@ function daySupps(k) {
   return suppsByDay[k];
 }
 /* The shake counts as a visible Snack entry (whey scoop, 120 cal · 24 g);
-   creatine is a checkbox only. */
+   creatine now lives in the Medicines card. */
 function shakeTaken(k) {
   k = k || todayKey();
   return !!daySupps(k).shake && dayMeals(k).some(function (m) { return m.supp === 'shake'; });
@@ -1210,6 +1213,28 @@ function setSupp(kind, val, k) {
     }
   }
   lsSet('supps', suppsByDay);
+}
+
+/* ---------- Medicines ---------- */
+/* Afrid's daily medicines/supplements, with when he takes each one. */
+var MEDS = [
+  { id: 'd3k2', name: 'Vitamin D3 + K2', when: 'After breakfast' },
+  { id: 'omega3', name: 'Omega 3 (fish oil)', when: 'After lunch' },
+  { id: 'creatine', name: 'Creatine 5 g in water', when: 'While working out' },
+  { id: 'magnesium', name: 'Magnesium glycinate', when: 'At night' }
+];
+var medsByDay = lsGet('meds', {});            /* {date: {d3k2, omega3, creatine, magnesium:bool}} */
+function dayMeds(k) {
+  k = k || todayKey();
+  if (!medsByDay[k]) medsByDay[k] = {};
+  var m = medsByDay[k];
+  if (m.creatine === undefined && daySupps(k).creatine) m.creatine = true; /* moved from the old Creatine checkbox */
+  return m;
+}
+function setMed(kind, val, k) {
+  k = k || todayKey();
+  dayMeds(k)[kind] = !!val;
+  lsSet('meds', medsByDay);
 }
 
 /* ---------- Food preferences ---------- */
@@ -1411,9 +1436,7 @@ function trackerCardHTML() {
       (mc.med ? '<input type="time" class="tm-time" data-med-time="' + cat + '" value="' + esc(mc.medTime || '') + '">' : '<span class="tm-note">optional time</span>') +
       '</div>';
   });
-  var sup = daySupps();
   html += '<div class="trk-supp">' +
-    '<label class="trk-check"><input type="checkbox" data-supp="creatine"' + (sup.creatine ? ' checked' : '') + '>Creatine taken?</label>' +
     '<label class="trk-check"><input type="checkbox" data-supp="shake"' + (shakeTaken() ? ' checked' : '') + '>Protein shake taken?</label></div>' +
     '<div class="fineprint" style="margin-top:6px">The shake adds a whey scoop (120 cal · 24 g protein) as a Snack entry.</div>' +
     '<div class="trk-next"><b>Next meal:</b> ' + esc(nextMealAdvice()) + '</div>' +
@@ -2042,6 +2065,14 @@ function recommendationsHTML() {
   html += '<div class="rec-sec"><b>Sleep</b><div class="rec-text">' + esc(slText) + '</div></div>';
   return html + '</div>';
 }
+function medsCardHTML() {
+  var m = dayMeds();
+  var html = '<div class="meds-card">';
+  MEDS.forEach(function (d) {
+    html += '<label class="trk-check med-row"><input type="checkbox" data-med-item="' + d.id + '"' + (m[d.id] ? ' checked' : '') + '><span><b>' + esc(d.name) + '</b> · ' + esc(d.when) + '</span></label>';
+  });
+  return html + '</div>';
+}
 function renderToday() {
   var t = dayTotals();
   var calDiff = t.cal - targets.cal;
@@ -2124,6 +2155,10 @@ function renderToday() {
   /* Today's Tracker — meal checklist, supplements, protein coach */
   html += '<div class="group-title"><span class="part-dot"></span>Today\'s Tracker</div>';
   html += trackerCardHTML();
+
+  /* Medicines — his daily routine */
+  html += '<div class="group-title"><span class="part-dot"></span>Medicines</div>';
+  html += medsCardHTML();
   /* Meal Prep */
   html += '<div class="group-title"><span class="part-dot"></span>Meal Prep</div>';
   var prep = dayPrep();
@@ -2212,6 +2247,9 @@ function renderToday() {
   });
   mainEl.querySelectorAll('[data-supp]').forEach(function (b) {
     b.addEventListener('change', function () { setSupp(b.getAttribute('data-supp'), b.checked); render(); toast(b.checked ? 'Logged' : 'Removed'); });
+  });
+  mainEl.querySelectorAll('[data-med-item]').forEach(function (b) {
+    b.addEventListener('change', function () { setMed(b.getAttribute('data-med-item'), b.checked); render(); toast(b.checked ? 'Logged' : 'Removed'); });
   });
   mainEl.querySelectorAll('[data-sugg-idx]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -4074,7 +4112,7 @@ function wfPushAll() {
   var data = wfClean({
     targets: targets, meals: mealsByDay, water: waterByDay, prep: prepByDay,
     sleep: sleepByDay, favs: favs, weights: savedWeights, history: histLog,
-    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, myfoods: myFoods,
+    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods,
     updatedAt: ts
   });
   return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app'), data)
@@ -4137,6 +4175,7 @@ function wfSyncOnSignIn() {
           if (cloud.settings) { settings = cloud.settings; lsSet('settings', settings); }
           if (cloud.mealChecks) { mealChecksByDay = cloud.mealChecks; lsSet('mealChecks', mealChecksByDay); }
           if (cloud.supps) { suppsByDay = cloud.supps; lsSet('supps', suppsByDay); }
+          if (cloud.meds) { medsByDay = cloud.meds; lsSet('meds', medsByDay); }
           if (cloud.myfoods) { myFoods = cloud.myfoods; lsSet('myfoods', myFoods); }
           wfSetDataUpdatedAt(cloud.updatedAt || Date.now());
         } else if (localTs > (cloud.updatedAt || 0)) {
