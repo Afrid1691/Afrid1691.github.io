@@ -301,6 +301,25 @@ button.circle:active{border-color:var(--accent);}
   background:#1d3a28; border:1px solid var(--green); color:#c9f5dd; padding:11px 18px; border-radius:999px;
   font-weight:800; font-size:14px; box-shadow:0 8px 28px rgba(0,0,0,.5); white-space:nowrap;
 }
+/* ---------- Rock chat ---------- */
+.rock-btn{
+  margin-left:auto; background:linear-gradient(90deg,var(--accent),var(--accent2)); border:0; color:#fff;
+  height:38px; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font-size:14px; font-weight:900; padding:0 13px; flex:0 0 auto;
+}
+.rock-btn svg{width:18px; height:18px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+.rock-log{display:flex; flex-direction:column; gap:10px; padding:4px 0 10px; max-height:50vh; overflow-y:auto;}
+.msg{max-width:88%; padding:11px 13px; border-radius:15px; font-size:14.5px; line-height:1.55; white-space:pre-wrap; word-wrap:break-word;}
+.msg.rock{background:var(--card2); border:1px solid var(--border); border-bottom-left-radius:5px; align-self:flex-start;}
+.msg.user{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border-bottom-right-radius:5px; align-self:flex-end;}
+.rock-chips{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:2px 0 10px;}
+.rock-chips::-webkit-scrollbar{display:none;}
+.rock-chip{flex:0 0 auto; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:700; white-space:nowrap;}
+.rock-chip:active{background:var(--accent); border-color:var(--accent); color:#fff;}
+.rock-input{display:flex; gap:8px; margin-top:4px;}
+.rock-input input{flex:1; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:13px 12px; font-size:15px; min-width:0;}
+.rock-input button{flex:0 0 auto; background:linear-gradient(90deg,var(--accent),var(--accent2)); border:0; color:#fff; border-radius:12px; padding:0 18px; font-size:15px; font-weight:900;}
+.rock-note{margin-top:12px; text-align:center; font-size:12px; color:var(--muted); line-height:1.5;}
 /* ---------- Bottom tab bar ---------- */
 .tabbar{
   position:fixed; left:0; right:0; bottom:0; z-index:50;
@@ -565,6 +584,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
 <header class="appbar">
   <div class="appbar-row">
     <div class="logo"><img src="icon-192.png" alt="WheyFit">Whey<span class="fit">Fit</span></div>
+    <button class="rock-btn" id="rockBtn" aria-label="Ask Rock, the fitness assistant"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11"/></svg>Rock</button>
     <button class="icon-btn" id="histBtn" aria-label="History">
       <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg>
     </button>
@@ -3038,6 +3058,255 @@ document.getElementById('setBtn').addEventListener('click', function () {
   });
 });
 
+/* ============================== ROCK — FITNESS ASSISTANT ============================== */
+/* Built-in, fully offline rule-based chat. No network calls, no AI API:
+   answers come from the app's own EXERCISES data plus a small knowledge base.
+   Chat history lives in memory for the session only. */
+var rockHistory = [];
+var ROCK_GREETING = 'Yo! I\'m Rock — your built-in gym buddy.\n\nAsk me how to do any exercise in this app, or about protein, creatine, rest days, soreness, Planet Fitness gear — anything fitness. I live inside the app, so I work fully offline.';
+var ROCK_CHIPS = [
+  'How much protein do I need?',
+  'How do I do a lat pulldown?',
+  'What is creatine?',
+  'What is progressive overload?',
+  'How should I split my week?',
+  'I\'m sore — is that normal?'
+];
+var ROCK_ALIASES = {
+  'romanian deadlift':'db-rdl', 'incline dumbbell press':'incline-press',
+  'close grip bench':'close-grip', 'cable crossover':'mid-fly',
+  'lat pulldown':'lat-pulldown', 'bench press':'smith-bench',
+  'leg press':'leg-press', 'calf raise':'calf-raise',
+  'russian twist':'russian-twist', 'leg curl':'leg-curl',
+  'leg raise':'captains-chair', 'cable crunch':'cable-crunch',
+  'hammer curl':'hammer-curl', 'incline curl':'incline-curl',
+  'shoulder press':'shoulder-press', 'lateral raise':'lateral-raise',
+  'reverse pec':'reverse-pec', 'rope pushdown':'rope-pushdown',
+  'overhead extension':'overhead-ext', 'seated row':'cable-row',
+  'one arm row':'one-arm-row', 'straight arm':'straight-arm',
+  'smith squat':'smith-squat', 'smith shrug':'smith-shrug',
+  'wrist curl':'wrist-curl', 'reverse wrist':'reverse-wrist',
+  'cable fly':'cable-fly', 'chest press':'chest-press',
+  'pec deck':'pec-deck', 'butterfly':'pec-deck', 'pushdown':'rope-pushdown',
+  'deadlift':'db-rdl', 'rdl':'db-rdl', 'farmer':'farmers-carry',
+  'farmers':'farmers-carry', 'captain':'captains-chair', 'preacher':'preacher-curl'
+};
+var ROCK_GENERIC = ['machine', 'dumbbell', 'dumbbells', 'cable', 'smith', 'seated', 'standing', 'flat', 'bar', 'lever'];
+var ROCK_GROUP_WORDS = ['chest', 'shoulder', 'shoulders', 'tricep', 'triceps', 'bicep', 'biceps', 'back', 'lat', 'lats', 'forearm', 'forearms', 'leg', 'legs', 'quad', 'quads', 'hamstring', 'hamstrings', 'calf', 'calves', 'core', 'abs', 'ab', 'glute', 'glutes'];
+var ROCK_GROUPS = [
+  { keys:['chest'], group:'Chest', day:'Push day' },
+  { keys:['shoulder'], group:'Shoulders', day:'Push day' },
+  { keys:['tricep'], group:'Triceps', day:'Push day' },
+  { keys:['back', 'lat'], group:'Lats & Back', day:'Pull day' },
+  { keys:['bicep'], group:'Biceps', day:'Pull day' },
+  { keys:['forearm'], group:'Forearms', day:'Pull day' },
+  { keys:['leg', 'quad', 'hamstring', 'calf', 'glute'], group:'Legs', day:'Legs + Core day' },
+  { keys:['core', 'ab', 'oblique'], group:'Core/Abs', day:'Legs + Core day' }
+];
+
+function rockWeightLb() {
+  try {
+    if (profile && profile.weightLb) return Math.round(profile.weightLb);
+    if (profile && profile.weightKg) return Math.round(profile.weightKg * 2.20462);
+  } catch (e) {}
+  return 0;
+}
+
+function rockExerciseAnswer(ex) {
+  var lines = [];
+  lines.push(ex.name + ' — ' + ex.sets + ' sets x ' + ex.reps + ' reps.');
+  lines.push('Works: ' + ex.muscles);
+  lines.push('Gear: ' + ex.equipment + '.');
+  var perHand = ex.equipment.indexOf('Dumbbell') === 0;
+  lines.push('Start around ' + ex.rec + ' lb' + (perHand ? ' per hand' : '') + ' — pick a weight you can control for all ' + ex.reps + ' reps with good form.');
+  lines.push('How to do it:');
+  ex.steps.forEach(function (s, i) { lines.push((i + 1) + '. ' + s); });
+  if (ex.weightNote) lines.push('Tip: ' + ex.weightNote);
+  lines.push('Rest 60–90 seconds between sets. Form first, weight second — you\'ve got this.');
+  return lines.join('\n');
+}
+
+function rockFindExercise(n) {
+  var keys = Object.keys(ROCK_ALIASES).sort(function (a, b) { return b.length - a.length; });
+  for (var i = 0; i < keys.length; i++) {
+    if (n.indexOf(keys[i]) >= 0 && EX[ROCK_ALIASES[keys[i]]]) return { ex: EX[ROCK_ALIASES[keys[i]]] };
+  }
+  var best = [], bestScore = 0, bestWord = '';
+  EXERCISES.forEach(function (ex) {
+    var words = ex.name.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(function (w) {
+      return w.length > 1 && ROCK_GENERIC.indexOf(w) < 0;
+    });
+    var score = 0, hit = '';
+    words.forEach(function (w) { if (n.indexOf(w) >= 0) { score++; hit = w; } });
+    if (score > bestScore) { bestScore = score; best = [ex]; bestWord = hit; }
+    else if (score === bestScore && score > 0) { best.push(ex); }
+  });
+  if (bestScore >= 2) return { ex: best[0], others: best.slice(1) };
+  if (bestScore === 1 && best.length === 1 && ROCK_GROUP_WORDS.indexOf(bestWord) < 0) return { ex: best[0] };
+  return null;
+}
+
+function rockGroupAnswer(g) {
+  var list = EXERCISES.filter(function (e) { return e.group === g.group; });
+  var names = list.map(function (e) { return e.name; }).join(', ');
+  return g.group + ' is trained on ' + g.day + '. In this app: ' + names + ' — ' + list.length + ' moves. Tap any exercise in the app to see how to do it, or ask me about one by name and I\'ll walk you through it.';
+}
+
+function rockProteinAnswer() {
+  var w = rockWeightLb();
+  var extra = w ? ' At about ' + w + ' lb, that\'s roughly ' + Math.round(w * 0.7) + '–' + w + ' g a day for you.' : '';
+  return 'For muscle gain, aim for about 0.7–1 g of protein per pound of bodyweight a day.' + extra +
+    '\nSpread it across meals — 25–40 g per meal works great. Chicken, eggs, Greek yogurt, whey, lentils — the app\'s Meals tab tracks it for you.';
+}
+
+function rockAnswer(q) {
+  var n = ' ' + q.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  function has() {
+    for (var i = 0; i < arguments.length; i++) {
+      if (n.indexOf(' ' + arguments[i] + ' ') >= 0 || n.indexOf(arguments[i]) >= 0) return true;
+    }
+    return false;
+  }
+  /* Pain / injury — no diagnosis, point to a professional. */
+  if (has('pain', 'hurt', 'hurts', 'injur', 'ache', 'aching', 'sprain', 'strain', 'torn', 'swollen')) {
+    return 'I\'m not a doctor, so I can\'t diagnose anything — but here\'s the safe rule: sharp pain, pain in a joint, or pain that doesn\'t fade in a few days means stop training that area and see a doctor or physio. Don\'t train through sharp pain.\n\nMuscle soreness is normal; joint pain is a warning sign. If it\'s just soreness, ask me about that and I\'ll explain what\'s normal.';
+  }
+  /* Exercises — from the app's own data. */
+  var found = rockFindExercise(n);
+  if (found) {
+    var a = rockExerciseAnswer(found.ex);
+    if (found.others && found.others.length) {
+      a += '\n\nAlso in the app: ' + found.others.map(function (e) { return e.name; }).join(', ') + ' — ask me about any of those by name too.';
+    }
+    return a;
+  }
+  /* Muscle groups. */
+  for (var gi = 0; gi < ROCK_GROUPS.length; gi++) {
+    var g = ROCK_GROUPS[gi];
+    for (var ki = 0; ki < g.keys.length; ki++) {
+      if (has(g.keys[ki]) && (has('train', 'work', 'exercise', 'muscle', 'day', 'best', 'grow', 'build') || g.keys[ki].length > 3)) {
+        return rockGroupAnswer(g);
+      }
+    }
+  }
+  if (has('whey')) {
+    return 'Whey protein is just convenient protein — one scoop is about 25 g. Great after a workout or when you\'re short on protein for the day.\n\nIt doesn\'t build muscle by itself; your total daily protein does. One scoop in water or milk and you\'re set.';
+  }
+  if (has('protein')) return rockProteinAnswer();
+  if (has('creatine')) {
+    return 'Creatine is the most proven supplement out there. 5 g a day, every day — no loading needed, and timing doesn\'t matter.\n\nIt helps you squeeze out an extra rep or two and build strength over weeks. It\'s not a steroid, and it works best with consistent training. Drink enough water with it.';
+  }
+  if (has('calorie', 'bulk', 'cutting', 'cut', 'lose weight', 'gain weight', 'maintain', 'fat loss', 'weight loss')) {
+    return 'It depends on your goal:\n• Bulk (gain muscle): eat about 250–500 cal above maintenance.\n• Cut (lose fat): eat about 300–500 cal below maintenance.\n• Maintain: eat at maintenance.\n\nYour WheyFit calorie target is on the Today tab — set it in Your Profile and the app tracks every meal against it. Gain slow, keep protein high, and adjust every 2–3 weeks based on the scale.';
+  }
+  if (has('meal timing', 'when to eat', 'eat before', 'eat after', 'pre workout', 'post workout', 'before workout', 'after workout', 'anabolic window')) {
+    return 'Total daily protein and calories matter way more than timing. Simple rules: eat some protein at every meal, have a meal 1–2 hours before training (not a huge one), and get 20–40 g of protein within a couple of hours after.\n\nNo need to stress the "30-minute window" — it doesn\'t exist.';
+  }
+  if (has('water', 'hydrat', 'drink', 'thirsty')) {
+    return 'Aim for about 3 liters a day — your WheyFit water goal is on the Today tab. Sip through the day, not all at once, and a bit more on training days.\n\nClear-ish pee means you\'re hydrated. A glass before training and one after goes a long way.';
+  }
+  if (has('sleep')) {
+    return 'Sleep is when the muscle actually grows. Aim for 7–9 hours a night — the sleep card on the Today tab checks you against that.\n\nShort sleep kills strength, recovery and appetite control. Same bedtime, dark room, phone away — boring, but it works.';
+  }
+  if (has('sore', 'soreness', 'doms', 'ache')) {
+    return 'Totally normal, especially after a new exercise or a week off. That ache 24–48 hours after training is DOMS — your muscles adapting. It fades as you stay consistent.\n\nLight movement and walking help more than sitting still. It should ease within 2–3 days — if pain is sharp, in a joint, or lasts over a week, get it checked.';
+  }
+  if (has('warm', 'stretch')) {
+    return 'Always warm up — this app starts every day with a 5-minute treadmill walk (or 50 calories). Then do 1 light set of your first exercise before the working weight.\n\nAfter training, 5 minutes of easy stretching for the muscles you worked. Never stretch cold.';
+  }
+  if (has('smith')) {
+    return 'Smith machine tips: the bar runs on fixed rails, so it\'s great for pressing and squatting safely at Planet Fitness.\n\nTwist the bar to unrack and re-rack — practice it with light weight first. Set the safety stops just below your lowest point. Feet slightly forward on squats keeps your knees happy.';
+  }
+  if (has('barbell', 'free weight', 'rack', 'squat rack')) {
+    return 'Planet Fitness doesn\'t have free barbell racks — that\'s what the Smith machine is for here.\n\nEvery barbell move in this app has a Smith or dumbbell version, so you\'re covered.';
+  }
+  if (has('dumbbell')) {
+    return 'Planet Fitness dumbbells usually go up to 75 lb. Start light, own the form, then go up in 5 lb jumps.\n\nIf you can hit 15 clean reps on all 3 sets, it\'s time to go heavier.';
+  }
+  if (has('progressive overload', 'plateau', 'stuck', 'not growing', 'stronger')) {
+    return 'Progressive overload = doing a little more over time. That\'s how muscle grows.\n\nEach week, try to add a rep, a set, or a little weight on at least one exercise. Small jumps count — 5 lb more, or 12 reps instead of 10. Log it in the app and beat last week, not the guy next to you.';
+  }
+  if (has('sets', 'reps', 'how many')) {
+    return 'This app uses 3 sets of 12–15 reps for everything — the sweet spot for building muscle with good form.\n\nPick a weight where the last 2 reps are hard but your form stays clean. Rest 60–90 seconds between sets. If you hit 15 on all 3 sets easily, go heavier next time.';
+  }
+  if (has('split', 'push', 'pull', 'legs', 'schedule', 'week', 'rest day', 'how often', 'routine', 'program')) {
+    return 'Your split in this app:\n• Push day — chest, shoulders, triceps.\n• Pull day — back, lats, biceps, forearms.\n• Legs + Core day — quads, hamstrings, calves, abs, obliques.\n\nTrain each day once a week to start (3 days), or twice a week (6 days) when you\'re consistent. A muscle needs at least 48 hours before you hit it again.';
+  }
+  if (has('form', 'safe', 'safety', 'injury', 'correct')) {
+    return 'Form first, weight second — always. Control the lowering part (about 2 seconds down), don\'t bounce or swing, and keep the target muscle doing the work.\n\nIf your form breaks, the weight is too heavy. Sharp pain = stop the set. Soreness is fine; joint pain is not.';
+  }
+  if (has('beginner', 'new to', 'just started', 'starting out')) {
+    return 'New to the gym? Perfect — this app was built for it. Start with 3 days a week (Push, Pull, Legs), 3 sets of 12–15 reps, light weights with clean form.\n\nDo the treadmill warm-up first. Add weight only when all 3 sets feel clean. Consistency beats intensity — show up, log it, repeat.';
+  }
+  if (has('diet', 'food', 'eat', 'nutrition', 'meal')) {
+    return 'Nutrition basics: protein about 0.7–1 g per lb of bodyweight a day, calories set by your goal (bulk +250–500, cut −300–500), and mostly whole foods.\n\nThe Meals tab in this app tracks calories and protein for you. Ask me about protein, calories, whey or meal timing and I\'ll go deeper.';
+  }
+  if (has('hello', 'hi', 'hey', 'yo', 'sup', 'morning', 'afternoon')) {
+    return 'Yo! Good to see you. Ask me about any exercise in the app, or protein, creatine, rest days — anything fitness. What are we training today?';
+  }
+  if (has('thank')) {
+    return 'Anytime. Now go lift something heavy — with good form.';
+  }
+  if (has('who are you', 'what can you do', 'help', 'what do you do')) {
+    return 'I\'m Rock, your built-in gym buddy — I live inside WheyFit and work fully offline, no internet needed.\n\nI can help with:\n• Any exercise in this app — how to do it, muscles, weight.\n• Protein, creatine, whey, calories, meal timing.\n• Sleep, rest days, soreness, warm-ups.\n• Planet Fitness gear — Smith machine, dumbbells.\n• Sets, reps and progressive overload.\n\nTry one of the suggestions below, or ask in your own words.';
+  }
+  return 'I can help with:\n• Any exercise in this app — how to do it, muscles, weight. Try "How do I do a lat pulldown?"\n• Protein, creatine, whey, calories, meal timing.\n• Sleep, rest days, soreness, warm-ups.\n• Planet Fitness gear — Smith machine, dumbbells.\n• Sets, reps and progressive overload.\n\nTry one of the suggestions below, or ask in your own words.';
+}
+
+function rockAddMsg(who, text) {
+  rockHistory.push({ who: who, text: text });
+  var log = document.getElementById('rockLog');
+  if (!log) return;
+  var d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function rockAsk(q) {
+  q = (q || '').trim();
+  if (!q) return;
+  rockAddMsg('user', q);
+  rockAddMsg('rock', rockAnswer(q));
+}
+
+function openRock() {
+  var html = '<div class="overlay"><div class="sheet">' +
+    '<h2>Rock — Fitness Assistant</h2>' +
+    '<div class="sub">Built into WheyFit — answers from the app\'s own fitness knowledge, fully offline. Not medical advice.</div>' +
+    '<div class="rock-log" id="rockLog"></div>' +
+    '<div class="rock-chips" id="rockChips">' +
+      ROCK_CHIPS.map(function (c) { return '<button class="rock-chip" data-rock-q="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
+    '</div>' +
+    '<div class="rock-input"><input type="text" id="rockInput" placeholder="Ask Rock anything fitness…" autocomplete="off"><button id="rockSend">Send</button></div>' +
+    '<div class="rock-note">Rock gives general fitness info, not medical advice. Sharp or lasting pain? See a doctor or physio.</div>' +
+    '<div class="actions"><button class="btn primary" id="rockClose" style="flex:1">Done</button></div>' +
+    '</div></div>';
+  modalRoot.innerHTML = html;
+  var log = document.getElementById('rockLog');
+  if (!rockHistory.length) {
+    rockAddMsg('rock', ROCK_GREETING);
+  } else {
+    rockHistory.forEach(function (m) {
+      var d = document.createElement('div');
+      d.className = 'msg ' + m.who;
+      d.textContent = m.text;
+      log.appendChild(d);
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+  document.getElementById('rockChips').querySelectorAll('[data-rock-q]').forEach(function (b) {
+    b.addEventListener('click', function () { rockAsk(b.getAttribute('data-rock-q')); });
+  });
+  var input = document.getElementById('rockInput');
+  function sendFromInput() { var v = input.value; input.value = ''; rockAsk(v); input.focus(); }
+  document.getElementById('rockSend').addEventListener('click', sendFromInput);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendFromInput(); });
+  document.getElementById('rockClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  setTimeout(function () { input.focus(); }, 50);
+}
+
 /* ============================== TOP-LEVEL BINDINGS ============================== */
 document.getElementById('viewSeg').querySelectorAll('button').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -3060,6 +3329,7 @@ document.getElementById('histBtn').addEventListener('click', function () {
   ui.showHistory = !ui.showHistory;
   render();
 });
+document.getElementById('rockBtn').addEventListener('click', function () { openRock(); });
 
 /* ============================== ONBOARDING ============================== */
 /* First open only: create a local account, then age/height/weight, then the result.
