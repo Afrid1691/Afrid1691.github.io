@@ -481,6 +481,64 @@ main.anim>*{animation:fadeUp .32s ease both;}
 .start-btn:active,.btn:active,.mini-btn:active,.wbtn:active,.add-btn:active,.chip:active,.daytabs button:active,.pill:active,.icon-btn:active{transform:scale(.96);}
 .tabbar button.on svg{filter:drop-shadow(0 0 6px rgba(229,50,45,.55));}
 .onboard h1{background:linear-gradient(90deg,#ff5a3c,#ff8a3d); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;}
+/* ---------- Daily reset: date line ---------- */
+.date-line{font-size:13px; font-weight:800; color:var(--muted); margin:2px 2px 12px; letter-spacing:.4px;}
+.date-line b{color:var(--text);}
+/* ---------- End-of-day verdicts (charts-first status chips) ---------- */
+.verdicts{display:flex; gap:8px; overflow-x:auto; padding:2px 0 4px; scrollbar-width:none;}
+.verdicts::-webkit-scrollbar{display:none;}
+.verdict{flex:1; min-width:88px; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:10px 8px; text-align:center;}
+.verdict .v-ico{font-size:16px; font-weight:900; line-height:1;}
+.verdict.good{border-color:#1e4d33;}
+.verdict.good .v-ico{color:var(--green);}
+.verdict.warn{border-color:#7a5210;}
+.verdict.warn .v-ico{color:#ffcf7a;}
+.verdict.bad{border-color:#7a2b2b;}
+.verdict.bad .v-ico{color:#ff8f8f;}
+.verdict .v-lbl{font-size:11px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); margin-top:4px;}
+.verdict .v-val{font-size:13px; font-weight:900; margin-top:2px;}
+.verdict .v-note{font-size:11px; font-weight:700; color:var(--muted); margin-top:1px;}
+.eod-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px;}
+.eod-card .lbl{font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:10px;}
+/* ---------- Calendar tab ---------- */
+.cal-nav{display:flex; align-items:center; gap:10px; margin:2px 2px 12px;}
+.cal-nav b{flex:1; text-align:center; font-size:17px;}
+.cal-nav button{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:10px; width:38px; height:38px; font-size:18px; font-weight:900; flex:0 0 auto;}
+.cal-grid{display:grid; grid-template-columns:repeat(7, 1fr); gap:5px;}
+.cal-dow{text-align:center; font-size:11px; font-weight:800; color:var(--muted2); padding:4px 0; letter-spacing:.5px;}
+.cal-cell{background:var(--card); border:1px solid var(--border); border-radius:11px; min-height:54px; padding:6px 3px 5px; text-align:center; color:var(--text); font-family:inherit;}
+.cal-cell .dnum{font-size:14px; font-weight:800;}
+.cal-cell .dots{display:flex; gap:3px; justify-content:center; margin-top:5px; min-height:7px;}
+.cal-cell .dot{width:7px; height:7px; border-radius:50%;}
+.cal-cell .dot.wk{background:var(--green);}
+.cal-cell .dot.fd{background:var(--accent2);}
+.cal-cell .dot.sl{background:var(--purple);}
+.cal-cell .mini{font-size:9.5px; font-weight:800; color:var(--muted); margin-top:2px;}
+.cal-cell.goal-met{background:#123324; border-color:#1e4d33;}
+.cal-cell.goal-met .dnum{color:#8fe6b6;}
+.cal-cell.over-goal{background:#2a1416; border-color:#5a2020;}
+.cal-cell.today{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);}
+.cal-cell.today .dnum{color:var(--accent);}
+.cal-cell.future{opacity:.38;}
+.cal-cell.blank{background:transparent; border-color:transparent;}
+.stat-chips{display:flex; gap:8px; margin:12px 0 4px; flex-wrap:wrap;}
+.stat-chip{flex:1; min-width:96px; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:11px 10px; text-align:center;}
+.stat-chip .big{font-size:19px; font-weight:900;}
+.stat-chip .lbl{font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-top:2px;}
+.day-row{width:100%; text-align:left; font-family:inherit; color:var(--text); cursor:pointer;}
+/* ---------- Day detail sheet ---------- */
+.sheet h3{margin:18px 0 6px; font-size:12.5px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted);}
+.daymeal{padding:10px 0; border-bottom:1px solid var(--border);}
+.daymeal .dm-top{display:flex; justify-content:space-between; gap:10px; font-size:14.5px;}
+.daymeal .dm-top b{font-weight:800;}
+.daymeal .dm-top span{font-weight:900; white-space:nowrap;}
+.daymeal .dm-sub{font-size:12.5px; color:var(--muted); font-weight:700; margin-top:2px;}
+.daybar{height:6px; background:var(--bg2); border-radius:99px; overflow:hidden; margin-top:6px;}
+.daybar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:99px;}
+.daybar.water i{background:linear-gradient(90deg,#5db4ff,#3aa0ff);}
+.daykv{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--border); font-size:14.5px;}
+.daykv span{color:var(--muted); font-weight:600;}
+.daykv b{text-align:right;}
 @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important;}}
 </style>
 </head>
@@ -521,6 +579,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
 <nav class="tabbar" id="tabBar">
   <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</button>
   <button data-tab="exercises"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11"/></svg>Exercises</button>
+  <button data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Calendar</button>
   <button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>Your Profile</button>
 </nav>
 
@@ -1264,6 +1323,7 @@ function render() {
   document.getElementById('histBtn').classList.toggle('active', ui.showHistory);
   paintTabBar();
   if (ui.tab === 'today') { renderToday(); return; }
+  if (ui.tab === 'calendar') { renderCalendar(); return; }
   if (ui.tab === 'profile') { renderProfile(); return; }
   if (ui.showHistory) { renderHistoryView(); return; }
   if (ui.view === 'days') renderDays(); else renderMuscle();
@@ -1278,7 +1338,7 @@ function paintTabBar() {
   });
 }
 function switchTab(t) {
-  if (wfGuestOffline && (t === 'today' || t === 'profile')) { showAuth('offline'); return; }
+  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar')) { showAuth('offline'); return; }
   ui.tab = t;
   ui.showHistory = false;
   render();
@@ -1303,17 +1363,23 @@ function proteinGoal() {
   if (kg > 0) return Math.round(kg * 1.6);
   return 120;
 }
-/* Fiber is an estimate: look today's logged items up in the food DB by name
+/* Fiber is an estimate: look the day's logged items up in the food DB by name
    (built-in foods carry a USDA-style fib value per serving); custom and
-   recipe entries have no fiber value and count as 0. */
-function dayFiber(k) {
-  var total = 0;
+   recipe entries have no fiber value and count as 0. hasData is true only
+   when at least one logged item maps to a food with a known fiber value. */
+function dayFiberInfo(k) {
+  var total = 0, hasData = false;
   dayMeals(k).forEach(function (m) {
     var f = null;
     for (var i = 0; i < FOODS.length; i++) { if (FOODS[i].name === m.name) { f = FOODS[i]; break; } }
-    if (f && f.fib) total += f.fib * (m.servings || 1);
+    if (f) { hasData = true; if (f.fib) total += f.fib * (m.servings || 1); }
   });
-  return Math.round(total * 10) / 10;
+  return { total: Math.round(total * 10) / 10, hasData: hasData };
+}
+function dayFiber(k) { return dayFiberInfo(k).total; }
+/* Workout sessions logged on a date key (YYYY-MM-DD). */
+function dayWorkout(key) {
+  return histLog.filter(function (h) { return dateKey(new Date(h.ts)) === key; });
 }
 /* Apple-Fitness-style ring. Rendered empty, then animateRings() sweeps it to
    its value (CSS transition on stroke-dashoffset). r=46, C=289.03. */
@@ -1488,7 +1554,9 @@ function renderToday() {
   var hadPulse = pulseRings;
   pulseRings = false;
 
-  var html = '<div class="rings-card' + (hadPulse ? ' pulse' : '') + '" id="ringsCard">' +
+  var todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  var html = '<div class="date-line">Today — <b>' + todayLabel + '</b></div>' +
+    '<div class="rings-card' + (hadPulse ? ' pulse' : '') + '" id="ringsCard">' +
     '<div class="rings-row">' +
       ringHTML(t.cal, targets.cal, calPct, 'cal', ['#ff5a3c', '#E5322D'], fmtNum(t.cal), '/ ' + fmtNum(targets.cal), 'Calories', calDiff > 0 ? '+' + fmtNum(calDiff) + ' over' : fmtNum(-calDiff) + ' left', calDiff > 0 ? 'over' : '') +
       ringHTML(t.pro, proGoal, proPct, 'pro', ['#ff8a3d', '#ff5a3c'], t.pro + 'g', '/ ' + proGoal + 'g', 'Protein', proLeft > 0 ? proLeft + 'g more needed' : 'Goal hit', proLeft > 0 ? '' : 'good') +
@@ -1504,6 +1572,11 @@ function renderToday() {
     '<button class="wbtn" id="wCustomAdd">Add</button></span>' +
     '<button class="link-btn" data-open-targets>Edit target</button></div>' +
   '</div>';
+
+  /* End-of-day verdicts: once Dinner is logged, or after 8 PM. */
+  var hasDinner = dayMeals().some(function (m) { return m.cat === 'Dinner'; });
+  var after8 = new Date().getHours() >= 20;
+  if (hasDinner || after8) html += endOfDayCardHTML(todayKey());
 
   /* Sleep — last night */
   html += sleepCardHTML();
@@ -1562,12 +1635,6 @@ function renderToday() {
     '<p>Pick your ingredients and WheyFit finds healthy recipes you can make — with calories counted.</p>' +
     '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" data-recipe-open>Find recipes</button></div></div>';
 
-  /* This week — charts first, past-day rows after as detail */
-  html += weekChartsHTML();
-
-  /* Past days */
-  html += pastDaysHTML();
-
   mainEl.innerHTML = html;
   animateRings();
   if (hadPulse) {
@@ -1623,11 +1690,13 @@ function renderToday() {
 
 function pastDaysHTML() {
   var keys = [];
-  Object.keys(mealsByDay).forEach(function (k) { if (k !== todayKey() && dayMeals(k).length) keys.push(k); });
-  Object.keys(waterByDay).forEach(function (k) { if (k !== todayKey() && dayWater(k) > 0 && keys.indexOf(k) < 0) keys.push(k); });
-  Object.keys(sleepByDay).forEach(function (k) { if (k !== todayKey() && daySleep(k) && keys.indexOf(k) < 0) keys.push(k); });
+  function addKey(k) { if (k !== todayKey() && keys.indexOf(k) < 0) keys.push(k); }
+  Object.keys(mealsByDay).forEach(function (k) { if (dayMeals(k).length) addKey(k); });
+  Object.keys(waterByDay).forEach(function (k) { if (dayWater(k) > 0) addKey(k); });
+  Object.keys(sleepByDay).forEach(function (k) { if (daySleep(k)) addKey(k); });
+  histLog.forEach(function (h) { addKey(dateKey(new Date(h.ts))); });
   keys.sort().reverse();
-  keys = keys.slice(0, 7);
+  keys = keys.slice(0, 14);
   if (!keys.length) return '';
   var html = '<div class="group-title"><span class="part-dot"></span>Past Days</div>';
   keys.forEach(function (k) {
@@ -1635,11 +1704,215 @@ function pastDaysHTML() {
     var diff = t.cal - targets.cal;
     var st = t.cal ? (diff > 0 ? diff + ' cal over' : (-diff) + ' cal left') : 'no meals logged';
     var s = daySleep(k);
-    html += '<div class="meal-row"><div class="mn"><b>' + esc(fmtDayLabel(k)) + '</b>' +
-      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + '</span></div>' +
-      '<div class="mc">' + st + '</div></div>';
+    var wk = dayWorkout(k);
+    var wkName = wk.length ? wk.map(function (h) { return DAYS[h.day] ? DAYS[h.day].label : h.day; }).join(' + ') : 'Rest';
+    html += '<button class="meal-row day-row" data-day-open="' + k + '"><div class="mn"><b>' + esc(fmtDayLabel(k)) + '</b>' +
+      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + ' · ' + wkName + '</span></div>' +
+      '<div class="mc">' + st + '</div></button>';
   });
   return html;
+}
+
+function bindDayRows() {
+  mainEl.querySelectorAll('[data-day-open]').forEach(function (b) {
+    b.addEventListener('click', function () { openDaySheet(b.getAttribute('data-day-open')); });
+  });
+}
+
+/* ============================== RENDER: CALENDAR + DAY REPORTS ============================== */
+/* End-of-day verdicts — friendly status indicators, never medical claims.
+   Each chip shows only when its data exists for that day; missing data
+   omits the chip rather than guessing. */
+var MEAL_WINDOWS = { Breakfast: [360, 600], Lunch: [720, 900], Snack: [960, 1080], Dinner: [1200, 1350] };
+function timingVerdict(key) {
+  /* Meal taken-times are stored by the Dec 5 meal-checklist build as
+     m.time ('HH:MM'). Until that data exists, there is no timing verdict. */
+  var timed = dayMeals(key).filter(function (m) { return m.time; });
+  if (!timed.length) return null;
+  var ok = 0;
+  timed.forEach(function (m) {
+    var w = MEAL_WINDOWS[m.cat];
+    if (!w) return;
+    var p = String(m.time).split(':');
+    var mins = (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+    if (mins >= w[0] && mins <= w[1]) ok++;
+  });
+  return { good: ok * 2 >= timed.length, value: ok + '/' + timed.length + ' on time' };
+}
+function verdictChipsHTML(key) {
+  var t = dayTotals(key);
+  var chips = [];
+  function chip(cls, ico, lbl, val, note) {
+    chips.push('<div class="verdict ' + cls + '"><div class="v-ico">' + ico + '</div>' +
+      '<div class="v-lbl">' + lbl + '</div><div class="v-val">' + val + '</div><div class="v-note">' + esc(note) + '</div></div>');
+  }
+  if (t.cal > 0) {
+    var lo = targets.cal * 0.85;
+    if (t.cal <= targets.cal && t.cal >= lo) chip('good', '✓', 'Calories', fmtNum(t.cal) + ' / ' + fmtNum(targets.cal), 'on target');
+    else if (t.cal < lo) chip('warn', '!', 'Calories', fmtNum(t.cal) + ' / ' + fmtNum(targets.cal), 'low — under target');
+    else chip('bad', '✕', 'Calories', fmtNum(t.cal) + ' / ' + fmtNum(targets.cal), fmtNum(t.cal - targets.cal) + ' over target');
+    var pg = proteinGoal();
+    if (t.pro >= pg) chip('good', '✓', 'Protein', t.pro + ' / ' + pg + ' g', 'goal hit');
+    else chip('warn', '!', 'Protein', t.pro + ' / ' + pg + ' g', (pg - t.pro) + ' g short');
+    var fb = dayFiberInfo(key);
+    if (fb.hasData) {
+      if (fb.total >= 30) chip('good', '✓', 'Fiber', fmtNum(fb.total) + ' / 30 g', 'goal hit · estimate');
+      else chip('warn', '!', 'Fiber', fmtNum(fb.total) + ' / 30 g', Math.round((30 - fb.total) * 10) / 10 + ' g short · estimate');
+    }
+    var tv = timingVerdict(key);
+    if (tv) chip(tv.good ? 'good' : 'warn', tv.good ? '✓' : '!', 'Meal timing', tv.value, tv.good ? 'on schedule' : 'off schedule');
+  }
+  var s = daySleep(key);
+  if (s) {
+    var st = sleepStatus(s.mins);
+    chip(st.cls === 'good' ? 'good' : 'warn', st.cls === 'good' ? '✓' : '!', 'Sleep', fmtSleep(s.mins), st.cls === 'good' ? 'in range' : 'outside range');
+  }
+  if (!chips.length) return '';
+  return '<div class="verdicts">' + chips.join('') + '</div>';
+}
+function endOfDayCardHTML(key) {
+  var chips = verdictChipsHTML(key);
+  if (!chips) return '';
+  return '<div class="eod-card"><div class="lbl">End of day — how today looks</div>' + chips +
+    '<div class="fineprint" style="margin-top:8px">Friendly status check — not medical advice.</div></div>';
+}
+
+var calCursor = 0; /* months offset from the current month */
+function renderCalendar() {
+  var now = new Date();
+  var base = new Date(now.getFullYear(), now.getMonth() + calCursor, 1);
+  var y = base.getFullYear(), mo = base.getMonth();
+  var monthName = base.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  var firstDow = new Date(y, mo, 1).getDay();
+  var daysInMonth = new Date(y, mo + 1, 0).getDate();
+  var tk = todayKey();
+
+  var html = '<div class="cal-nav"><button data-cal-nav="-1" aria-label="Previous month">‹</button><b>' + esc(monthName) + '</b><button data-cal-nav="1" aria-label="Next month">›</button></div>';
+  html += '<div class="cal-grid">';
+  ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].forEach(function (d) { html += '<div class="cal-dow">' + d + '</div>'; });
+  var i;
+  for (i = 0; i < firstDow; i++) html += '<div class="cal-cell blank"></div>';
+  for (var d = 1; d <= daysInMonth; d++) {
+    var key = dateKey(new Date(y, mo, d));
+    var wk = dayWorkout(key).length > 0;
+    var meals = dayMeals(key);
+    var cal = 0; meals.forEach(function (m) { cal += m.cal; });
+    var sl = daySleep(key);
+    var isToday = key === tk;
+    var isFuture = key > tk;
+    var cls = 'cal-cell' + (isToday ? ' today' : '') + (isFuture ? ' future' : '');
+    if (!isFuture && cal > 0) cls += cal <= targets.cal ? ' goal-met' : ' over-goal';
+    var dots = '';
+    if (!isFuture) {
+      if (wk) dots += '<span class="dot wk"></span>';
+      if (meals.length) dots += '<span class="dot fd"></span>';
+      if (sl) dots += '<span class="dot sl"></span>';
+    }
+    html += '<button class="' + cls + '" data-cal-day="' + key + '"' + (isFuture ? ' disabled' : '') + '>' +
+      '<div class="dnum">' + d + '</div><div class="dots">' + dots + '</div>' +
+      (cal > 0 && !isFuture ? '<div class="mini">' + fmtNum(cal) + '</div>' : '') + '</button>';
+  }
+  html += '</div>';
+  html += '<div class="fineprint" style="margin-top:10px"><span style="color:var(--green)">●</span> workout &nbsp; <span style="color:var(--accent2)">●</span> meals logged &nbsp; <span style="color:var(--purple)">●</span> sleep &nbsp; · &nbsp; green day = calorie goal met</div>';
+
+  /* Reports — weekly summary (charts first), then past days. */
+  html += '<div class="group-title"><span class="part-dot"></span>Reports</div>';
+  html += weekChartsHTML();
+  var keys7 = last7Keys();
+  var logged = 0, wkCount = 0, slpMins = [];
+  keys7.forEach(function (k) {
+    if (dayMeals(k).length || dayWater(k) > 0 || daySleep(k) || dayWorkout(k).length) logged++;
+    wkCount += dayWorkout(k).length;
+    var s = daySleep(k); if (s) slpMins.push(s.mins);
+  });
+  var avgSleep = slpMins.length ? Math.round(slpMins.reduce(function (a, b) { return a + b; }, 0) / slpMins.length / 6) / 10 : 0;
+  html += '<div class="stat-chips">' +
+    '<div class="stat-chip"><div class="big">' + logged + ' / 7</div><div class="lbl">Days logged</div></div>' +
+    '<div class="stat-chip"><div class="big">' + wkCount + '</div><div class="lbl">Workouts</div></div>' +
+    '<div class="stat-chip"><div class="big">' + (avgSleep ? avgSleep + 'h' : '—') + '</div><div class="lbl">Avg sleep</div></div></div>';
+  html += pastDaysHTML();
+
+  mainEl.innerHTML = html;
+  mainEl.querySelectorAll('[data-cal-nav]').forEach(function (b) {
+    b.addEventListener('click', function () { calCursor += parseInt(b.getAttribute('data-cal-nav'), 10); render(); });
+  });
+  mainEl.querySelectorAll('[data-cal-day]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-cal-day');
+      if (k === todayKey()) { switchTab('today'); return; }
+      openDaySheet(k);
+    });
+  });
+  bindDayRows();
+}
+
+/* One day's full record as a bottom sheet: verdicts on top, then meals by
+   category with per-meal calorie bars, water, workout, sleep, prep. */
+function openDaySheet(key) {
+  var t = dayTotals(key), w = dayWater(key), s = daySleep(key);
+  var meals = dayMeals(key);
+  var wk = dayWorkout(key);
+  var prep = dayPrep(key);
+  var isToday = key === todayKey();
+  var label = fmtDayLabel(key) + (isToday ? ' · Today' : '');
+  var html = '<div class="overlay"><div class="sheet">' +
+    '<h2>' + esc(label) + '</h2>' +
+    '<div class="sub">How this day went — friendly status check, not medical advice.</div>';
+  if (!meals.length && !w && !s && !wk.length && !prep.length) {
+    html += '<div class="empty">Nothing logged for this day yet.</div>';
+  } else {
+    html += verdictChipsHTML(key);
+    if (meals.length) {
+      var maxCal = 0;
+      meals.forEach(function (m) { if (m.cal > maxCal) maxCal = m.cal; });
+      html += '<h3>Meals — ' + t.cal + ' cal · ' + t.pro + ' g protein</h3>';
+      MEAL_CATS.forEach(function (cat) {
+        var catMeals = meals.filter(function (m) { return m.cat === cat; });
+        if (!catMeals.length) return;
+        var catCal = 0, catPro = 0;
+        catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
+        html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
+        catMeals.forEach(function (m) {
+          html += '<div class="daymeal"><div class="dm-top"><b>' + esc(m.name) + '</b><span>' + m.cal + ' cal</span></div>' +
+            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · ' + esc(m.time) : '') + '</div>' +
+            '<div class="daybar"><i style="width:' + Math.max(4, Math.round(m.cal / maxCal * 100)) + '%"></i></div></div>';
+        });
+      });
+    }
+    html += '<h3>Water</h3><div class="daykv"><span>Drank</span><b>' + fmtNum(w) + ' ml of ' + fmtNum(targets.water) + ' ml goal</b></div>' +
+      '<div class="daybar water"><i style="width:' + Math.min(100, Math.round(w / targets.water * 100)) + '%"></i></div>';
+    html += '<h3>Workout</h3>';
+    if (wk.length) {
+      wk.forEach(function (h) {
+        html += '<div class="daykv"><span>' + (DAYS[h.day] ? DAYS[h.day].label : h.day) + ' session</span><b>' + fmtDur(h.dur) + '</b></div>';
+        Object.keys(h.entries).forEach(function (id) {
+          var ex = EX[id]; if (!ex) return;
+          var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
+          html += '<div class="daymeal"><div class="dm-top"><b>' + esc(ex.name) + '</b><span>' + h.entries[id].length + ' sets</span></div>' +
+            '<div class="dm-sub">' + sets + '</div></div>';
+        });
+      });
+    } else {
+      html += '<div class="daykv"><span>Workout</span><b>Rest day</b></div>';
+    }
+    if (s) {
+      var st = sleepStatus(s.mins);
+      html += '<h3>Sleep</h3><div class="daykv"><span>Slept</span><b>' + fmtTime12(s.sleep) + ' – ' + fmtTime12(s.wake) + '</b></div>' +
+        '<div class="daykv"><span>Duration</span><b>' + fmtSleep(s.mins) + '</b></div>' +
+        '<div class="sleep-status ' + st.cls + '">' + esc(st.text) + '</div>';
+    }
+    if (prep.length) {
+      html += '<h3>Meal prep — planned</h3>';
+      prep.forEach(function (p) {
+        html += '<div class="daymeal"><div class="dm-top"><b>' + esc(p.name) + '</b><span>' + p.cal + ' cal</span></div>' +
+          '<div class="dm-sub">' + esc(p.cat) + (p.time ? ' · ' + esc(p.time) : '') + ' · ' + p.pro + ' g protein</div></div>';
+      });
+    }
+  }
+  html += '<div class="actions"><button class="btn primary" id="dayClose" style="flex:1">Done</button></div>' +
+    '</div></div>';
+  modalRoot.innerHTML = html;
+  document.getElementById('dayClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
 }
 
 /* ============================== RENDER: PROFILE ============================== */
@@ -2443,7 +2716,18 @@ function dismissBanner(kind) {
   if (d) d.remove();
   shownBanners[kind] = false;
 }
+/* Daily reset guard: every day's data is keyed by date, so a new day is
+   fresh by construction — but an app left open past midnight (or reopened
+   on a new day) would still show yesterday until it re-renders. Catch the
+   rollover here and re-render onto the fresh day. */
+var lastSeenDay = '';
 function checkReminders() {
+  var dk = todayKey();
+  if (lastSeenDay && dk !== lastSeenDay) {
+    lastSeenDay = dk;
+    if (wfBooted && !wfGuestOffline) { render(); return; }
+  }
+  lastSeenDay = dk;
   /* water: every 30 min while a session runs */
   if (session) {
     if (Date.now() - (session.lastWater || session.start) >= 30 * 60 * 1000) {
@@ -2466,6 +2750,11 @@ function checkReminders() {
   }
 }
 setInterval(checkReminders, 15000);
+document.addEventListener('visibilitychange', function () {
+  /* Reopened on a new day (or after midnight): re-check the date so Today
+     never shows yesterday's numbers. */
+  if (!document.hidden) checkReminders();
+});
 
 /* ============================== SETTINGS ============================== */
 document.getElementById('setBtn').addEventListener('click', function () {
