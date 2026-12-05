@@ -332,6 +332,24 @@ button.circle:active{border-color:var(--accent);}
 .today-workout{background:linear-gradient(135deg,#241418,#141118); border:1px solid rgba(229,50,45,.32); border-radius:16px; padding:15px; margin-bottom:4px;}
 .today-workout b{font-size:17px;}
 .today-workout p{margin:3px 0 0; color:var(--muted); font-size:13px; font-weight:600;}
+.day-pills{display:flex; gap:8px; margin-bottom:12px;}
+.day-pills button{flex:1; border:1px solid var(--border); background:var(--card); color:var(--muted); border-radius:999px; padding:9px 4px; font-size:14px; font-weight:800;}
+.day-pills button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+.plan-row{display:flex; align-items:center; gap:10px; padding:9px 2px; border-top:1px solid var(--border);}
+.plan-row .pn{flex:1; min-width:0;}
+.plan-row .pn b{display:block; font-size:14.5px;}
+.plan-row .pn span{color:var(--muted); font-size:12.5px; font-weight:700;}
+.plan-row .px{border:0; background:transparent; color:var(--muted); font-size:20px; font-weight:800; padding:2px 8px;}
+.rings-row.four .ring-wrap{width:82px; height:82px;}
+.rings-row.four svg.ring{width:82px; height:82px;}
+.rings-row.four .ring-big{font-size:18px;}
+.rings-row.four .ring-label{font-size:11px;}
+.burn-month{margin-top:14px; padding-top:13px; border-top:1px solid var(--border);}
+.burn-month .bm-top{display:flex; justify-content:space-between; align-items:baseline; font-size:13px; font-weight:800;}
+.burn-month .bm-top span:last-child{font-size:12.5px; color:var(--muted);}
+.burn-month .pbar{margin-top:8px;}
+.burn-month .pbar.burn i{background:linear-gradient(90deg,#4ade80,#22a35a);}
+.burn-month .bm-sub{font-size:12px; color:var(--muted); font-weight:700; margin-top:6px;}
 .rec-line{font-size:13.5px; font-weight:700; line-height:1.5; color:#ffd9a8; background:#2a1d0c; border:1px solid #5a3d16; border-radius:12px; padding:11px 13px; margin-top:10px;}
 .rec-line.ok{color:#b7ecc9; background:#0f2c1e; border-color:#1e4d33;}
 .cat-label{font-size:12px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--accent2); margin:15px 2px 7px;}
@@ -841,6 +859,8 @@ function loadLocalState() {
   waterByDay = lsGet('water', {});
   prepByDay = lsGet('prep', {});
   sleepByDay = lsGet('sleep', {});
+  todayPlan = lsGet('plan', null);
+  normalizeTargets();
 }
 var favs = lsGet('favs', []);                 // [exerciseId]
 var savedWeights = lsGet('weights', {});      // {id: lb}
@@ -1066,7 +1086,7 @@ function bodyStatusText(b) {
 /* IMPORTANT: existing data (favs, weights, history, settings, session) is untouched.
    Profile, meals, water and prep live in their own keys. */
 var profile = lsGet('profile', null);           // {name, passcode, age, heightUnit, heightFt, heightIn, heightCm, weightUnit, weightLb, weightKg, activity}
-var targets = lsGet('targets', { cal: 2500, water: 3000, sleepHrs: 0 });
+var targets = lsGet('targets', { cal: 2500, water: 3000, sleepHrs: 0, burn: 400, burnMonth: 8000 });
 var mealsByDay = lsGet('meals', {});            // { 'YYYY-MM-DD': [{id, cat, name, cal, pro, servings, ts}] }
 var waterByDay = lsGet('water', {});            // { 'YYYY-MM-DD': ml }
 var prepByDay = lsGet('prep', {});              // { 'YYYY-MM-DD': [{id, name, cal, pro, cat, time}] }
@@ -1299,13 +1319,14 @@ function renderHistoryView() {
   }
   var html = '<div class="group-title"><span class="part-dot"></span>Workout History</div>';
   histLog.slice().reverse().forEach(function (h) {
+    var hb = sessionBurn(h);
     html += '<div class="hist-item"><div class="hd"><b>' + fmtDate(h.ts) + '</b>' +
-      '<span class="day">' + (DAYS[h.day] ? DAYS[h.day].label : h.day) + '</span>' +
-      '<span class="dur">' + fmtDur(h.dur) + '</span></div>';
+      '<span class="day">' + dayMeta(h.day).label + '</span>' +
+      '<span class="dur">' + fmtDur(h.dur) + (hb > 0 ? ' · ~' + hb + ' kcal' : '') + '</span></div>';
     Object.keys(h.entries).forEach(function (id) {
       var ex = EX[id]; if (!ex) return;
       var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
-      html += '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + sets + '</div></div>';
+      html += '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + sets + '</div><div class="sets">' + setTotalsLine(h.entries[id]) + '</div></div>';
     });
     html += '</div>';
   });
@@ -1381,6 +1402,121 @@ function dayFiber(k) { return dayFiberInfo(k).total; }
 function dayWorkout(key) {
   return histLog.filter(function (h) { return dateKey(new Date(h.ts)) === key; });
 }
+/* 'Core' is a Today-tab workout day (Abs · Obliques), not a DAYS tab — the
+   Exercises tab keeps its Push / Pull / Legs tabs. */
+function dayMeta(day) {
+  return DAYS[day] || { label: 'Core', sub: 'Abs · Obliques' };
+}
+function dayExercises(day) {
+  if (day === 'core') return EXERCISES.filter(function (e) { return e.group === 'Core/Abs'; });
+  return EXERCISES.filter(function (e) { return e.day === day; });
+}
+/* ============================== CALORIE BURN (ESTIMATE) ============================== */
+/* Honest MET-based estimate: kcal = MET x body weight (kg) x active hours.
+   MET per exercise, by how the load is moved: machines ~5, dumbbell and
+   Smith compound work ~6, cables ~4.5, bodyweight and core ~4. */
+function exerciseMET(ex) {
+  if (ex.group === 'Core/Abs') return 4;
+  if (ex.group === 'Forearms') return ex.id === 'farmers-carry' ? 6 : 4; /* loaded carry is full-body */
+  if (ex.rec === 0) return 4; /* bodyweight */
+  var eq = (ex.equipment || '').toLowerCase();
+  if (eq.indexOf('cable') >= 0) return 4.5;
+  if (eq.indexOf('smith') >= 0) return 6;
+  if (eq.indexOf('dumbbell') >= 0) return 6;
+  if (eq.indexOf('machine') >= 0) return 5;
+  return 5;
+}
+/* Body weight for the burn estimate: Body Profile, else 70 kg (flagged). */
+function burnWeightKg() {
+  var kg = profileWeightKg(profile);
+  return kg > 0 ? kg : 70;
+}
+function burnWeightIsFallback() { return profileWeightKg(profile) <= 0; }
+/* Burn for one session's logged sets. Active minutes = the session timer
+   when it ran, else ~40 seconds per logged set. Minutes are shared across
+   the session's exercises in proportion to their sets. */
+function sessionBurnFromEntries(entries, durSec) {
+  var ids = Object.keys(entries || {});
+  var totalSets = 0, metSets = 0;
+  ids.forEach(function (id) {
+    var sets = entries[id] || [];
+    var ex = EX[id];
+    if (!ex || !sets.length) return;
+    totalSets += sets.length;
+    metSets += exerciseMET(ex) * sets.length;
+  });
+  if (!totalSets) return 0;
+  var mins = (durSec > 0 ? durSec / 60 : totalSets * 40 / 60);
+  var avgMet = metSets / totalSets;
+  return Math.round(avgMet * burnWeightKg() * (mins / 60));
+}
+function sessionBurn(h) { return sessionBurnFromEntries(h.entries, h.dur); }
+/* Live burn for the session in progress: elapsed timer, or ~40 s per set
+   logged so far; with no sets yet, the elapsed time at a moderate 5 MET. */
+function liveSessionBurn() {
+  if (!session) return 0;
+  var elapsed = Math.max(0, (Date.now() - session.start) / 1000);
+  var ids = Object.keys(session.log || {});
+  var totalSets = 0;
+  ids.forEach(function (id) { totalSets += (session.log[id] || []).length; });
+  if (!totalSets) return Math.round(5 * burnWeightKg() * (elapsed / 3600));
+  return sessionBurnFromEntries(session.log, elapsed);
+}
+/* Total estimated burn for a date = saved sessions that day + the live one. */
+function dayBurn(key) {
+  var total = 0;
+  dayWorkout(key).forEach(function (h) { total += sessionBurn(h); });
+  if (session && dateKey(new Date(session.start)) === key) total += liveSessionBurn();
+  return total;
+}
+function monthBurnTotal(y, mo) {
+  var total = 0;
+  var days = new Date(y, mo + 1, 0).getDate();
+  for (var d = 1; d <= days; d++) total += dayBurn(dateKey(new Date(y, mo, d)));
+  return total;
+}
+/* Per-exercise set totals for a session summary: sets, total reps, top weight. */
+function setTotals(sets) {
+  var reps = 0, top = 0;
+  (sets || []).forEach(function (s) { reps += s.r || 0; if (s.w > top) top = s.w; });
+  return { n: (sets || []).length, reps: reps, top: top };
+}
+function setTotalsLine(sets) {
+  var t = setTotals(sets);
+  return t.n + (t.n === 1 ? ' set' : ' sets') + ' · ' + t.reps + ' reps · top ' + (t.top > 0 ? t.top + ' lb' : 'bodyweight');
+}
+/* ============================== TODAY'S WORKOUT PLAN ============================== */
+/* Today's chosen set: the rotation day (or a day the user picked) plus any
+   extra exercises added from the library. Local only — it resets each day. */
+var todayPlan = lsGet('plan', null);
+function getTodayPlan() {
+  var k = todayKey();
+  if (!todayPlan || todayPlan.date !== k || !todayPlan.day) {
+    todayPlan = { date: k, day: todayDay(), extra: [] };
+    saveTodayPlan();
+  }
+  if (!Array.isArray(todayPlan.extra)) todayPlan.extra = [];
+  return todayPlan;
+}
+function saveTodayPlan() { lsSet('plan', todayPlan); }
+function planExercises(plan) {
+  var list = dayExercises(plan.day).slice();
+  (plan.extra || []).forEach(function (id) {
+    if (EX[id] && list.indexOf(EX[id]) < 0) list.push(EX[id]);
+  });
+  return list;
+}
+/* Burn goals live on targets (synced like the other goals). Defaults:
+   400 kcal a day; month = daily x 20 training days. A saved Body Profile
+   target never changes these — they stay user-set. */
+function normalizeTargets() {
+  if (!targets || typeof targets !== 'object') targets = {};
+  if (!(targets.cal > 0)) targets.cal = 2500;
+  if (!(targets.water > 0)) targets.water = 3000;
+  if (!(targets.burn > 0)) targets.burn = 400;
+  if (!(targets.burnMonth > 0)) targets.burnMonth = targets.burn * 20;
+}
+normalizeTargets();
 /* Apple-Fitness-style ring. Rendered empty, then animateRings() sweeps it to
    its value (CSS transition on stroke-dashoffset). r=46, C=289.03. */
 function ringHTML(value, goal, pct, key, colors, big, sub, label, status, statusCls) {
@@ -1493,6 +1629,7 @@ function weekChartsHTML() {
     histLog.forEach(function (h) { if (dateKey(new Date(h.ts)) === k) n++; });
     return { label: dayShort(k), value: n };
   });
+  var burnSeries = keys.map(function (k) { return { label: dayShort(k), value: dayBurn(k) }; });
   var slpGoal = sleepGoalHrs();
   if (!slpGoal) { var r = profile && profile.age ? cdcSleepRange(profile.age) : null; slpGoal = r ? r.lo : 7; }
   var html = '<div class="group-title"><span class="part-dot"></span>This Week</div>';
@@ -1500,6 +1637,7 @@ function weekChartsHTML() {
   html += barChartHTML('Water — last 7 days (ml)', watSeries, { v: targets.water, label: 'goal ' + fmtNum(targets.water) }, ['#5db4ff', '#3aa0ff']);
   html += barChartHTML('Sleep — last 7 days (hours)', slpSeries, { v: slpGoal, label: 'goal ' + slpGoal + 'h' }, ['#c4b5fd', '#8b5cf6']);
   html += barChartHTML('Workouts — last 7 days', wkSeries, null, ['#4ade80', '#22a35a']);
+  html += barChartHTML('Burn — last 7 days (kcal, estimate)', burnSeries, { v: targets.burn, label: 'goal ' + fmtNum(targets.burn) }, ['#4ade80', '#22a35a']);
   return html;
 }
 
@@ -1551,16 +1689,26 @@ function renderToday() {
   var fibPct = Math.min(100, Math.round(fib / fibGoal * 100));
   var proLeft = Math.max(0, proGoal - t.pro);
   var fibLeft = Math.max(0, Math.round((fibGoal - fib) * 10) / 10);
+  var burn = dayBurn(todayKey());
+  var burnPct = targets.burn > 0 ? Math.min(100, Math.round(burn / targets.burn * 100)) : 0;
+  var burnLeft = Math.max(0, targets.burn - burn);
+  var nowD = new Date();
+  var monthTotal = monthBurnTotal(nowD.getFullYear(), nowD.getMonth());
+  var monthPct = targets.burnMonth > 0 ? Math.min(100, Math.round(monthTotal / targets.burnMonth * 100)) : 0;
+  var monthName = nowD.toLocaleDateString(undefined, { month: 'long' });
+  var daysInMonth = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
+  var daysLeft = daysInMonth - nowD.getDate();
   var hadPulse = pulseRings;
   pulseRings = false;
 
   var todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   var html = '<div class="date-line">Today — <b>' + todayLabel + '</b></div>' +
     '<div class="rings-card' + (hadPulse ? ' pulse' : '') + '" id="ringsCard">' +
-    '<div class="rings-row">' +
+    '<div class="rings-row four">' +
       ringHTML(t.cal, targets.cal, calPct, 'cal', ['#ff5a3c', '#E5322D'], fmtNum(t.cal), '/ ' + fmtNum(targets.cal), 'Calories', calDiff > 0 ? '+' + fmtNum(calDiff) + ' over' : fmtNum(-calDiff) + ' left', calDiff > 0 ? 'over' : '') +
       ringHTML(t.pro, proGoal, proPct, 'pro', ['#ff8a3d', '#ff5a3c'], t.pro + 'g', '/ ' + proGoal + 'g', 'Protein', proLeft > 0 ? proLeft + 'g more needed' : 'Goal hit', proLeft > 0 ? '' : 'good') +
       ringHTML(w, targets.water, wPct, 'wat', ['#5db4ff', '#3aa0ff'], fmtNum(w), '/ ' + fmtNum(targets.water) + ' ml', 'Water', wPct >= 100 ? 'Goal hit' : fmtNum(targets.water - w) + ' ml to go', '') +
+      ringHTML(burn, targets.burn, burnPct, 'burn', ['#4ade80', '#22a35a'], fmtNum(burn), '/ ' + fmtNum(targets.burn) + ' kcal', 'Burned', burnLeft > 0 ? burnLeft + ' kcal to go' : 'Goal hit', burnLeft > 0 ? '' : 'good') +
     '</div>' +
     '<div class="nutri-panel">' +
       '<div class="nutri-row pro"><span class="nutri-lbl">Protein</span><div class="pbar"><i style="width:' + proPct + '%"></i></div><span class="nutri-val">' + t.pro + ' / ' + proGoal + ' g</span><span class="nutri-need">' + (proLeft > 0 ? proLeft + ' g more needed' : 'Goal hit') + '</span></div>' +
@@ -1571,6 +1719,9 @@ function renderToday() {
     '<span class="wcustom"><input type="number" inputmode="numeric" id="wCustom" placeholder="ml" min="0">' +
     '<button class="wbtn" id="wCustomAdd">Add</button></span>' +
     '<button class="link-btn" data-open-targets>Edit target</button></div>' +
+    '<div class="burn-month"><div class="bm-top"><span>' + monthName + ' burn · ' + fmtNum(monthTotal) + ' / ' + fmtNum(targets.burnMonth) + ' kcal</span><span>' + monthPct + '%</span></div>' +
+    '<div class="pbar burn"><i style="width:' + monthPct + '%"></i></div>' +
+    '<div class="bm-sub">' + (daysLeft > 0 ? daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' left in ' + monthName : 'Last day of ' + monthName) + ' · ' + (burnWeightIsFallback() ? 'Burn is an estimate using 70 kg — set your weight in Your Profile for a better estimate.' : 'Burn is an estimate from your logged workouts.') + '</div></div>' +
   '</div>';
 
   /* End-of-day verdicts: once Dinner is logged, or after 8 PM. */
@@ -1581,11 +1732,24 @@ function renderToday() {
   /* Sleep — last night */
   html += sleepCardHTML();
 
-  /* Today's workout */
+  /* Today's workout — pick the day, add any exercise, then start */
+  var plan = getTodayPlan();
+  var planList = planExercises(plan);
+  var planDays = [['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'], ['core', 'Core']];
   html += '<div class="group-title"><span class="part-dot"></span>Today\'s Workout</div>' +
-    '<div class="today-workout"><b>' + DAYS[day].label + ' Day</b>' +
-    '<p>' + DAYS[day].sub + ' · ' + dayEx.length + ' exercises · rotates daily</p>' +
-    '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" id="startTodayBtn">Start ' + DAYS[day].label + ' Workout</button></div></div>' +
+    '<div class="today-workout">' +
+    '<div class="day-pills">' + planDays.map(function (p) {
+      return '<button data-plan-day="' + p[0] + '"' + (plan.day === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>';
+    }).join('') + '</div>' +
+    '<b>' + dayMeta(plan.day).label + ' Day</b>' +
+    '<p>' + dayMeta(plan.day).sub + ' · ' + planList.length + ' exercises' + (plan.day === day ? ' · today\'s rotation' : '') + '</p>' +
+    planList.map(function (ex) {
+      var isExtra = (plan.extra || []).indexOf(ex.id) >= 0;
+      return '<div class="plan-row"><div class="pn"><b>' + esc(ex.name) + '</b><span>' + esc(ex.part) + ' · rec ' + (ex.rec > 0 ? ex.rec + ' lb' : 'bodyweight') + '</span></div>' +
+        (isExtra ? '<button class="px" data-plan-remove="' + ex.id + '" aria-label="Remove">×</button>' : '') + '</div>';
+    }).join('') +
+    '<button class="add-btn" id="addAnyExBtn" style="margin-top:10px">+ Add any exercise</button>' +
+    '<div class="startbar" style="margin:12px 0 0"><button class="start-btn" id="startTodayBtn">Start ' + dayMeta(plan.day).label + ' Workout</button></div></div>' +
     '<div class="rec-line ' + rec.cls + '">' + esc(rec.text) + '</div>';
 
   /* Today's Intake */
@@ -1667,7 +1831,27 @@ function renderToday() {
     b.addEventListener('click', openTargetsModal);
   });
   var sb = document.getElementById('startTodayBtn');
-  if (sb) sb.addEventListener('click', function () { openWeightsModal(day); });
+  if (sb) sb.addEventListener('click', function () { var p = getTodayPlan(); openWeightsModal(p.day, p.extra); });
+  mainEl.querySelectorAll('[data-plan-day]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = getTodayPlan();
+      p.day = b.getAttribute('data-plan-day');
+      saveTodayPlan();
+      render();
+    });
+  });
+  mainEl.querySelectorAll('[data-plan-remove]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = getTodayPlan();
+      var i = p.extra.indexOf(b.getAttribute('data-plan-remove'));
+      if (i >= 0) p.extra.splice(i, 1);
+      saveTodayPlan();
+      render();
+      toast('Removed from today\'s workout');
+    });
+  });
+  var addAny = document.getElementById('addAnyExBtn');
+  if (addAny) addAny.addEventListener('click', openExercisePicker);
   mainEl.querySelectorAll('[data-meal-del]').forEach(function (b) {
     b.addEventListener('click', function () { deleteMeal(b.getAttribute('data-meal-del')); render(); });
   });
@@ -1705,9 +1889,10 @@ function pastDaysHTML() {
     var st = t.cal ? (diff > 0 ? diff + ' cal over' : (-diff) + ' cal left') : 'no meals logged';
     var s = daySleep(k);
     var wk = dayWorkout(k);
-    var wkName = wk.length ? wk.map(function (h) { return DAYS[h.day] ? DAYS[h.day].label : h.day; }).join(' + ') : 'Rest';
+    var wkName = wk.length ? wk.map(function (h) { return dayMeta(h.day).label; }).join(' + ') : 'Rest';
+    var pburn = dayBurn(k);
     html += '<button class="meal-row day-row" data-day-open="' + k + '"><div class="mn"><b>' + esc(fmtDayLabel(k)) + '</b>' +
-      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + ' · ' + wkName + '</span></div>' +
+      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + ' · ' + wkName + (wk.length ? ' · ~' + pburn + ' / ' + fmtNum(targets.burn) + ' kcal burned' : '') + '</span></div>' +
       '<div class="mc">' + st + '</div></button>';
   });
   return html;
@@ -1761,6 +1946,11 @@ function verdictChipsHTML(key) {
     }
     var tv = timingVerdict(key);
     if (tv) chip(tv.good ? 'good' : 'warn', tv.good ? '✓' : '!', 'Meal timing', tv.value, tv.good ? 'on schedule' : 'off schedule');
+  }
+  var burn = dayBurn(key);
+  if (burn > 0) {
+    if (burn >= targets.burn) chip('good', '✓', 'Burn', fmtNum(burn) + ' / ' + fmtNum(targets.burn) + ' kcal', 'goal hit · estimate');
+    else chip('warn', '!', 'Burn', fmtNum(burn) + ' / ' + fmtNum(targets.burn) + ' kcal', (targets.burn - burn) + ' kcal short · estimate');
   }
   var s = daySleep(key);
   if (s) {
@@ -1826,10 +2016,13 @@ function renderCalendar() {
     var s = daySleep(k); if (s) slpMins.push(s.mins);
   });
   var avgSleep = slpMins.length ? Math.round(slpMins.reduce(function (a, b) { return a + b; }, 0) / slpMins.length / 6) / 10 : 0;
+  var wkBurn = 0;
+  keys7.forEach(function (k) { wkBurn += dayBurn(k); });
   html += '<div class="stat-chips">' +
     '<div class="stat-chip"><div class="big">' + logged + ' / 7</div><div class="lbl">Days logged</div></div>' +
     '<div class="stat-chip"><div class="big">' + wkCount + '</div><div class="lbl">Workouts</div></div>' +
-    '<div class="stat-chip"><div class="big">' + (avgSleep ? avgSleep + 'h' : '—') + '</div><div class="lbl">Avg sleep</div></div></div>';
+    '<div class="stat-chip"><div class="big">' + (avgSleep ? avgSleep + 'h' : '—') + '</div><div class="lbl">Avg sleep</div></div>' +
+    '<div class="stat-chip"><div class="big">' + (wkBurn ? fmtNum(wkBurn) : '—') + '</div><div class="lbl">Burn this week</div></div></div>';
   html += pastDaysHTML();
 
   mainEl.innerHTML = html;
@@ -1884,12 +2077,14 @@ function openDaySheet(key) {
     html += '<h3>Workout</h3>';
     if (wk.length) {
       wk.forEach(function (h) {
-        html += '<div class="daykv"><span>' + (DAYS[h.day] ? DAYS[h.day].label : h.day) + ' session</span><b>' + fmtDur(h.dur) + '</b></div>';
+        html += '<div class="daykv"><span>' + dayMeta(h.day).label + ' session</span><b>' + fmtDur(h.dur) + '</b></div>';
+        var sb = sessionBurn(h);
+        if (sb > 0) html += '<div class="daykv"><span>Estimated burn</span><b>~' + sb + ' kcal</b></div>';
         Object.keys(h.entries).forEach(function (id) {
           var ex = EX[id]; if (!ex) return;
           var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
           html += '<div class="daymeal"><div class="dm-top"><b>' + esc(ex.name) + '</b><span>' + h.entries[id].length + ' sets</span></div>' +
-            '<div class="dm-sub">' + sets + '</div></div>';
+            '<div class="dm-sub">' + sets + '<br>' + setTotalsLine(h.entries[id]) + '</div></div>';
         });
       });
     } else {
@@ -1968,6 +2163,10 @@ function renderProfile() {
       '<div class="ob-field"><label>Calories (kcal)</label><input type="number" inputmode="numeric" id="goalCal" value="' + targets.cal + '"></div>' +
       '<div class="ob-field"><label>Water (ml)</label><input type="number" inputmode="numeric" id="goalWater" value="' + targets.water + '"></div></div>' +
     '<div class="ob-field"><label>Sleep goal (hours per night — optional)</label><input type="number" inputmode="decimal" step="0.5" min="0" max="16" id="goalSleep" value="' + (targets.sleepHrs || '') + '" placeholder="e.g. 8"></div>' +
+    '<div class="ob-row">' +
+      '<div class="ob-field"><label>Burn goal (kcal/day)</label><input type="number" inputmode="numeric" id="goalBurn" value="' + targets.burn + '"></div>' +
+      '<div class="ob-field"><label>Month burn goal (kcal)</label><input type="number" inputmode="numeric" id="goalBurnMonth" value="' + targets.burnMonth + '"></div></div>' +
+    '<div class="fineprint" style="margin-bottom:12px">Burn is an estimate from your logged workouts. Month goal defaults to your daily goal × 20 training days.</div>' +
     '<div class="fineprint" style="margin-bottom:12px">' + esc(sleepRangeLine()) + '. A personal goal takes precedence over the CDC range for the sleep status.</div>' +
     (wg ? '<div class="fineprint" style="margin-bottom:12px">Based on your weight, about ' + wg + ' ml of water a day is a good goal. <button class="link-btn" id="applyWaterGoal" style="margin-top:0">Apply ' + wg + ' ml</button></div>' : '') +
     '<button class="mini-btn primary" id="goalSave">Save goals</button></div>';
@@ -2076,6 +2275,10 @@ function renderProfile() {
     if (w > 0) targets.water = w;
     var s = parseFloat(document.getElementById('goalSleep').value);
     targets.sleepHrs = (s > 0 && s <= 16) ? s : 0;
+    var bg = parseInt(document.getElementById('goalBurn').value, 10);
+    var bm = parseInt(document.getElementById('goalBurnMonth').value, 10);
+    if (bg > 0) targets.burn = bg;
+    if (bm > 0) targets.burnMonth = bm;
     saveTargets();
     toast('Goals saved');
     render();
@@ -2119,6 +2322,7 @@ function openTargetsModal() {
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Calories (kcal)</label><input type="number" inputmode="numeric" id="tgCal" value="' + targets.cal + '"></div>' +
         '<div class="ob-field"><label>Water (ml)</label><input type="number" inputmode="numeric" id="tgWater" value="' + targets.water + '"></div></div>' +
+      '<div class="ob-field"><label>Burn goal (kcal/day — estimate)</label><input type="number" inputmode="numeric" id="tgBurn" value="' + targets.burn + '"></div>' +
       '<div class="actions"><button class="btn" id="tgCancel">Cancel</button>' +
       '<button class="btn primary" id="tgSave">Save</button></div>' +
     '</div></div>';
@@ -2128,6 +2332,8 @@ function openTargetsModal() {
     var w = parseInt(document.getElementById('tgWater').value, 10);
     if (c > 0) targets.cal = c;
     if (w > 0) targets.water = w;
+    var bg = parseInt(document.getElementById('tgBurn').value, 10);
+    if (bg > 0) targets.burn = bg;
     saveTargets();
     modalRoot.innerHTML = '';
     toast('Goals saved');
@@ -2622,8 +2828,57 @@ var modalRoot = document.getElementById('modalRoot');
 var sessionTick = null;
 
 function saveSession() { lsSet('session', session); }
-function openWeightsModal(day) {
-  var list = EXERCISES.filter(function (e) { return e.day === day; });
+/* Searchable picker: add any exercise from the library to today's workout. */
+function openExercisePicker() {
+  var plan = getTodayPlan();
+  var q = '';
+  function rows() {
+    var inPlan = planExercises(plan).map(function (e) { return e.id; });
+    var list = EXERCISES.filter(function (e) {
+      return inPlan.indexOf(e.id) < 0 && (!q || e.name.toLowerCase().indexOf(q) >= 0);
+    });
+    if (!list.length) return '<div class="empty">No more exercises match — everything is already in today\'s workout.</div>';
+    return list.map(function (e) {
+      return '<div class="meal-row"><div class="mn"><b>' + esc(e.name) + '</b>' +
+        '<span>' + dayMeta(e.day).label + ' · ' + esc(e.part) + ' · rec ' + (e.rec > 0 ? e.rec + ' lb' : 'bodyweight') + '</span></div>' +
+        '<button class="mini-btn" data-pick="' + e.id + '">Add</button></div>';
+    }).join('');
+  }
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Add any exercise</h2>' +
+      '<div class="sub">Search the full library — it joins today\'s workout.</div>' +
+      '<input class="search-inp" id="pickSearch" placeholder="Search exercises… (row, curl, press…)">' +
+      '<div id="pickList">' + rows() + '</div>' +
+      '<div class="actions"><button class="btn primary" id="pickDone" style="flex:1">Done</button></div>' +
+    '</div></div>';
+  function bindPick() {
+    modalRoot.querySelectorAll('[data-pick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-pick');
+        if (plan.extra.indexOf(id) < 0) plan.extra.push(id);
+        saveTodayPlan();
+        document.getElementById('pickList').innerHTML = rows();
+        bindPick();
+        render();
+        toast(EX[id].name + ' added to today\'s workout');
+      });
+    });
+  }
+  bindPick();
+  document.getElementById('pickSearch').addEventListener('input', function () {
+    q = this.value.trim().toLowerCase();
+    document.getElementById('pickList').innerHTML = rows();
+    bindPick();
+  });
+  document.getElementById('pickDone').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+}
+
+function openWeightsModal(day, extraIds) {
+  var list = dayExercises(day);
+  (extraIds || []).forEach(function (id) {
+    if (EX[id] && list.indexOf(EX[id]) < 0) list.push(EX[id]);
+  });
   var rows = list.map(function (ex) {
     return '<div class="wrow"><img src="assets/img/' + ex.id + '.webp" alt="">' +
       '<div class="wn"><b>' + esc(ex.name) + '</b><span>' + esc(ex.part) + ' · rec ' + (ex.rec > 0 ? ex.rec + ' lb' : 'bodyweight') + '</span></div>' +
@@ -2631,7 +2886,7 @@ function openWeightsModal(day) {
   }).join('');
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
-      '<h2>Today\'s weights — ' + DAYS[day].label + '</h2>' +
+      '<h2>Today\'s weights — ' + dayMeta(day).label + '</h2>' +
       '<div class="sub">Prefilled from your last session. Adjust anything that changed, then start.</div>' +
       '<div class="rec-line ' + recLine().cls + '" style="margin:0 0 12px">' + esc(recLine().text) + '</div>' +
       rows +
@@ -2644,11 +2899,11 @@ function openWeightsModal(day) {
     modalRoot.querySelectorAll('[data-wid]').forEach(function (inp) {
       weights[inp.getAttribute('data-wid')] = parseFloat(inp.value) || 0;
     });
-    session = { day: day, start: Date.now(), weights: weights, log: {}, lastWater: Date.now() };
+    session = { day: day, start: Date.now(), weights: weights, log: {}, lastWater: Date.now(), exercises: list.map(function (e) { return e.id; }) };
     saveSession();
     modalRoot.innerHTML = '';
     paintSessionBar();
-    toast(DAYS[day].label + ' workout started');
+    toast(dayMeta(day).label + ' workout started');
     if (ui.day !== day) { ui.day = day; }
     ui.showHistory = false;
     render();
@@ -2662,7 +2917,7 @@ function paintSessionBar() {
     return;
   }
   bar.classList.remove('hidden');
-  document.getElementById('sessionLabel').textContent = DAYS[session.day].label + ' · in progress';
+  document.getElementById('sessionLabel').textContent = dayMeta(session.day).label + ' · in progress';
   function tick() {
     document.getElementById('sessionTime').textContent = fmtDur((Date.now() - session.start) / 1000);
   }
@@ -3076,6 +3331,8 @@ function wfSyncOnSignIn() {
       } else if (localTs > 0) {
         wfPushAll();
       }
+      normalizeTargets();
+      lsSet('targets', targets);
     } finally { wfApplyingCloud = false; }
   }).catch(function () { wfApplyingCloud = false; });
   return Promise.race([work, timeout]);
