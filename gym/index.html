@@ -2040,6 +2040,17 @@ function dayScoreHTML(key) {
     '<div class="donut-legend">' + legend + '</div></div>';
 }
 /* Recommendations on food and sleep, from the user's own data. */
+/* Bedtime suggestion: wake time minus the sleep goal (personal target,
+   else 8h — the app's default). Returns e.g. "Aim for bed by 11:00 PM
+   tonight to get 8h." */
+function bedtimeSuggestion(wake) {
+  var goalHrs = sleepGoalHrs() > 0 ? sleepGoalHrs() : 8;
+  var p = String(wake || '07:00').split(':');
+  var mins = (((parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0) - Math.round(goalHrs * 60)) % (24 * 60) + 24 * 60) % (24 * 60);
+  var h = Math.floor(mins / 60), m = mins % 60;
+  var hhmm = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  return 'Aim for bed by ' + fmtTime12(hhmm) + ' tonight to get ' + goalHrs + 'h.';
+}
 function recommendationsHTML() {
   var coach = proteinCoachLine();
   var html = '<div class="rec-card">';
@@ -2059,8 +2070,9 @@ function recommendationsHTML() {
   if (!sl) slText = 'Log last night\'s sleep above to get a sleep recommendation.';
   else {
     var st = sleepStatus(sl.mins);
-    if (st.cls === 'good') slText = 'Sleep is on track — ' + fmtSleep(sl.mins) + '. Keep the same bedtime tonight.';
-    else if (st.cls === 'low') slText = 'You slept ' + fmtSleep(sl.mins) + ' — under your range. Try to get to bed 30–60 minutes earlier tonight.';
+    var bed = bedtimeSuggestion(sl.wake);
+    if (st.cls === 'good') slText = 'Sleep is on track — ' + fmtSleep(sl.mins) + '. ' + bed;
+    else if (st.cls === 'low') slText = 'You slept ' + fmtSleep(sl.mins) + ' — under your range. ' + bed;
     else slText = 'You slept ' + fmtSleep(sl.mins) + ' — above your range. A regular wake time helps more than extra hours.';
   }
   html += '<div class="rec-sec"><b>Sleep</b><div class="rec-text">' + esc(slText) + '</div></div>';
