@@ -1432,8 +1432,8 @@ function proteinSuggestions(n) {
 }
 function proteinCoachLine(k) {
   var t = dayTotals(k), pg = proteinGoal();
-  if (t.pro >= pg) return { good: true, text: 'Protein goal hit — ' + t.pro + ' g of ' + pg + ' g. Nice work, that is exactly how muscle gets built.' };
-  return { good: false, text: 'You need ' + (pg - t.pro) + ' g more protein today to hit your ' + pg + ' g goal.' };
+  if (t.pro >= pg) return { good: true, text: 'Protein goal hit — ' + fmtNum(t.pro) + ' g of ' + pg + ' g. Nice work, that is exactly how muscle gets built.' };
+  return { good: false, text: 'You need ' + fmtNum(pg - t.pro) + ' g more protein today to hit your ' + pg + ' g goal.' };
 }
 /* The next meal to eat: first unlocked meal with nothing logged yet, else
    the first unlocked meal. */
@@ -1469,7 +1469,7 @@ function trackerCardHTML(k) {
     '<div class="trk-title">Today\'s Tracker</div>' +
     '<div class="trk-sub">Meals, medicine and supplements for today — checks save automatically.</div>' +
     '<div class="trk-pro' + (coach.good ? ' done' : '') + '">' +
-      '<div class="tp-top"><span>Protein today</span><b>' + t.pro + ' / ' + pg + ' g</b></div>' +
+      '<div class="tp-top"><span>Protein today</span><b>' + fmtNum(t.pro) + ' / ' + pg + ' g</b></div>' +
       '<div class="pbar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="trk-coach' + (coach.good ? ' good' : '') + '">' + esc(coach.text) + '</div>';
   __lastSugg = [];
@@ -2103,7 +2103,7 @@ function dayScoreHTML(key) {
   var lo = targets.cal * 0.85;
   var calOk = t.cal > 0 && t.cal >= lo && t.cal <= targets.cal;
   goals.push({ name: 'Calories', ok: calOk, note: calOk ? 'on target' : (t.cal <= 0 ? 'log food' : (t.cal < lo ? fmtNum(lo - t.cal) + ' under' : fmtNum(t.cal - targets.cal) + ' over')) });
-  goals.push({ name: 'Protein', ok: t.pro >= pg, note: t.pro >= pg ? 'goal hit' : (pg - t.pro) + ' g more' });
+  goals.push({ name: 'Protein', ok: t.pro >= pg, note: t.pro >= pg ? 'goal hit' : fmtNum(pg - t.pro) + ' g more' });
   var w = dayWater(key);
   goals.push({ name: 'Water', ok: w >= targets.water, note: w >= targets.water ? 'goal hit' : fmtNum(targets.water - w) + ' ml to go' });
   var burn = dayBurn(key);
@@ -2208,13 +2208,13 @@ function renderToday() {
     '<div class="rings-card' + (hadPulse ? ' pulse' : '') + '" id="ringsCard">' +
     '<div class="rings-row four">' +
       ringHTML(t.cal, targets.cal, calPct, 'cal', ['#ff5a3c', '#E5322D'], fmtNum(t.cal), '/ ' + fmtNum(targets.cal), 'Calories', calDiff > 0 ? '+' + fmtNum(calDiff) + ' over' : fmtNum(-calDiff) + ' left', calDiff > 0 ? 'over' : '') +
-      ringHTML(t.pro, proGoal, proPct, 'pro', ['#ff8a3d', '#ff5a3c'], t.pro + 'g', '/ ' + proGoal + 'g', 'Protein', proLeft > 0 ? proLeft + 'g more needed' : 'Goal hit', proLeft > 0 ? '' : 'good') +
+      ringHTML(t.pro, proGoal, proPct, 'pro', ['#ff8a3d', '#ff5a3c'], fmtNum(t.pro) + 'g', '/ ' + proGoal + 'g', 'Protein', proLeft > 0 ? fmtNum(proLeft) + 'g more needed' : 'Goal hit', proLeft > 0 ? '' : 'good') +
       ringHTML(w, targets.water, wPct, 'wat', ['#5db4ff', '#3aa0ff'], fmtNum(w), '/ ' + fmtNum(targets.water) + ' ml', 'Water', wPct >= 100 ? 'Goal hit' : fmtNum(targets.water - w) + ' ml to go', '') +
-      ringHTML(burn, targets.burn, burnPct, 'burn', ['#4ade80', '#22a35a'], fmtNum(burn), '/ ' + fmtNum(targets.burn) + ' kcal', 'Burned', burnLeft > 0 ? burnLeft + ' kcal to go' : 'Goal hit', burnLeft > 0 ? '' : 'good') +
+      ringHTML(burn, targets.burn, burnPct, 'burn', ['#4ade80', '#22a35a'], fmtNum(burn), '/ ' + fmtNum(targets.burn) + ' kcal', 'Burned', burnLeft > 0 ? fmtNum(burnLeft) + ' kcal to go' : 'Goal hit', burnLeft > 0 ? '' : 'good') +
     '</div>' +
     '<div class="nutri-panel">' +
-      '<div class="nutri-row pro"><span class="nutri-lbl">Protein</span><div class="pbar"><i style="width:' + proPct + '%"></i></div><span class="nutri-val">' + t.pro + ' / ' + proGoal + ' g</span><span class="nutri-need">' + (proLeft > 0 ? proLeft + ' g more needed' : 'Goal hit') + '</span></div>' +
-      (dayFiberInfo(k).hasData ? '<div class="nutri-row"><span class="nutri-lbl">Fiber</span><div class="pbar fiber"><i style="width:' + fibPct + '%"></i></div><span class="nutri-val">' + fmtNum(fib) + ' / 30 g</span><span class="nutri-need">' + (fibLeft > 0 ? fibLeft + ' g more · estimate' : 'Goal hit · estimate') + '</span></div>' : '') +
+      '<div class="nutri-row pro"><span class="nutri-lbl">Protein</span><div class="pbar"><i style="width:' + proPct + '%"></i></div><span class="nutri-val">' + fmtNum(t.pro) + ' / ' + proGoal + ' g</span><span class="nutri-need">' + (proLeft > 0 ? fmtNum(proLeft) + ' g more needed' : 'Goal hit') + '</span></div>' +
+      (dayFiberInfo(k).hasData ? '<div class="nutri-row"><span class="nutri-lbl">Fiber</span><div class="pbar fiber"><i style="width:' + fibPct + '%"></i></div><span class="nutri-val">' + fmtNum(fib) + ' / 30 g</span><span class="nutri-need">' + (fibLeft > 0 ? fmtNum(fibLeft) + ' g more · estimate' : 'Goal hit · estimate') + '</span></div>' : '') +
     '</div>' +
     '<div class="waterbtns">' + (isToday
       ? '<button class="wbtn" data-water-add="250">+250 ml</button>' +
@@ -2241,10 +2241,10 @@ function renderToday() {
     if (!catMeals.length) return;
     var catCal = 0, catPro = 0;
     catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
-    html += '<div class="cat-label">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
+    html += '<div class="cat-label">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein</div>';
     catMeals.forEach(function (m) {
       html += '<div class="meal-row"><div class="mn food-edit" data-meal-edit="' + m.id + '" data-meal-day="' + k + '"><b>' + esc(m.name) + (m.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.sugar > 0 ? ' · ' + m.sugar + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + k + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</span></div>' +
+        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + fmtNum(m.pro) + ' g protein' + (m.sugar > 0 ? ' · ' + fmtNum(m.sugar) + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + k + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</span></div>' +
         '<div class="mc">' + m.cal + ' cal</div>' +
         (isToday ? '<button class="del-btn" data-meal-del="' + m.id + '" aria-label="Delete">×</button>' : '') + '</div>';
     });
@@ -2253,7 +2253,7 @@ function renderToday() {
     html += '<div class="empty">' + (isToday ? 'Nothing logged yet today.<br>Tap Add meal to log what you ate.' : 'Nothing logged on this day.') + '</div>';
   }
   html += '<div class="tot-row"><span class="tl">' + (isToday ? 'Total today' : 'Total') + '</span>' +
-    '<span class="tv">' + t.cal + ' cal <small>· ' + t.pro + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</small></span></div>' +
+    '<span class="tv">' + fmtNum(t.cal) + ' cal <small>· ' + fmtNum(t.pro) + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</small></span></div>' +
     '<div class="status-line ' + (calDiff > 0 ? 'over' : 'under') + '">' +
     (calDiff > 0 ? calDiff + ' cal over your ' + targets.cal + ' target' : (-calDiff) + ' cal left of your ' + targets.cal + ' target') + '</div>' +
     '<button class="add-btn" data-add-meal>+ Add meal</button>' +
@@ -2424,7 +2424,7 @@ function pastDaysHTML() {
     var wkName = wk.length ? wk.map(function (h) { return dayMeta(h.day).label; }).join(' + ') : 'Rest';
     var pburn = dayBurn(k);
     html += '<button class="meal-row day-row" data-day-open="' + k + '"><div class="mn"><b>' + esc(fmtDayLabel(k)) + '</b>' +
-      '<span>' + t.cal + ' cal · ' + t.pro + ' g protein · ' + w + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + ' · ' + wkName + (wk.length ? ' · ~' + pburn + ' / ' + fmtNum(targets.burn) + ' kcal burned' : '') + '</span></div>' +
+      '<span>' + fmtNum(t.cal) + ' cal · ' + fmtNum(t.pro) + ' g protein · ' + fmtNum(w) + ' ml water' + (s ? ' · ' + fmtSleep(s.mins) + ' sleep' : '') + ' · ' + wkName + (wk.length ? ' · ~' + fmtNum(pburn) + ' / ' + fmtNum(targets.burn) + ' kcal burned' : '') + '</span></div>' +
       '<div class="mc">' + st + '</div></button>';
   });
   return html;
@@ -2482,7 +2482,7 @@ function verdictChipsHTML(key) {
   var burn = dayBurn(key);
   if (burn > 0) {
     if (burn >= targets.burn) chip('good', '✓', 'Burn', fmtNum(burn) + ' / ' + fmtNum(targets.burn) + ' kcal', 'goal hit · estimate');
-    else chip('warn', '!', 'Burn', fmtNum(burn) + ' / ' + fmtNum(targets.burn) + ' kcal', (targets.burn - burn) + ' kcal short · estimate');
+    else chip('warn', '!', 'Burn', fmtNum(burn) + ' / ' + fmtNum(targets.burn) + ' kcal', fmtNum(targets.burn - burn) + ' kcal short · estimate');
   }
   var s = daySleep(key);
   if (s) {
@@ -2742,16 +2742,16 @@ function openDaySheet(key) {
     if (meals.length) {
       var maxCal = 0;
       meals.forEach(function (m) { if (m.cal > maxCal) maxCal = m.cal; });
-      html += '<h3>Meals — ' + t.cal + ' cal · ' + t.pro + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</h3>';
+      html += '<h3>Meals — ' + fmtNum(t.cal) + ' cal · ' + fmtNum(t.pro) + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</h3>';
       MEAL_CATS.forEach(function (cat) {
         var catMeals = meals.filter(function (m) { return m.cat === cat; });
         if (!catMeals.length) return;
         var catCal = 0, catPro = 0;
         catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
-        html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
+        html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein</div>';
         catMeals.forEach(function (m) {
           html += '<div class="daymeal food-edit" data-meal-edit="' + m.id + '" data-meal-day="' + key + '"><div class="dm-top"><b>' + esc(m.name) + '</b><span>' + m.cal + ' cal</span></div>' +
-            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.sugar > 0 ? ' · ' + m.sugar + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + key + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</div>' +
+            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + fmtNum(m.pro) + ' g protein' + (m.sugar > 0 ? ' · ' + fmtNum(m.sugar) + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + key + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</div>' +
             '<div class="daybar"><i style="width:' + Math.max(4, Math.round(m.cal / maxCal * 100)) + '%"></i></div></div>';
         });
       });
@@ -2763,7 +2763,7 @@ function openDaySheet(key) {
       wk.forEach(function (h) {
         html += '<div class="daykv"><span>' + dayMeta(h.day).label + ' session</span><b>' + fmtDur(h.dur) + '</b></div>';
         var sb = sessionBurn(h);
-        if (sb > 0) html += '<div class="daykv"><span>Estimated burn</span><b>~' + sb + ' kcal</b></div>';
+        if (sb > 0) html += '<div class="daykv"><span>Estimated burn</span><b>~' + fmtNum(sb) + ' kcal</b></div>';
         Object.keys(h.entries).forEach(function (id) {
           var ex = EX[id]; if (!ex) return;
           var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
