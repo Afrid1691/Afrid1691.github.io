@@ -435,6 +435,9 @@ button.circle:active{border-color:var(--accent);}
 .sugg-btn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:999px; padding:8px 12px; font-size:13px; font-weight:800;}
 .sugg-btn:active{background:var(--accent); border-color:var(--accent); color:#fff;}
 .trk-meal{display:flex; align-items:center; gap:10px; padding:11px 2px; border-top:1px solid var(--border); margin-top:11px;}
+.food-form{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px;}
+.food-pick{display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 2px 12px; font-size:13px; color:var(--muted);}
+.food-pick>span{font-weight:800;}
 .trk-meal .tm-name{flex:1; min-width:0;}
 .trk-meal .tm-name b{display:block; font-size:14.5px;}
 .trk-meal .tm-name span{color:var(--muted); font-size:12.5px; font-weight:700;}
@@ -678,6 +681,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
   <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</button>
   <button data-tab="exercises"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11"/></svg>Exercises</button>
   <button data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Calendar</button>
+  <button data-tab="foods"><svg viewBox="0 0 24 24"><path d="M4 12h16c0 4.4-3.6 8-8 8s-8-3.6-8-8z"/><path d="M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg>Foods</button>
   <button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>Your Profile</button>
 </nav>
 
@@ -1672,6 +1676,7 @@ function render() {
   paintTabBar();
   if (ui.tab === 'today') { renderToday(); return; }
   if (ui.tab === 'calendar') { renderCalendar(); return; }
+  if (ui.tab === 'foods') { renderFoods(); return; }
   if (ui.tab === 'profile') { renderProfile(); return; }
   if (ui.showHistory) { renderHistoryView(); return; }
   if (ui.view === 'days') renderDays(); else renderMuscle();
@@ -1686,7 +1691,7 @@ function paintTabBar() {
   });
 }
 function switchTab(t) {
-  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar')) { showAuth('offline'); return; }
+  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar' || t === 'foods')) { showAuth('offline'); return; }
   if (t === 'today') viewDayKey = null;
   ui.tab = t;
   ui.showHistory = false;
@@ -2566,6 +2571,78 @@ function renderCalendar() {
   bindDayRows();
 }
 
+/* ============================== RENDER: FOODS ============================== */
+/* Separate tab for custom foods: enter details once, save to My Foods,
+   then add the saved item to any meal from here. */
+var foodsAddOpen = null; /* id of the saved food whose meal picker is open */
+var foodsPrefill = ''; /* name carried over from the meal modal search */
+function renderFoods() {
+  var html = '<div class="date-line">My Foods — <b>your saved foods</b></div>' +
+    '<div class="group-title"><span class="part-dot"></span>Add a custom food</div>' +
+    '<div class="food-form">' +
+      '<div class="ob-field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Mom\'s dal" value="' + esc(foodsPrefill) + '"></div>' +
+      '<div class="ob-row">' +
+        '<div class="ob-field"><label>Calories *</label><input type="number" inputmode="numeric" id="foodCal" placeholder="250"></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="numeric" id="foodPro" placeholder="15"></div>' +
+        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="number" inputmode="numeric" id="foodFib" placeholder="3"></div></div>' +
+      '<div class="fineprint" style="margin-bottom:12px">* Calories are required — your best estimate is fine, it is marked as one. Saved in the app and synced to your account.</div>' +
+      '<button class="btn primary" id="foodSave">Save food</button>' +
+    '</div>';
+  html += '<div class="group-title"><span class="part-dot"></span>Saved foods (' + myFoods.length + ')</div>';
+  if (!myFoods.length) {
+    html += '<div class="empty">No custom foods yet.<br>Add your first one above.</div>';
+  }
+  myFoods.forEach(function (f) {
+    html += '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
+      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
+      '<button class="mini-btn" data-food-add="' + f.id + '">Add to meal</button>' +
+      '<button class="del-btn" data-food-del="' + f.id + '" aria-label="Delete">×</button></div>';
+    if (foodsAddOpen === f.id) {
+      html += '<div class="food-pick"><span>Add to:</span>' +
+        MEAL_CATS.map(function (c) {
+          return '<button class="mini-btn' + (!mealUnlocked(c) ? ' locked' : '') + '" data-food-meal="' + f.id + '|' + c + '">' + c + '</button>';
+        }).join('') + '</div>';
+    }
+  });
+  mainEl.innerHTML = html;
+  foodsPrefill = '';
+  var saveBtn = document.getElementById('foodSave');
+  if (saveBtn) saveBtn.addEventListener('click', function () {
+    var name = document.getElementById('foodName').value.trim();
+    var cal = parseFloat(document.getElementById('foodCal').value) || 0;
+    var pro = parseFloat(document.getElementById('foodPro').value) || 0;
+    var fib = parseFloat(document.getElementById('foodFib').value) || 0;
+    if (!name) { toast('Enter a food name'); return; }
+    if (cal <= 0) { toast('Enter calories — your best estimate is fine'); return; }
+    saveMyFood(name, cal, pro, true, fib);
+    toast(name + ' saved to My Foods');
+    render();
+  });
+  mainEl.querySelectorAll('[data-food-del]').forEach(function (b) {
+    b.addEventListener('click', function () { deleteMyFood(b.getAttribute('data-food-del')); toast('Food deleted'); render(); });
+  });
+  mainEl.querySelectorAll('[data-food-add]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-food-add');
+      foodsAddOpen = (foodsAddOpen === id) ? null : id;
+      render();
+    });
+  });
+  mainEl.querySelectorAll('[data-food-meal]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var parts = b.getAttribute('data-food-meal').split('|');
+      var f = lookupFood(parts[0]);
+      var cat = parts[1];
+      if (!f) return;
+      if (!mealUnlocked(cat)) { toast(cat + ' opens at ' + MEAL_UNLOCK_LABEL[cat]); return; }
+      addMeal(cat, f.name, f.cal, f.pro, 1, { est: !!f.est });
+      foodsAddOpen = null;
+      toast(f.name + ' added to ' + cat);
+      render();
+    });
+  });
+}
+
 /* One day's full record as a bottom sheet: verdicts on top, then meals by
    category with per-meal calorie bars, water, workout, sleep, prep. */
 function openDaySheet(key) {
@@ -2933,7 +3010,7 @@ function openMealModal(prefCat) {
       html += '<div class="cat-label" style="margin-top:2px">My Foods — yours, saved</div>';
       html += res.mine.map(function (f) { return foodRowHTML(f, true); }).join('');
     }
-    if (!res.mine.length) html += '<div class="empty">No foods match — add it as a custom food.</div><button class="mini-btn primary" data-add-custom style="margin:2px 0 8px">+ Add custom food</button>';
+    if (!res.mine.length) html += '<div class="empty">No foods match — add it in the Foods tab.</div><button class="mini-btn primary" data-goto-foods style="margin:2px 0 8px">+ Add a new food</button>';
     return html;
   }
   function mealTimeVal() {
@@ -2943,7 +3020,7 @@ function openMealModal(prefCat) {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Add a meal</h2>' +
-      '<div class="sub">Pick a category, then one of your foods — or add your own below.</div>' +
+      '<div class="sub">Pick a category, then one of your foods. New foods are added in the Foods tab.</div>' +
       '<div class="cat-pills" id="mealCats">' +
         MEAL_CATS.map(function (c) {
           var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c) ? ' locked' : '');
@@ -2954,15 +3031,7 @@ function openMealModal(prefCat) {
       '<input class="search-inp" id="foodSearch" placeholder="Search your foods…">' +
       '<div id="foodList">' + foodRows() + '</div>' +
       '<div id="offList"></div>' +
-      '<div class="cat-label">Custom entry — saves to My Foods</div>' +
-      '<div class="ob-field"><label>Food name</label><input type="text" id="customName" placeholder="e.g. Mom\'s dal"></div>' +
-      '<div class="ob-row">' +
-        '<div class="ob-field"><label>Calories *</label><input type="number" inputmode="numeric" id="customCal" placeholder="250"></div>' +
-        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="numeric" id="customPro" placeholder="15"></div>' +
-        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="number" inputmode="numeric" id="customFib" placeholder="3"></div></div>' +
-      '<div class="fineprint" style="margin-bottom:12px">* Calories are required — your best estimate is fine, it is marked as one.</div>' +
-      '<div class="actions"><button class="btn" id="mealCancel">Cancel</button>' +
-      '<button class="btn primary" id="customAdd">Add custom</button></div>' +
+      '<div class="actions"><button class="btn" id="mealCancel">Cancel</button></div>' +
     '</div></div>';
   function bindFoodList() {
     modalRoot.querySelectorAll('[data-addfood]').forEach(function (btn) {
@@ -2979,10 +3048,11 @@ function openMealModal(prefCat) {
         render();
       });
     });
-    modalRoot.querySelectorAll('[data-add-custom]').forEach(function (btn) {
+    modalRoot.querySelectorAll('[data-goto-foods]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var n = document.getElementById('customName');
-        if (n) { if (query.trim()) n.value = query.trim(); n.focus(); n.scrollIntoView({ block: 'center' }); }
+        foodsPrefill = query.trim();
+        modalRoot.innerHTML = '';
+        switchTab('foods');
       });
     });
   }
@@ -3052,20 +3122,6 @@ function openMealModal(prefCat) {
     });
   }
   document.getElementById('mealCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
-  document.getElementById('customAdd').addEventListener('click', function () {
-    var name = document.getElementById('customName').value.trim();
-    var cal = parseFloat(document.getElementById('customCal').value) || 0;
-    var pro = parseFloat(document.getElementById('customPro').value) || 0;
-    var fib = parseFloat(document.getElementById('customFib').value) || 0;
-    if (!name) { toast('Enter a food name'); return; }
-    if (cal <= 0) { toast('Enter calories — your best estimate is fine'); return; }
-    if (!mealUnlocked(selCat)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
-    addMeal(selCat, name, cal, pro, 1, { time: mealTimeVal(), est: true });
-    saveMyFood(name, cal, pro, true, fib); /* saved to My Foods — never ask again */
-    modalRoot.innerHTML = '';
-    toast(name + ' added to ' + selCat + ' · saved to My Foods');
-    render();
-  });
 }
 
 function openSmartMealModal(prefCat) {
@@ -3182,7 +3238,7 @@ function openPrepModal() {
       html += '<div class="cat-label" style="margin-top:2px">My Foods</div>';
       html += res.mine.map(function (f) { return prepRowHTML(f); }).join('');
     }
-    return html || '<div class="empty">No foods match — add foods from the Add a meal screen.</div>';
+    return html || '<div class="empty">No foods match — add foods in the Foods tab.</div>';
   }
   function bindList() {
     modalRoot.querySelectorAll('[data-prepfood]').forEach(function (btn) {
