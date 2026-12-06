@@ -26,7 +26,7 @@
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;}
+html,body{margin:0;padding:0; overflow-x:clip;}
 body{
   touch-action:manipulation;
   background:var(--bg); color:var(--text);
@@ -256,9 +256,11 @@ button.circle:active{border-color:var(--accent);}
 .overlay{
   position:fixed; inset:0; z-index:70; background:rgba(4,5,8,.66);
   display:flex; align-items:flex-end; justify-content:center;
+  touch-action:pan-y; /* a finger on the sheet scrolls it up/down only — no sideways pan */
 }
 .sheet{
-  background:var(--bg2); width:100%; max-width:640px; max-height:88vh; overflow-y:auto;
+  background:var(--bg2); width:100%; max-width:640px; max-height:88vh; max-height:88dvh; overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
   border-radius:22px 22px 0 0; border-top:1px solid var(--border);
   padding:18px 18px calc(20px + var(--sab));
 }
