@@ -1094,7 +1094,7 @@ function addMeal(cat, name, cal, pro, servings, opts) {
   opts = opts || {};
   var k = todayKey();
   if (!mealsByDay[k]) mealsByDay[k] = [];
-  mealsByDay[k].push({ id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro), servings: servings || 1, ts: Date.now(), time: opts.time || nowHHMM(), est: !!opts.est, supp: opts.supp || null });
+  mealsByDay[k].push({ id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro * 10) / 10, servings: servings || 1, ts: Date.now(), time: opts.time || nowHHMM(), est: !!opts.est, supp: opts.supp || null });
   lsSet('meals', mealsByDay);
   pulseRings = true;
 }
@@ -1286,11 +1286,11 @@ function saveMyFood(name, cal, pro, est, fib) {
   var found = null;
   myFoods.forEach(function (f) { if (normFoodName(f.name) === norm) found = f; });
   if (found) {
-    found.name = name; found.cal = Math.round(cal); found.pro = Math.round(pro || 0); found.est = !!est;
-    if (fib > 0) found.fib = Math.round(fib);
+    found.name = name; found.cal = Math.round(cal); found.pro = Math.round((pro || 0) * 10) / 10; found.est = !!est;
+    if (fib > 0) found.fib = Math.round(fib * 10) / 10;
     else if (found.fib == null) found.fib = 0;
   } else {
-    found = { id: uid('mf'), name: name, cal: Math.round(cal), pro: Math.round(pro || 0), fib: Math.round(fib || 0), est: !!est };
+    found = { id: uid('mf'), name: name, cal: Math.round(cal), pro: Math.round((pro || 0) * 10) / 10, fib: Math.round((fib || 0) * 10) / 10, est: !!est };
     myFoods.push(found);
   }
   lsSet('myfoods', myFoods);
@@ -2583,8 +2583,8 @@ function renderFoods() {
       '<div class="ob-field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Mom\'s dal" value="' + esc(foodsPrefill) + '"></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Calories *</label><input type="number" inputmode="numeric" id="foodCal" placeholder="250"></div>' +
-        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="numeric" id="foodPro" placeholder="15"></div>' +
-        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="number" inputmode="numeric" id="foodFib" placeholder="3"></div></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="decimal" step="any" id="foodPro" placeholder="15"></div>' +
+        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="number" inputmode="decimal" step="any" id="foodFib" placeholder="3"></div></div>' +
       '<div class="fineprint" style="margin-bottom:12px">* Calories are required — your best estimate is fine, it is marked as one. Saved in the app and synced to your account.</div>' +
       '<button class="btn primary" id="foodSave">Save food</button>' +
     '</div>';
