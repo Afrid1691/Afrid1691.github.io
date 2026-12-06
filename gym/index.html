@@ -374,6 +374,7 @@ button.circle:active{border-color:var(--accent);}
 .cat-label{font-size:12px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--accent2); margin:15px 2px 7px;}
 .meal-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:11px 12px; margin-bottom:8px;}
 .food-edit{cursor:pointer;}
+.picked-line{font-size:13px; line-height:1.5; color:var(--muted); background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin:10px 0;}
 .meal-row .mn{flex:1; min-width:0;}
 .meal-row .mn b{font-size:14.5px; display:block;}
 .meal-row .mn span{color:var(--muted); font-size:12.5px; font-weight:700;}
@@ -3101,6 +3102,30 @@ function openMealModal(prefCat) {
   var selCat = prefCat || nextMealCat();
   var query = '';
   var offTimer = null, offResults = [];
+  var picked = []; /* foods added in this popup session, until Finish */
+  function pickedHTML() {
+    if (!picked.length) return '';
+    var byMeal = {};
+    var tot = { cal: 0, pro: 0, fib: 0, sugar: 0 };
+    picked.forEach(function (p) {
+      (byMeal[p.cat] = byMeal[p.cat] || []).push(p);
+      tot.cal += p.cal; tot.pro += p.pro; tot.fib += p.fib; tot.sugar += p.sugar;
+    });
+    var parts = [];
+    Object.keys(byMeal).forEach(function (cat) {
+      parts.push('<b>' + cat + ':</b> ' + byMeal[cat].map(function (p) { return (p.serv > 1 ? p.serv + ' × ' : '') + esc(p.name); }).join(', '));
+    });
+    var tparts = [];
+    if (tot.cal > 0) tparts.push(Math.round(tot.cal) + ' cal');
+    if (tot.pro > 0) tparts.push(fmtNum(tot.pro) + ' g protein');
+    if (tot.fib > 0) tparts.push(fmtNum(tot.fib) + ' g fiber');
+    if (tot.sugar > 0) tparts.push(fmtNum(tot.sugar) + ' g sugar');
+    return '<div class="picked-line">Added — ' + parts.join(' &nbsp;·&nbsp; ') + (tparts.length ? '<br>' + tparts.join(' · ') : '') + '</div>';
+  }
+  function refreshPicked() {
+    var pl = document.getElementById('pickedList');
+    if (pl) pl.innerHTML = pickedHTML();
+  }
   function foodRowHTML(f, isMine) {
     var per100 = f.per100 ? ' · 100 g: ' + f.per100.cal + ' cal · ' + f.per100.pro + ' g protein' : '';
     return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
@@ -3125,7 +3150,7 @@ function openMealModal(prefCat) {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Add a meal</h2>' +
-      '<div class="sub">Pick a category, then one of your foods. New foods are added in the Foods tab.</div>' +
+      '<div class="sub">Pick a category, then add as many of your foods as you like — tap Finish when you are done. New foods are added in the Foods tab.</div>' +
       '<div class="cat-pills" id="mealCats">' +
         MEAL_CATS.map(function (c) {
           var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c) ? ' locked' : '');
@@ -3136,7 +3161,8 @@ function openMealModal(prefCat) {
       '<input class="search-inp" id="foodSearch" placeholder="Search your foods…">' +
       '<div id="foodList">' + foodRows() + '</div>' +
       '<div id="offList"></div>' +
-      '<div class="actions"><button class="btn" id="mealCancel">Cancel</button></div>' +
+      '<div id="pickedList"></div>' +
+      '<div class="actions"><button class="btn primary" id="mealFinish">Finish</button></div>' +
     '</div></div>';
   function bindFoodList() {
     modalRoot.querySelectorAll('[data-addfood]').forEach(function (btn) {
@@ -3148,8 +3174,10 @@ function openMealModal(prefCat) {
         var serv = parseFloat(servInp.value) || 1;
         if (serv <= 0) serv = 1;
         addMeal(selCat, f.name, f.cal * serv, f.pro * serv, serv, { time: mealTimeVal(), est: !!f.est, sugar: (f.sugar || 0) * serv });
-        modalRoot.innerHTML = '';
-        toast(f.name + ' added to ' + selCat);
+        picked.push({ cat: selCat, name: f.name, serv: serv, cal: f.cal * serv, pro: f.pro * serv, fib: (f.fib || 0) * serv, sugar: (f.sugar || 0) * serv });
+        if (servInp) servInp.value = '1';
+        refreshPicked();
+        toast(f.name + ' added — pick another or tap Finish');
         render();
       });
     });
@@ -3221,13 +3249,15 @@ function openMealModal(prefCat) {
         if (g <= 0) g = 100;
         addMeal(selCat, r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, 1, { time: mealTimeVal(), sugar: r.sug100 * g / 100 });
         saveMyFood(r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, true, 0, r.sug100 * g / 100); /* saved to My Foods — reusable next time */
-        modalRoot.innerHTML = '';
-        toast(r.name + ' added to ' + selCat + ' · saved to My Foods');
+        picked.push({ cat: selCat, name: r.name + ' (' + Math.round(g) + ' g)', serv: 1, cal: r.cal100 * g / 100, pro: r.pro100 * g / 100, fib: 0, sugar: r.sug100 * g / 100 });
+        if (gInp) gInp.value = '100';
+        refreshPicked();
+        toast(r.name + ' added — pick another or tap Finish');
         render();
       });
     });
   }
-  document.getElementById('mealCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('mealFinish').addEventListener('click', function () { modalRoot.innerHTML = ''; });
 }
 
 function openSmartMealModal(prefCat) {
