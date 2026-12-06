@@ -166,6 +166,32 @@ main{padding:14px 16px 8px; max-width:640px; margin:0 auto;}
 .hist-item .ex{margin-top:10px; font-size:13.5px;}
 .hist-item .ex b{font-size:14px;}
 .hist-item .ex .sets{color:var(--muted); font-weight:600; margin-top:1px;}
+
+/* ---------- Progress ---------- */
+.streak-card{display:flex; gap:14px; align-items:center; background:linear-gradient(135deg,#2a1416,#1a1214); border:1px solid rgba(229,50,45,.4); border-radius:16px; padding:16px; margin-bottom:10px;}
+.streak-card .flame{width:46px; height:46px; border-radius:13px; background:#3a1512; flex:0 0 auto; display:flex; align-items:center; justify-content:center;}
+.streak-card .flame svg{width:28px; height:28px; fill:#ff8a3d;}
+.streak-card b{font-size:18px;}
+.streak-card .n{font-size:26px; font-weight:900; color:#ff8a3d;}
+.streak-card p{margin:2px 0 0; color:var(--muted); font-size:13px; font-weight:600;}
+.pr-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:11px 13px; margin-bottom:8px;}
+.pr-row .nm{font-weight:800; font-size:15px;}
+.pr-row .dt{color:var(--muted); font-size:12.5px; font-weight:600; margin-top:1px;}
+.pr-row .wt{margin-left:auto; font-weight:900; font-size:16px; white-space:nowrap;}
+.pr-badge{background:var(--accent); color:#fff; font-size:11px; font-weight:900; letter-spacing:.4px; text-transform:uppercase; border-radius:99px; padding:3px 8px; white-space:nowrap;}
+.pr-badge.inline{margin-left:6px; vertical-align:2px;}
+.prog-select{width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:11px; padding:11px 12px; font-size:15px; font-weight:700; margin-bottom:4px; color-scheme:dark;}
+.wt-form{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;}
+.wt-form .ob-field{flex:1; min-width:110px; margin-bottom:0;}
+.wt-row{display:flex; align-items:baseline; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 13px; margin-bottom:7px; font-size:14px; font-weight:700;}
+.wt-row .d{color:var(--muted); font-size:13px;}
+.wt-row .v{margin-left:auto; font-weight:900;}
+.wt-row .del{background:transparent; border:0; color:var(--muted); font-size:18px; font-weight:800; padding:2px 6px; line-height:1;}
+.wt-band{fill:rgba(74,222,128,.13); stroke:rgba(74,222,128,.5); stroke-width:1;}
+.wt-line{fill:none; stroke:var(--accent); stroke-width:2.2; stroke-linejoin:round; stroke-linecap:round;}
+.wt-dot{fill:var(--accent); stroke:var(--bg); stroke-width:1.5;}
+.wt-lbl{font-size:9.5px; font-weight:800; fill:var(--text);}
+.wt-axis{font-size:9px; font-weight:700; fill:var(--muted);}
 </style>
 <style>
 /* ---------- Detail screen ---------- */
@@ -685,6 +711,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
 <nav class="tabbar" id="tabBar">
   <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</button>
   <button data-tab="exercises"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11"/></svg>Exercises</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-4"/></svg>Progress</button>
   <button data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Calendar</button>
   <button data-tab="foods"><svg viewBox="0 0 24 24"><path d="M4 12h16c0 4.4-3.6 8-8 8s-8-3.6-8-8z"/><path d="M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg>Foods</button>
   <button data-tab="meds"><svg viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Meds</button>
@@ -937,7 +964,7 @@ EXERCISES.forEach(function (e) { EX[e.id] = e; });
    two accounts on one phone never mix data. Before sign-in the legacy
    wheyfit.<key> prefix is used; on first sign-in that data is migrated. */
 var LS_NS = 'wheyfit.';
-var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds'];
+var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds', 'bodyweights'];
 function lsGet(key, fallback) {
   try { var v = localStorage.getItem(LS_NS + key); return v ? JSON.parse(v) : fallback; }
   catch (e) { return fallback; }
@@ -968,15 +995,17 @@ function loadLocalState() {
   prepByDay = lsGet('prep', {});
   sleepByDay = lsGet('sleep', {});
   todayPlan = lsGet('plan', null);
+  bodyweights = lsGet('bodyweights', {});
   normalizeTargets();
 }
 var favs = lsGet('favs', []);                 // [exerciseId]
 var savedWeights = lsGet('weights', {});      // {id: lb}
 var histLog = lsGet('history', []);           // [{ts, day, dur, entries:{id:[{w,r}]}}]
+var bodyweights = lsGet('bodyweights', {});  // {'YYYY-MM-DD': lb} — latest log is the current weight app-wide
 var settings = lsGet('settings', { medEnabled: false, medTime: '21:00' });
 var session = lsGet('session', null);         // {day, start, weights:{id:lb}, log:{id:[{w,r}]}, lastWater:ts}
 
-var ui = { tab: 'today', view: 'days', day: 'push', favOnly: false, showHistory: false };
+var ui = { tab: 'today', view: 'days', day: 'push', favOnly: false, showHistory: false, progEx: null };
 var detail = null;        // {id, tab, paused, sets:[{w,r}]}
 var rest = { endAt: 0, timer: null };
 
@@ -1031,11 +1060,32 @@ function profileWeightKg(p) {
   if (p.weightUnit === 'kg') return p.weightKg || 0;
   return (p.weightLb || 0) * 0.453592;
 }
+/* Latest body-weight log wins over the profile weight: the newest
+   bodyweights entry (stored in lb) is the current weight across the app.
+   The profile weight stays as the fallback; the profile is never
+   overwritten by a log. */
+function latestBodyWeightLb() {
+  var keys = Object.keys(bodyweights || {}).filter(function (k) { return k <= todayKey(); });
+  if (!keys.length) return 0;
+  keys.sort();
+  var v = bodyweights[keys[keys.length - 1]];
+  return (typeof v === 'number' && v > 0) ? v : 0;
+}
+function currentWeightKg() {
+  var lb = latestBodyWeightLb();
+  if (lb > 0) return lb * 0.453592;
+  return profileWeightKg(profile);
+}
+/* A weight in lb, shown in the user's profile unit (lb by default). */
+function displayWeight(lb) {
+  if (profile && profile.weightUnit === 'kg') return fmtNum(lb * 0.453592) + ' kg';
+  return fmtNum(lb) + ' lb';
+}
 /* Returns BMI, healthy range, maintenance and a suggested daily intake.
    General estimate only — not medical advice. */
 function bodyCalc(p) {
   if (!p) return null;
-  var cm = profileHeightCm(p), kg = profileWeightKg(p);
+  var cm = profileHeightCm(p), kg = (p === profile) ? currentWeightKg() : profileWeightKg(p);
   if (!cm || !kg || !p.age) return null;
   var m = cm / 100;
   var bmi = kg / (m * m);
@@ -1145,7 +1195,7 @@ function markPrepEaten(id, k) {
 }
 function suggestedWaterGoal() {
   if (!profile) return null;
-  var kg = profileWeightKg(profile);
+  var kg = currentWeightKg();
   if (!kg) return null;
   return Math.round(kg * 35 / 250) * 250; /* ~35 ml per kg, rounded to nearest 250 ml */
 }
@@ -1685,12 +1735,17 @@ function renderMuscle() {
   bindCards();
 }
 
-function renderHistoryView() {
+/* Workout history as HTML, shared by the Exercises-tab history toggle and
+   the Progress tab. Exercises that set a new personal record in that
+   session carry a "New PR" badge. */
+function historyListHTML() {
   if (!histLog.length) {
-    mainEl.innerHTML = '<div class="group-title"><span class="part-dot"></span>Workout History</div>' +
+    return '<div class="group-title"><span class="part-dot"></span>Workout History</div>' +
       '<div class="empty">No workouts saved yet.<br>Finish a workout with Stop &amp; Save and it will show up here.</div>';
-    return;
   }
+  var prs = computePRs();
+  var prById = {};
+  prs.forEach(function (p) { prById[p.id] = p; });
   var html = '<div class="group-title"><span class="part-dot"></span>Workout History</div>';
   histLog.slice().reverse().forEach(function (h) {
     var hb = sessionBurn(h);
@@ -1700,11 +1755,246 @@ function renderHistoryView() {
     Object.keys(h.entries).forEach(function (id) {
       var ex = EX[id]; if (!ex) return;
       var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
-      html += '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + sets + '</div><div class="sets">' + setTotalsLine(h.entries[id]) + '</div></div>';
+      var isPR = prById[id] && prById[id].ts === h.ts;
+      html += '<div class="ex"><b>' + esc(ex.name) + '</b>' + (isPR ? '<span class="pr-badge inline">New PR</span>' : '') + '<div class="sets">' + sets + '</div><div class="sets">' + setTotalsLine(h.entries[id]) + '</div></div>';
     });
     html += '</div>';
   });
+  return html;
+}
+function renderHistoryView() {
+  mainEl.innerHTML = historyListHTML();
+}
+
+/* ============================== PROGRESS ============================== */
+/* Protein streak: consecutive days ending today (or yesterday when today
+   has no meals logged yet) where protein taken >= protein goal. Only
+   logged days count — a day with no meals, or under the goal, ends it. */
+function proteinStreak() {
+  var goal = proteinGoal();
+  var streak = 0;
+  var d = new Date();
+  var k = dateKey(d);
+  if (!dayMeals(k).length) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); k = dateKey(d); }
+  while (streak <= 3650) {
+    var meals = dayMeals(k);
+    if (!meals.length) break;
+    if (dayTotals(k).pro < goal) break;
+    streak++;
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+    k = dateKey(d);
+  }
+  return streak;
+}
+/* Personal records: heaviest set per exercise, the date it was first set,
+   and whether the latest session for that exercise set a new record.
+   Bodyweight-only sets (w = 0) are never PRs. */
+function computePRs() {
+  var per = {}; /* id -> {top, ts, lastTs} */
+  histLog.forEach(function (h) {
+    Object.keys(h.entries || {}).forEach(function (id) {
+      var top = 0;
+      (h.entries[id] || []).forEach(function (s) { if (s.w > top) top = s.w; });
+      if (top <= 0) return;
+      var p = per[id] || (per[id] = { top: 0, ts: 0, lastTs: 0 });
+      if (top > p.top) { p.top = top; p.ts = h.ts; }
+      p.lastTs = h.ts;
+    });
+  });
+  var out = Object.keys(per).map(function (id) {
+    return { id: id, top: per[id].top, ts: per[id].ts, isNew: per[id].ts === per[id].lastTs };
+  });
+  out.sort(function (a, b) { return b.ts - a.ts; });
+  return out;
+}
+/* Top weight per session for one exercise, oldest → newest. */
+function topWeightPerSession(exId) {
+  var out = [];
+  histLog.forEach(function (h) {
+    var sets = (h.entries || {})[exId];
+    if (!sets || !sets.length) return;
+    var top = 0;
+    sets.forEach(function (s) { if (s.w > top) top = s.w; });
+    if (top <= 0) return;
+    out.push({ key: dateKey(new Date(h.ts)), ts: h.ts, top: top });
+  });
+  return out;
+}
+/* Total volume (sum of weight × reps) for one session. */
+function sessionVolume(h) {
+  var v = 0;
+  Object.keys(h.entries || {}).forEach(function (id) {
+    (h.entries[id] || []).forEach(function (s) { v += (s.w || 0) * (s.r || 0); });
+  });
+  return v;
+}
+function volumePerSession() {
+  return histLog.map(function (h) {
+    return { key: dateKey(new Date(h.ts)), ts: h.ts, vol: sessionVolume(h) };
+  });
+}
+function shortDateLabel(key) {
+  var p = key.split('-');
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function flameSVG() {
+  return '<svg viewBox="0 0 24 24"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>';
+}
+/* Body-weight log: lb is the canonical stored unit. Returns false when the
+   value is not a plausible weight. */
+function saveBodyWeight(lb, key) {
+  lb = Math.round(lb * 10) / 10;
+  if (!(lb > 0) || lb > 1500) return false;
+  key = key || todayKey();
+  bodyweights[key] = lb;
+  lsSet('bodyweights', bodyweights);
+  return true;
+}
+/* Line chart of body weight over time against the healthy-range band
+   (BMI 18.5–24.9 for the user's height). entries: [{key, v}] ascending,
+   v in the display unit; lo/hi in the same unit, or null for no band. */
+function weightChartHTML(entries, lo, hi, unitLabel) {
+  var W = 320, H = 132, padL = 36, padR = 10, padT = 16, padB = 22;
+  var vals = entries.map(function (e) { return e.v; });
+  var all = vals.slice();
+  if (lo != null) { all.push(lo); all.push(hi); }
+  var topV = Math.max.apply(null, all), botV = Math.min.apply(null, all);
+  var mn = botV, mx = topV;
+  if (mx - mn < 2) { mn -= 1; mx += 1; }
+  var pad = (mx - mn) * 0.18; mn -= pad; mx += pad;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  function X(i) { return entries.length === 1 ? padL + plotW / 2 : padL + i * plotW / (entries.length - 1); }
+  function Y(v) { return padT + plotH * (1 - (v - mn) / (mx - mn)); }
+  var svg = '<svg class="bchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Body weight over time">';
+  if (lo != null) {
+    svg += '<rect class="wt-band" x="' + padL + '" y="' + Y(hi).toFixed(1) + '" width="' + plotW + '" height="' + Math.max(1, Y(lo) - Y(hi)).toFixed(1) + '"/>';
+    svg += '<text x="' + (W - padR) + '" y="' + Math.max(10, Y(hi) - 4).toFixed(1) + '" class="wt-axis" text-anchor="end">healthy up to ' + fmtNum(hi) + ' ' + unitLabel + '</text>';
+  }
+  var pts = entries.map(function (e, i) { return X(i).toFixed(1) + ',' + Y(e.v).toFixed(1); }).join(' ');
+  svg += '<polyline class="wt-line" points="' + pts + '"/>';
+  entries.forEach(function (e, i) {
+    svg += '<circle class="wt-dot" cx="' + X(i).toFixed(1) + '" cy="' + Y(e.v).toFixed(1) + '" r="3.5"/>';
+    if (entries.length <= 10 || i === entries.length - 1)
+      svg += '<text x="' + X(i).toFixed(1) + '" y="' + Math.max(10, Y(e.v) - 8).toFixed(1) + '" class="wt-lbl" text-anchor="middle">' + fmtNum(e.v) + '</text>';
+  });
+  svg += '<text x="' + padL + '" y="' + (H - 7) + '" class="wt-axis">' + esc(shortDateLabel(entries[0].key)) + '</text>';
+  if (entries.length > 1)
+    svg += '<text x="' + (W - padR) + '" y="' + (H - 7) + '" class="wt-axis" text-anchor="end">' + esc(shortDateLabel(entries[entries.length - 1].key)) + '</text>';
+  svg += '<text x="4" y="' + (Y(topV) + 3).toFixed(1) + '" class="wt-axis">' + fmtNum(topV) + '</text>';
+  svg += '<text x="4" y="' + (Y(botV) + 3).toFixed(1) + '" class="wt-axis">' + fmtNum(botV) + '</text>';
+  svg += '</svg>';
+  return '<div class="chart-card"><div class="chart-title">Body weight — ' + unitLabel + '</div>' + svg + '</div>';
+}
+function renderProgress() {
+  var html = '';
+  /* --- Protein streak --- */
+  var streak = proteinStreak();
+  var goal = proteinGoal();
+  html += '<div class="group-title"><span class="part-dot"></span>Protein Streak</div>';
+  if (streak > 0) {
+    html += '<div class="streak-card"><div class="flame">' + flameSVG() + '</div>' +
+      '<div><div><span class="n">' + streak + '</span> <b>day protein streak</b></div>' +
+      '<p>Protein goal ' + goal + ' g a day — hit it ' + streak + (streak === 1 ? ' day' : ' days') + ' running.</p></div></div>';
+  } else {
+    html += '<div class="streak-card"><div class="flame">' + flameSVG() + '</div>' +
+      '<div><b>No streak yet</b><p>Log a day of meals and hit your ' + goal + ' g protein goal to start a streak.</p></div></div>';
+  }
+  /* --- Strength charts --- */
+  var prs = computePRs();
+  var prById = {};
+  prs.forEach(function (p) { prById[p.id] = p; });
+  html += '<div class="group-title"><span class="part-dot"></span>Strength</div>';
+  if (!histLog.length) {
+    html += '<div class="empty">No workouts logged yet.<br>Finish a workout with Stop &amp; Save and your strength charts will show up here.</div>';
+  } else {
+    var exIds = Object.keys(prById);
+    if (!ui.progEx || !prById[ui.progEx]) ui.progEx = exIds.length ? exIds[0] : null;
+    if (exIds.length) {
+      html += '<select class="prog-select" id="progEx" aria-label="Exercise">' + exIds.map(function (id) {
+        return '<option value="' + id + '"' + (id === ui.progEx ? ' selected' : '') + '>' + esc(EX[id] ? EX[id].name : id) + '</option>';
+      }).join('') + '</select>';
+      var tops = topWeightPerSession(ui.progEx).slice(-12);
+      var series = tops.map(function (t) { return { label: shortDateLabel(t.key), value: t.top, valueLabel: t.top + ' lb' }; });
+      var pr = prById[ui.progEx];
+      html += barChartHTML('Top weight per session — ' + (EX[ui.progEx] ? EX[ui.progEx].name : ui.progEx), series, { v: pr.top, label: 'PR ' + pr.top + ' lb' }, ['#ff5a3c', '#E5322D']);
+    } else {
+      html += '<div class="empty">Your logged workouts have no weighted sets yet.<br>Log a weight on a set and the top-weight chart will appear.</div>';
+    }
+    var vols = volumePerSession().slice(-12);
+    var vSeries = vols.map(function (v) { return { label: shortDateLabel(v.key), value: v.vol }; });
+    html += barChartHTML('Volume trend — last ' + vols.length + ' sessions (lb)', vSeries, null, ['#4ade80', '#22a35a']);
+  }
+  /* --- Personal records --- */
+  html += '<div class="group-title"><span class="part-dot"></span>Personal Records</div>';
+  if (!prs.length) {
+    html += '<div class="empty">No personal records yet.<br>Log a weighted set in a workout to set your first PR.</div>';
+  } else {
+    prs.forEach(function (p) {
+      var ex = EX[p.id];
+      html += '<div class="pr-row"><div><div class="nm">' + esc(ex ? ex.name : p.id) + '</div>' +
+        '<div class="dt">' + fmtDayLabel(dateKey(new Date(p.ts))) + (p.isNew ? ' <span class="pr-badge">New PR</span>' : '') + '</div></div>' +
+        '<span class="wt">' + p.top + ' lb</span></div>';
+    });
+  }
+  /* --- Body weight --- */
+  html += '<div class="group-title"><span class="part-dot"></span>Body Weight</div>';
+  var unit = (profile && profile.weightUnit === 'kg') ? 'kg' : 'lb';
+  var bwKeys = Object.keys(bodyweights || {}).sort();
+  var b = profile ? bodyCalc(profile) : null;
+  var latestLb = latestBodyWeightLb();
+  html += '<div class="profile-card" style="margin-bottom:10px"><h3>Log your weight</h3>' +
+    '<div class="wt-form">' +
+    '<div class="ob-field"><label>Weight (' + unit + ')</label><input type="number" inputmode="decimal" id="bwVal" placeholder="' + (latestLb ? fmtNum(unit === 'kg' ? latestLb * 0.453592 : latestLb) : '') + '"></div>' +
+    '<div class="ob-field"><label>Date</label><input type="date" id="bwDate" value="' + todayKey() + '" max="' + todayKey() + '"></div>' +
+    '<button class="mini-btn primary" id="bwLogBtn">Log weight</button></div>' +
+    '<div class="fineprint" style="margin-top:10px">' + (latestLb
+      ? 'Current weight: <b>' + displayWeight(latestLb) + '</b> (latest log, ' + fmtDayLabel(bwKeys[bwKeys.length - 1]) + ') — this is the weight your protein goal and BMI use now.'
+      : (profile && profileWeightKg(profile) > 0
+        ? 'No weight logs yet — your profile weight (' + displayWeight(profileWeightKg(profile) * 2.20462) + ') is used for now.'
+        : 'No weight logs yet — set your weight in Profile or log one here.')) + '</div></div>';
+  if (!bwKeys.length) {
+    html += '<div class="empty">No weight logs yet.<br>Log your weight above and the chart will track it against your healthy range.</div>';
+  } else {
+    var entries = bwKeys.slice(-30).map(function (k) {
+      var lb = bodyweights[k];
+      return { key: k, v: unit === 'kg' ? Math.round(lb * 0.453592 * 10) / 10 : lb };
+    });
+    var lo = null, hi = null;
+    if (b) {
+      lo = unit === 'kg' ? Math.round(b.loLb * 0.453592 * 10) / 10 : b.loLb;
+      hi = unit === 'kg' ? Math.round(b.hiLb * 0.453592 * 10) / 10 : b.hiLb;
+    }
+    html += weightChartHTML(entries, lo, hi, unit);
+    if (!b) html += '<div class="fineprint" style="margin:2px 2px 10px">Set your height in Profile to see your healthy weight range on this chart.</div>';
+    else html += '<div class="fineprint" style="margin:2px 2px 10px">Healthy range for your height: ' + (unit === 'kg' ? fmtNum(lo) + '–' + fmtNum(hi) + ' kg' : lo + '–' + hi + ' lb') + ' (BMI 18.5–24.9). General estimate only — not medical advice.</div>';
+    html += '<div class="group-title"><span class="part-dot"></span>Recent Logs</div>';
+    bwKeys.slice(-10).reverse().forEach(function (k) {
+      html += '<div class="wt-row"><span class="d">' + fmtDayLabel(k) + '</span><span class="v">' + displayWeight(bodyweights[k]) + '</span><button class="del" data-bw-del="' + k + '" aria-label="Delete this log">×</button></div>';
+    });
+  }
+  /* --- Workout history --- */
+  html += historyListHTML();
   mainEl.innerHTML = html;
+  var sel = document.getElementById('progEx');
+  if (sel) sel.addEventListener('change', function () { ui.progEx = sel.value; render(); });
+  var logBtn = document.getElementById('bwLogBtn');
+  if (logBtn) logBtn.addEventListener('click', function () {
+    var v = parseFloat(document.getElementById('bwVal').value);
+    var dk = document.getElementById('bwDate').value || todayKey();
+    if (!(v > 0)) { toast('Enter a weight'); return; }
+    if (dk > todayKey()) { toast('Pick today or a past date'); return; }
+    var lb = (profile && profile.weightUnit === 'kg') ? v / 0.453592 : v;
+    if (saveBodyWeight(lb, dk)) { toast('Weight logged'); render(); }
+    else toast('That weight doesn’t look right');
+  });
+  mainEl.querySelectorAll('[data-bw-del]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      delete bodyweights[btn.getAttribute('data-bw-del')];
+      lsSet('bodyweights', bodyweights);
+      toast('Weight log deleted'); render();
+    });
+  });
 }
 
 function render() {
@@ -1722,6 +2012,7 @@ function render() {
   if (ui.tab === 'foods') { renderFoods(); return; }
   if (ui.tab === 'meds') { renderMeds(); return; }
   if (ui.tab === 'profile') { renderProfile(); return; }
+  if (ui.tab === 'progress') { renderProgress(); return; }
   if (ui.showHistory) { renderHistoryView(); return; }
   if (ui.view === 'days') renderDays(); else renderMuscle();
   observeThumbs();
@@ -1735,7 +2026,7 @@ function paintTabBar() {
   });
 }
 function switchTab(t) {
-  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar' || t === 'foods' || t === 'meds')) { showAuth('offline'); return; }
+  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar' || t === 'foods' || t === 'meds' || t === 'progress')) { showAuth('offline'); return; }
   if (t === 'today') viewDayKey = null;
   ui.tab = t;
   ui.showHistory = false;
@@ -1767,9 +2058,10 @@ function fmtNum(v) {
   if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString();
   return (v % 1 === 0) ? String(v) : v.toFixed(2);
 }
-/* Protein goal: ~1.6 g per kg of body weight (Body Profile), fallback 120 g. */
+/* Protein goal: ~1.6 g per kg of body weight (Body Profile), fallback 120 g.
+   Uses the current weight — latest body-weight log, else profile weight. */
 function proteinGoal() {
-  var kg = profileWeightKg(profile);
+  var kg = currentWeightKg();
   if (kg > 0) return Math.round(kg * 1.6);
   return 120;
 }
@@ -1820,12 +2112,13 @@ function exerciseMET(ex) {
   if (eq.indexOf('machine') >= 0) return 5;
   return 5;
 }
-/* Body weight for the burn estimate: Body Profile, else 70 kg (flagged). */
+/* Body weight for the burn estimate: current weight (latest log, else
+   Body Profile), else 70 kg (flagged). */
 function burnWeightKg() {
-  var kg = profileWeightKg(profile);
+  var kg = currentWeightKg();
   return kg > 0 ? kg : 70;
 }
-function burnWeightIsFallback() { return profileWeightKg(profile) <= 0; }
+function burnWeightIsFallback() { return currentWeightKg() <= 0; }
 /* Burn for one session's logged sets. Active minutes = the session timer
    when it ran, else ~40 seconds per logged set. Minutes are shared across
    the session's exercises in proportion to their sets. */
@@ -4492,7 +4785,7 @@ function wfPushAll() {
   var data = wfClean({
     targets: targets, meals: mealsByDay, water: waterByDay, prep: prepByDay,
     sleep: sleepByDay, favs: favs, weights: savedWeights, history: histLog,
-    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds,
+    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds, bodyweights: bodyweights,
     updatedAt: ts
   });
   return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app'), data)
@@ -4558,6 +4851,7 @@ function wfSyncOnSignIn() {
           if (cloud.meds) { medsByDay = cloud.meds; lsSet('meds', medsByDay); }
           if (cloud.myfoods) { myFoods = cloud.myfoods; lsSet('myfoods', myFoods); }
           if (cloud.customMeds) { customMeds = cloud.customMeds; lsSet('customMeds', customMeds); }
+          if (cloud.bodyweights) { bodyweights = cloud.bodyweights; lsSet('bodyweights', bodyweights); }
           wfSetDataUpdatedAt(cloud.updatedAt || Date.now());
         } else if (localTs > (cloud.updatedAt || 0)) {
           wfPushAll();
