@@ -585,6 +585,8 @@ main.anim>*{animation:fadeUp .32s ease both;}
 .eod-tmrw{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
 .eod-tmrw b{display:block;font-size:14px;margin-bottom:2px;}
 .eod-tmrw span{font-size:13px;color:var(--muted);display:block;margin-bottom:8px;}
+.eod-timing{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.eod-timing>b{display:block;font-size:14px;margin-bottom:4px;}
 .rec-card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px;}
 .rec-sec{margin-top:12px;}
 .rec-sec:first-child{margin-top:0;}
@@ -2044,7 +2046,7 @@ function dayScoreHTML(key) {
       '<span class="dl-cat">' + (g.ok ? '✓ ' : '') + g.name + '</span><span class="dl-cal">' + esc(g.note) + '</span></div>';
   }).join('');
   return '<div class="donut-card"><div class="donut-wrap">' + svg +
-    '<div class="donut-center"><div class="donut-big">' + met + '/5</div><div class="donut-sub">goals met</div></div></div>' +
+    '<div class="donut-center"><div class="donut-big">' + Math.round(pct) + '%</div><div class="donut-sub">goals reached</div></div></div>' +
     '<div class="donut-legend">' + legend + '</div></div>';
 }
 /* Recommendations on food and sleep, from the user's own data. */
@@ -2411,11 +2413,38 @@ function missedGoals(key) {
   if (sl && sleepStatus(sl.mins).cls !== 'good') out.push('Sleep outside range');
   return out;
 }
+/* Per-meal timing at end of day: how early / on time / late each meal was,
+   against the app's meal windows (Breakfast 6–10 AM, Lunch 12–3 PM,
+   Snack 4–6 PM, Dinner 8–10:30 PM). Uses the earliest logged time for
+   the meal. */
+function mealTimingLinesHTML(key) {
+  var lines = [];
+  MEAL_ORDER.forEach(function (cat) {
+    var entries = dayMeals(key).filter(function (m) { return m.cat === cat && m.time; });
+    if (!entries.length) {
+      lines.push('<div class="donut-leg"><span class="dl-cat">' + cat + '</span><span class="dl-cal">not logged</span></div>');
+      return;
+    }
+    entries.sort(function (a, b) { return a.time < b.time ? -1 : (a.time > b.time ? 1 : 0); });
+    var p = String(entries[0].time).split(':');
+    var first = (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+    var w = MEAL_WINDOWS[cat];
+    var label;
+    if (!w) label = 'on time';
+    else if (first < w[0]) label = (w[0] - first) + ' min early';
+    else if (first > w[1]) label = (first - w[1]) + ' min late';
+    else label = 'on time';
+    lines.push('<div class="donut-leg"><span class="dl-cat">' + cat + ' · ' + fmtTime12(entries[0].time) + '</span><span class="dl-cal">' + label + '</span></div>');
+  });
+  return lines.join('');
+}
 function endOfDayCardHTML(key) {
   var chips = verdictChipsHTML(key);
   if (!chips) return '';
   var missed = missedGoals(key);
   var html = '<div class="eod-card"><div class="lbl">End of day — how today looks</div>' + chips;
+  var timing = mealTimingLinesHTML(key);
+  if (timing) html += '<div class="eod-timing"><b>Meal timing:</b>' + timing + '</div>';
   if (missed.length) html += '<div class="eod-missed"><b>Missed today:</b> ' + esc(missed.join(' · ')) + '</div>';
   /* Tomorrow: protein foods to add, from the user's own My Foods. */
   var t = dayTotals(key), pg = proteinGoal();
