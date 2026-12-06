@@ -2583,8 +2583,8 @@ function renderFoods() {
       '<div class="ob-field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Mom\'s dal" value="' + esc(foodsPrefill) + '"></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Calories *</label><input type="number" inputmode="numeric" id="foodCal" placeholder="250"></div>' +
-        '<div class="ob-field"><label>Protein (g, optional)</label><input type="number" inputmode="decimal" step="any" id="foodPro" placeholder="15"></div>' +
-        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="number" inputmode="decimal" step="any" id="foodFib" placeholder="3"></div></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="text" inputmode="decimal" id="foodPro" placeholder="15"></div>' +
+        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="text" inputmode="decimal" id="foodFib" placeholder="3"></div></div>' +
       '<div class="fineprint" style="margin-bottom:12px">* Calories are required — your best estimate is fine, it is marked as one. Saved in the app and synced to your account.</div>' +
       '<button class="btn primary" id="foodSave">Save food</button>' +
     '</div>';
@@ -3000,7 +3000,7 @@ function openMealModal(prefCat) {
     var per100 = f.per100 ? ' · 100 g: ' + f.per100.cal + ' cal · ' + f.per100.pro + ' g protein' : '';
     return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
       '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + per100 + '</span></div>' +
-      '<input type="number" inputmode="decimal" min="0.25" step="0.25" value="1" class="serv-inp" data-serv="' + f.id + '">' +
+      '<input type="text" inputmode="decimal" value="1" class="serv-inp" data-serv="' + f.id + '">' +
       '<button class="mini-btn" data-addfood="' + f.id + '">Add</button></div>';
   }
   function foodRows() {
