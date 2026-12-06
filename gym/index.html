@@ -1762,9 +1762,9 @@ function showDayOnHome(key) {
 var pulseRings = false; /* set by addMeal/addWater/saveSleep; consumed by renderToday */
 
 function fmtNum(v) {
-  v = Math.round(v * 10) / 10;
+  v = Math.round(v * 100) / 100;
   if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString();
-  return (v % 1 === 0) ? String(v) : v.toFixed(1);
+  return (v % 1 === 0) ? String(v) : v.toFixed(2);
 }
 /* Protein goal: ~1.6 g per kg of body weight (Body Profile), fallback 120 g. */
 function proteinGoal() {
@@ -2474,7 +2474,7 @@ function verdictChipsHTML(key) {
     var fb = dayFiberInfo(key);
     if (fb.hasData) {
       if (fb.total >= 30) chip('good', '✓', 'Fiber', fmtNum(fb.total) + ' / 30 g', 'goal hit · estimate');
-      else chip('warn', '!', 'Fiber', fmtNum(fb.total) + ' / 30 g', Math.round((30 - fb.total) * 10) / 10 + ' g short · estimate');
+      else chip('warn', '!', 'Fiber', fmtNum(fb.total) + ' / 30 g', fmtNum(30 - fb.total) + ' g short · estimate');
     }
     var tv = timingVerdict(key);
     if (tv) chip(tv.good ? 'good' : 'warn', tv.good ? '✓' : '!', 'Meal timing', tv.value, tv.good ? 'on schedule' : 'off schedule');
@@ -3386,7 +3386,7 @@ function openSmartMealModal(prefCat, dayKey) {
         (it.cal == null ? '<span class="si-unknown">calories needed</span>' : '') +
         '</div>';
     }).join('');
-    html += '<div class="tot-row"><span class="tl">Parsed total</span><span class="tv">' + Math.round(tot.cal) + ' cal <small>· ' + Math.round(tot.pro * 10) / 10 + ' g protein</small></span></div>' +
+    html += '<div class="tot-row"><span class="tl">Parsed total</span><span class="tv">' + Math.round(tot.cal) + ' cal <small>· ' + fmtNum(tot.pro) + ' g protein</small></span></div>' +
       (tot.missing ? '<div class="fineprint" style="color:#ff8f8f">Fill in calories for every item before saving — your estimate is fine, it is marked as one.</div>' : '') +
       '<div class="actions"><button class="btn" id="smartCancel2">Cancel</button><button class="btn primary" id="smartSave">Save to ' + selCat + '</button></div>';
     box.innerHTML = html;
