@@ -444,6 +444,7 @@ button.circle:active{border-color:var(--accent);}
 .trk-lock{font-size:12.5px; font-weight:800; color:var(--accent2); white-space:nowrap;}
 .trk-med{display:flex; align-items:center; gap:8px; padding:0 2px 2px; margin:-4px 0 0;}
 .trk-med .tm-time{width:96px; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:7px 8px; font-size:14px; font-weight:800; color-scheme:dark;}
+.meal-time{width:82px; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:3px 6px; font-size:13px; font-weight:700; color-scheme:dark; vertical-align:middle;}
 .trk-med .tm-note{color:var(--muted2); font-size:12px; font-weight:700;}
 .trk-supp{display:flex; gap:16px; flex-wrap:wrap; padding:12px 2px 0; border-top:1px solid var(--border); margin-top:12px;}
 .trk-next{font-size:13.5px; font-weight:700; line-height:1.5; color:var(--muted); margin-top:11px; padding-top:11px; border-top:1px solid var(--border);}
@@ -1094,6 +1095,13 @@ function addMeal(cat, name, cal, pro, servings, opts) {
 function deleteMeal(id) {
   var k = todayKey();
   mealsByDay[k] = (mealsByDay[k] || []).filter(function (m) { return m.id !== id; });
+  lsSet('meals', mealsByDay);
+}
+/* Change one logged food's taken time (per entry, custom per meal). k is the
+   day key; defaults to today. Saves via lsSet so it syncs to Firestore. */
+function updateMealTime(id, time, k) {
+  k = k || todayKey();
+  (mealsByDay[k] || []).forEach(function (m) { if (m.id === id) m.time = time; });
   lsSet('meals', mealsByDay);
 }
 function addWater(ml) {
@@ -2150,7 +2158,7 @@ function renderToday() {
     html += '<div class="cat-label">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
     catMeals.forEach(function (m) {
       html += '<div class="meal-row"><div class="mn"><b>' + esc(m.name) + (m.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · ' + esc(m.time) : '') + '</span></div>' +
+        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</span></div>' +
         '<div class="mc">' + m.cal + ' cal</div>' +
         '<button class="del-btn" data-meal-del="' + m.id + '" aria-label="Delete">×</button></div>';
     });
@@ -2233,6 +2241,9 @@ function renderToday() {
   });
   mainEl.querySelectorAll('[data-meal-del]').forEach(function (b) {
     b.addEventListener('click', function () { deleteMeal(b.getAttribute('data-meal-del')); render(); });
+  });
+  mainEl.querySelectorAll('[data-meal-time]').forEach(function (inp) {
+    inp.addEventListener('change', function () { if (inp.value) { updateMealTime(inp.getAttribute('data-meal-time'), inp.value); toast('Time updated'); } });
   });
   mainEl.querySelectorAll('[data-add-meal]').forEach(function (b) {
     b.addEventListener('click', function () { openMealModal(); });
@@ -2524,7 +2535,7 @@ function openDaySheet(key) {
         html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
         catMeals.forEach(function (m) {
           html += '<div class="daymeal"><div class="dm-top"><b>' + esc(m.name) + '</b><span>' + m.cal + ' cal</span></div>' +
-            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · ' + esc(m.time) : '') + '</div>' +
+            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + key + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</div>' +
             '<div class="daybar"><i style="width:' + Math.max(4, Math.round(m.cal / maxCal * 100)) + '%"></i></div></div>';
         });
       });
@@ -2564,6 +2575,9 @@ function openDaySheet(key) {
   html += '<div class="actions"><button class="btn primary" id="dayClose" style="flex:1">Done</button></div>' +
     '</div></div>';
   modalRoot.innerHTML = html;
+  modalRoot.querySelectorAll('[data-meal-time]').forEach(function (inp) {
+    inp.addEventListener('change', function () { if (inp.value) { updateMealTime(inp.getAttribute('data-meal-time'), inp.value, inp.getAttribute('data-meal-day')); toast('Time updated'); } });
+  });
   document.getElementById('dayClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
 }
 

@@ -2,7 +2,7 @@
    may be copied or redistributed without prior written permission.
    Service worker — caches the app shell so it works offline after first load.
    Media (GIFs/stills) is cached opportunistically at runtime, cache-first. */
-var CACHE = 'wheyfit-v23';
+var CACHE = 'wheyfit-v24';
 var CORE = [
   './',
   './index.html',
