@@ -682,6 +682,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
   <button data-tab="exercises"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11"/></svg>Exercises</button>
   <button data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Calendar</button>
   <button data-tab="foods"><svg viewBox="0 0 24 24"><path d="M4 12h16c0 4.4-3.6 8-8 8s-8-3.6-8-8z"/><path d="M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg>Foods</button>
+  <button data-tab="meds"><svg viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Meds</button>
   <button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>Your Profile</button>
 </nav>
 
@@ -931,7 +932,7 @@ EXERCISES.forEach(function (e) { EX[e.id] = e; });
    two accounts on one phone never mix data. Before sign-in the legacy
    wheyfit.<key> prefix is used; on first sign-in that data is migrated. */
 var LS_NS = 'wheyfit.';
-var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods'];
+var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds'];
 function lsGet(key, fallback) {
   try { var v = localStorage.getItem(LS_NS + key); return v ? JSON.parse(v) : fallback; }
   catch (e) { return fallback; }
@@ -1238,7 +1239,8 @@ var MEDS = [
   { id: 'creatine', name: 'Creatine 5 g in water', when: 'While working out', why: 'Strength & muscle' },
   { id: 'magnesium', name: 'Magnesium glycinate', when: 'At night', why: 'Sleep & recovery' }
 ];
-var medsByDay = lsGet('meds', {});            /* {date: {d3k2, omega3, creatine, magnesium:bool}} */
+var medsByDay = lsGet('meds', {});
+var customMeds = lsGet('customMeds', []); /* user-added medicines, from the Meds tab */            /* {date: {d3k2, omega3, creatine, magnesium:bool}} */
 function dayMeds(k) {
   k = k || todayKey();
   if (!medsByDay[k]) medsByDay[k] = {};
@@ -1250,6 +1252,23 @@ function setMed(kind, val, k) {
   k = k || todayKey();
   dayMeds(k)[kind] = !!val;
   lsSet('meds', medsByDay);
+}
+/* User-added medicines (Meds tab). Re-adding a name only updates the
+   fields given, like My Foods. */
+function saveCustomMed(name, when, why) {
+  name = String(name || '').trim();
+  if (!name) return null;
+  var norm = name.toLowerCase();
+  var found = null;
+  customMeds.forEach(function (m) { if (m.name.toLowerCase() === norm) found = m; });
+  if (found) { found.name = name; if (when) found.when = when; if (why) found.why = why; }
+  else { found = { id: uid('cm'), name: name, when: when || '', why: why || '' }; customMeds.push(found); }
+  lsSet('customMeds', customMeds);
+  return found;
+}
+function deleteCustomMed(id) {
+  customMeds = customMeds.filter(function (m) { return m.id !== id; });
+  lsSet('customMeds', customMeds);
 }
 
 /* ---------- Food preferences ---------- */
@@ -1694,6 +1713,7 @@ function render() {
   if (ui.tab === 'today') { renderToday(); return; }
   if (ui.tab === 'calendar') { renderCalendar(); return; }
   if (ui.tab === 'foods') { renderFoods(); return; }
+  if (ui.tab === 'meds') { renderMeds(); return; }
   if (ui.tab === 'profile') { renderProfile(); return; }
   if (ui.showHistory) { renderHistoryView(); return; }
   if (ui.view === 'days') renderDays(); else renderMuscle();
@@ -1708,7 +1728,7 @@ function paintTabBar() {
   });
 }
 function switchTab(t) {
-  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar' || t === 'foods')) { showAuth('offline'); return; }
+  if (wfGuestOffline && (t === 'today' || t === 'profile' || t === 'calendar' || t === 'foods' || t === 'meds')) { showAuth('offline'); return; }
   if (t === 'today') viewDayKey = null;
   ui.tab = t;
   ui.showHistory = false;
@@ -2138,8 +2158,8 @@ function medsCardHTML(k) {
   var ro = k !== todayKey();
   var m = dayMeds(k);
   var html = '<div class="meds-card">';
-  MEDS.forEach(function (d) {
-    html += '<label class="trk-check med-row"><input type="checkbox" data-med-item="' + d.id + '"' + (m[d.id] ? ' checked' : '') + (ro ? ' disabled' : '') + '><span><b>' + esc(d.name) + '</b> · ' + esc(d.when) + '<small>' + esc(d.why) + '</small></span></label>';
+  MEDS.concat(customMeds).forEach(function (d) {
+    html += '<label class="trk-check med-row"><input type="checkbox" data-med-item="' + d.id + '"' + (m[d.id] ? ' checked' : '') + (ro ? ' disabled' : '') + '><span><b>' + esc(d.name) + '</b>' + (d.when ? ' · ' + esc(d.when) : '') + (d.why ? '<small>' + esc(d.why) + '</small>' : '') + '</span></label>';
   });
   return html + '<div class="fineprint">General info only — not medical advice.</div></div>';
 }
@@ -2734,6 +2754,49 @@ function openDaySheet(key) {
     inp.addEventListener('change', function () { if (inp.value) { updateMealTime(inp.getAttribute('data-meal-time'), inp.value, inp.getAttribute('data-meal-day')); toast('Time updated'); } });
   });
   document.getElementById('dayClose').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+}
+
+/* ============================== RENDER: MEDS ============================== */
+function renderMeds() {
+  var html = '<div class="date-line">Meds — <b>your medicines</b></div>' +
+    '<div class="group-title"><span class="part-dot"></span>Add a medicine</div>' +
+    '<div class="food-form">' +
+      '<div class="ob-field"><label>Medicine name</label><input type="text" id="medName" placeholder="e.g. Vitamin C"></div>' +
+      '<div class="ob-row">' +
+        '<div class="ob-field"><label>When (optional)</label><input type="text" id="medWhen" placeholder="After breakfast"></div>' +
+        '<div class="ob-field"><label>What it is for (optional)</label><input type="text" id="medWhy" placeholder="Immunity"></div></div>' +
+      '<div class="fineprint" style="margin-bottom:12px">Only the name is needed. It shows in the Medicines card on Home, next to your daily ones. Saved in the app and synced to your account.</div>' +
+      '<button class="btn primary" id="medSave">Save medicine</button>' +
+    '</div>';
+  html += '<div class="group-title"><span class="part-dot"></span>Your medicines (' + customMeds.length + ')</div>';
+  if (!customMeds.length) {
+    html += '<div class="empty">No added medicines yet.<br>Add your first one above.</div>';
+  }
+  customMeds.forEach(function (m) {
+    html += '<div class="meal-row"><div class="mn"><b>' + esc(m.name) + '</b>' +
+      '<span>' + (m.when ? esc(m.when) : 'No timing set') + (m.why ? ' · ' + esc(m.why) : '') + '</span></div>' +
+      '<button class="del-btn" data-med-del="' + m.id + '" aria-label="Delete">×</button></div>';
+  });
+  html += '<div class="group-title"><span class="part-dot"></span>Daily medicines — already on Home</div>';
+  MEDS.forEach(function (d) {
+    html += '<div class="meal-row"><div class="mn"><b>' + esc(d.name) + '</b>' +
+      '<span>' + esc(d.when) + ' · ' + esc(d.why) + '</span></div></div>';
+  });
+  html += '<div class="fineprint">General info only — not medical advice.</div>';
+  mainEl.innerHTML = html;
+  var saveBtn = document.getElementById('medSave');
+  if (saveBtn) saveBtn.addEventListener('click', function () {
+    var name = document.getElementById('medName').value.trim();
+    var when = document.getElementById('medWhen').value.trim();
+    var why = document.getElementById('medWhy').value.trim();
+    if (!name) { toast('Enter a medicine name'); return; }
+    saveCustomMed(name, when, why);
+    toast(name + ' saved');
+    render();
+  });
+  mainEl.querySelectorAll('[data-med-del]').forEach(function (b) {
+    b.addEventListener('click', function () { deleteCustomMed(b.getAttribute('data-med-del')); toast('Medicine deleted'); render(); });
+  });
 }
 
 /* ============================== RENDER: PROFILE ============================== */
@@ -4272,7 +4335,7 @@ function wfPushAll() {
   var data = wfClean({
     targets: targets, meals: mealsByDay, water: waterByDay, prep: prepByDay,
     sleep: sleepByDay, favs: favs, weights: savedWeights, history: histLog,
-    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods,
+    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds,
     updatedAt: ts
   });
   return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app'), data)
@@ -4337,6 +4400,7 @@ function wfSyncOnSignIn() {
           if (cloud.supps) { suppsByDay = cloud.supps; lsSet('supps', suppsByDay); }
           if (cloud.meds) { medsByDay = cloud.meds; lsSet('meds', medsByDay); }
           if (cloud.myfoods) { myFoods = cloud.myfoods; lsSet('myfoods', myFoods); }
+          if (cloud.customMeds) { customMeds = cloud.customMeds; lsSet('customMeds', customMeds); }
           wfSetDataUpdatedAt(cloud.updatedAt || Date.now());
         } else if (localTs > (cloud.updatedAt || 0)) {
           wfPushAll();
