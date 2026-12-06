@@ -1,15 +1,16 @@
-/* WheyFit — © 2026 Afrid Mohammed. All rights reserved. No part of this work
+/* IronScoop — © 2026 Afrid Mohammed. All rights reserved. No part of this work
    may be copied or redistributed without prior written permission.
    Service worker — caches the app shell so it works offline after first load.
    Media (GIFs/stills) is cached opportunistically at runtime, cache-first. */
-var CACHE = 'wheyfit-v39';
+var CACHE = 'ironscoop-v40';
 var CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-180.png',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './banner.jpg'
 ];
 
 self.addEventListener('install', function (e) {

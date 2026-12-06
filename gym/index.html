@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  WheyFit — © 2026 Afrid Mohammed. All rights reserved.
+  IronScoop — © 2026 Afrid Mohammed. All rights reserved.
   This application, its code, design, and exercise media are the exclusive
   property of Afrid Mohammed. No part of this work may be copied, reproduced,
   modified, or redistributed in any form without prior written permission.
@@ -9,12 +9,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>WheyFit</title>
+<title>IronScoop</title>
 <meta name="theme-color" content="#0c0e12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="WheyFit">
+<meta name="apple-mobile-web-app-title" content="IronScoop">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -49,6 +49,7 @@ input{font-family:inherit;}
 .logo{display:flex; align-items:center; gap:9px; font-weight:800; font-size:21px; letter-spacing:.2px;}
 .logo img{width:30px; height:30px; border-radius:8px;}
 .logo .fit{color:var(--accent);}
+.brand-banner{width:100%;border-radius:14px;display:block;margin:12px 0 6px}
 .icon-btn{
   margin-left:auto; background:var(--card2); border:1px solid var(--border); color:var(--text);
   width:38px; height:38px; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
@@ -650,7 +651,7 @@ main.anim>*{animation:fadeUp .32s ease both;}
 
 <header class="appbar">
   <div class="appbar-row">
-    <div class="logo"><img src="icon-192.png" alt="WheyFit">Whey<span class="fit">Fit</span></div>
+    <div class="logo"><img src="icon-192.png" alt="IronScoop">Iron<span class="fit">Scoop</span></div>
     <button class="rock-avatar" id="rockBtn" aria-label="Rock"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg></button>
     <button class="icon-btn" id="histBtn" aria-label="History">
       <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg>
@@ -2938,7 +2939,7 @@ function renderProfile() {
 
   /* About + reset */
   html += '<div class="group-title"><span class="part-dot"></span>About</div>' +
-    '<div class="profile-card"><div style="text-align:center;font-size:12px;color:var(--muted)">WheyFit © 2026 Afrid Mohammed. All rights reserved.</div>' +
+    '<div class="profile-card"><img src="banner.jpg" class="brand-banner" alt="IronScoop — Scoop Up. Show Up."><div style="text-align:center;font-size:12px;color:var(--muted)">IronScoop © 2026 Afrid Mohammed. All rights reserved.</div>' +
     (profile ? '<div style="text-align:center;margin-top:16px"><button class="mini-btn danger" id="resetProfileBtn">Reset / start over</button></div>' : '') +
     '</div>';
 
@@ -3417,7 +3418,7 @@ function openSmartMealModal(prefCat, dayKey) {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Log by text</h2>' +
-      '<div class="sub">' + (dayKey !== todayKey() ? 'Adding to ' + fmtDayLabel(dayKey) + '. ' : '') + 'Type a whole meal in one sentence — WheyFit splits it into foods with calories and protein. Check the numbers, then save.</div>' +
+      '<div class="sub">' + (dayKey !== todayKey() ? 'Adding to ' + fmtDayLabel(dayKey) + '. ' : '') + 'Type a whole meal in one sentence — IronScoop splits it into foods with calories and protein. Check the numbers, then save.</div>' +
       '<div class="cat-pills" id="smartCats">' +
         MEAL_ORDER.map(function (c) {
           var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c, dayKey) ? ' locked' : '');
@@ -3965,14 +3966,14 @@ document.getElementById('setBtn').addEventListener('click', function () {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Settings</h2>' +
-      '<div class="sub">Reminders show as a banner while WheyFit is open.</div>' +
+      '<div class="sub">Reminders show as a banner while IronScoop is open.</div>' +
       '<div class="switchrow"><b>Medicine reminder</b>' +
         '<label class="tgl"><input type="checkbox" id="medOn"' + (settings.medEnabled ? ' checked' : '') + '><span class="tr"></span></label></div>' +
       '<div class="setrow" style="margin-top:14px"><label>Reminder time</label>' +
         '<input type="time" id="medTime" value="' + (settings.medTime || '21:00') + '"></div>' +
       '<div class="setrow"><label>Water reminder during workouts</label>' +
         '<div style="font-size:14px;color:var(--muted);font-weight:600">Automatic — every 30 minutes while a workout session is running.</div></div>' +
-      '<div style="margin-top:16px;text-align:center;font-size:12px;color:var(--muted)">WheyFit © 2026 Afrid Mohammed. All rights reserved.</div>' +
+      '<div style="margin-top:16px;text-align:center;font-size:12px;color:var(--muted)">IronScoop © 2026 Afrid Mohammed. All rights reserved.</div>' +
       '<div class="actions"><button class="btn" id="sCancel">Cancel</button>' +
       '<button class="btn primary" id="sSave">Save</button></div>' +
     '</div></div>';
@@ -4130,13 +4131,13 @@ function rockAnswer(q) {
     return 'Creatine is the most proven supplement out there. 5 g a day, every day — no loading needed, and timing doesn\'t matter.\n\nIt helps you squeeze out an extra rep or two and build strength over weeks. It\'s not a steroid, and it works best with consistent training. Drink enough water with it.';
   }
   if (has('calorie', 'bulk', 'cutting', 'cut', 'lose weight', 'gain weight', 'maintain', 'fat loss', 'weight loss')) {
-    return 'It depends on your goal:\n• Bulk (gain muscle): eat about 250–500 cal above maintenance.\n• Cut (lose fat): eat about 300–500 cal below maintenance.\n• Maintain: eat at maintenance.\n\nYour WheyFit calorie target is on the Today tab — set it in Your Profile and the app tracks every meal against it. Gain slow, keep protein high, and adjust every 2–3 weeks based on the scale.';
+    return 'It depends on your goal:\n• Bulk (gain muscle): eat about 250–500 cal above maintenance.\n• Cut (lose fat): eat about 300–500 cal below maintenance.\n• Maintain: eat at maintenance.\n\nYour IronScoop calorie target is on the Today tab — set it in Your Profile and the app tracks every meal against it. Gain slow, keep protein high, and adjust every 2–3 weeks based on the scale.';
   }
   if (has('meal timing', 'when to eat', 'eat before', 'eat after', 'pre workout', 'post workout', 'before workout', 'after workout', 'anabolic window')) {
     return 'Total daily protein and calories matter way more than timing. Simple rules: eat some protein at every meal, have a meal 1–2 hours before training (not a huge one), and get 20–40 g of protein within a couple of hours after.\n\nNo need to stress the "30-minute window" — it doesn\'t exist.';
   }
   if (has('water', 'hydrat', 'drink', 'thirsty')) {
-    return 'Aim for about 3 liters a day — your WheyFit water goal is on the Today tab. Sip through the day, not all at once, and a bit more on training days.\n\nClear-ish pee means you\'re hydrated. A glass before training and one after goes a long way.';
+    return 'Aim for about 3 liters a day — your IronScoop water goal is on the Today tab. Sip through the day, not all at once, and a bit more on training days.\n\nClear-ish pee means you\'re hydrated. A glass before training and one after goes a long way.';
   }
   if (has('sleep')) {
     return 'Sleep is when the muscle actually grows. Aim for 7–9 hours a night — the sleep card on the Today tab checks you against that.\n\nShort sleep kills strength, recovery and appetite control. Same bedtime, dark room, phone away — boring, but it works.';
@@ -4181,7 +4182,7 @@ function rockAnswer(q) {
     return 'Anytime. Now go lift something heavy — with good form.';
   }
   if (has('who are you', 'what can you do', 'help', 'what do you do')) {
-    return 'I\'m Rock, your built-in gym buddy — I live inside WheyFit and work fully offline, no internet needed.\n\nI can help with:\n• Any exercise in this app — how to do it, muscles, weight.\n• Protein, creatine, whey, calories, meal timing.\n• Sleep, rest days, soreness, warm-ups.\n• Planet Fitness gear — Smith machine, dumbbells.\n• Sets, reps and progressive overload.\n\nTry one of the suggestions below, or ask in your own words.';
+    return 'I\'m Rock, your built-in gym buddy — I live inside IronScoop and work fully offline, no internet needed.\n\nI can help with:\n• Any exercise in this app — how to do it, muscles, weight.\n• Protein, creatine, whey, calories, meal timing.\n• Sleep, rest days, soreness, warm-ups.\n• Planet Fitness gear — Smith machine, dumbbells.\n• Sets, reps and progressive overload.\n\nTry one of the suggestions below, or ask in your own words.';
   }
   return 'I can help with:\n• Any exercise in this app — how to do it, muscles, weight. Try "How do I do a lat pulldown?"\n• Protein, creatine, whey, calories, meal timing.\n• Sleep, rest days, soreness, warm-ups.\n• Planet Fitness gear — Smith machine, dumbbells.\n• Sets, reps and progressive overload.\n\nTry one of the suggestions below, or ask in your own words.';
 }
@@ -4207,7 +4208,7 @@ function rockAsk(q) {
 function openRock() {
   var html = '<div class="overlay"><div class="sheet">' +
     '<h2>Rock</h2>' +
-    '<div class="sub">Built into WheyFit — answers from the app\'s own fitness knowledge, fully offline. Not medical advice.</div>' +
+    '<div class="sub">Built into IronScoop — answers from the app\'s own fitness knowledge, fully offline. Not medical advice.</div>' +
     '<div class="rock-log" id="rockLog"></div>' +
     '<div class="rock-chips" id="rockChips">' +
       ROCK_CHIPS.map(function (c) { return '<button class="rock-chip" data-rock-q="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
@@ -4280,16 +4281,16 @@ function renderOnboarding() {
   var html = '<div class="onboard"><div class="inner">' + dots;
   if (ob.step === 1) {
     var authed = !!wfUser;
-    html += '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="WheyFit" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Whey<span class="fit">Fit</span></div>' +
+    html += '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="IronScoop" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Iron<span class="fit">Scoop</span></div>' +
       '<h1>' + (authed ? 'Your profile' : 'Create your account') + '</h1>' +
-      '<p class="lede">' + (authed ? 'Signed in as ' + esc(wfUser.email || '') + '. Tell us your name, then a few details so WheyFit can set your personal plan.' : 'Your personal gym plan starts here. Just your name — nothing leaves this phone.') + '</p>' +
+      '<p class="lede">' + (authed ? 'Signed in as ' + esc(wfUser.email || '') + '. Tell us your name, then a few details so IronScoop can set your personal plan.' : 'Your personal gym plan starts here. Just your name — nothing leaves this phone.') + '</p>' +
       '<div class="ob-field"><label>Your name</label><input type="text" id="obName" value="' + esc(ob.name) + '" placeholder="Your name"></div>' +
       (authed ? '' : '<div class="ob-field"><label>Passcode (optional)</label><input type="password" inputmode="numeric" id="obPass" value="' + esc(ob.passcode) + '" placeholder="4-digit passcode"></div>') +
-      '<p class="fineprint">' + (authed ? 'Your profile syncs to your WheyFit cloud account, so it follows you to any device.' : 'Your account lives on this phone. It is stored on this device only — there is no server and no sign-in on other devices.') + '</p>' +
+      '<p class="fineprint">' + (authed ? 'Your profile syncs to your IronScoop cloud account, so it follows you to any device.' : 'Your account lives on this phone. It is stored on this device only — there is no server and no sign-in on other devices.') + '</p>' +
       '<div class="actions"><button class="btn primary" id="obNext1" style="flex:1">Continue</button></div>';
   } else if (ob.step === 2) {
     html += '<h1>About your body</h1>' +
-      '<p class="lede">A few details so WheyFit can set your personal calorie target.</p>' +
+      '<p class="lede">A few details so IronScoop can set your personal calorie target.</p>' +
       '<div class="ob-field"><label>Age</label><input type="number" inputmode="numeric" id="obAge" value="' + esc(ob.age) + '" placeholder="25"></div>' +
       '<div class="ob-field"><label>Height</label><div class="pill-row" style="margin-bottom:10px">' +
         '<button class="pill' + (ob.heightUnit !== 'cm' ? ' on' : '') + '" data-ob-hunit="ft">ft / in</button>' +
@@ -4333,13 +4334,13 @@ function renderOnboarding() {
       html += '<div class="result-box"><div class="big">' + (calc.status === 'healthy' ? 'You are in a healthy range.' : (calc.status === 'overweight' ? 'A little over — and fixable.' : 'A little under — and fixable.')) + '</div>' +
         '<p>Your BMI is <b>' + calc.bmi.toFixed(1) + '</b>. For your height, a healthy weight is about <b>' + calc.loLb + ' to ' + calc.hiLb + ' lb</b>. ' + bodyStatusText(calc) + '</p>' +
         '<p>Your maintenance is about <b>' + calc.maint.toLocaleString() + ' kcal</b> a day, so your personal target is <b>' + calc.suggested.toLocaleString() + ' kcal</b>.</p>' +
-        '<p>WheyFit will help you get fit — eat to your target, train Push/Pull/Legs, and log your meals daily.</p></div>' +
+        '<p>IronScoop will help you get fit — eat to your target, train Push/Pull/Legs, and log your meals daily.</p></div>' +
         '<p class="fineprint">General estimate only — not medical advice.</p>' +
         '<div class="actions"><button class="btn" id="obBack3">Back</button>' +
         '<button class="btn primary" id="obStart">Start — my target is ' + calc.suggested.toLocaleString() + ' kcal</button></div>';
     } else {
       html += '<div class="result-box"><div class="big">We could not work out your plan yet.</div>' +
-        '<p>Go back and fill in your age, height and weight — then WheyFit will set your personal target.</p></div>' +
+        '<p>Go back and fill in your age, height and weight — then IronScoop will set your personal target.</p></div>' +
         '<div class="actions"><button class="btn primary" id="obBack3">Back</button></div>';
     }
   }
@@ -4429,7 +4430,7 @@ function renderOnboarding() {
       onboardRoot.innerHTML = '';
       ui.tab = 'today';
       render();
-      toast('Welcome to WheyFit, ' + ob.name.split(' ')[0]);
+      toast('Welcome to IronScoop, ' + ob.name.split(' ')[0]);
     });
   }
 }
@@ -4595,10 +4596,11 @@ function showAuth(mode) {
   var root = document.getElementById('authRoot');
   if (!root) return;
   var h = '<div class="onboard"><div class="inner">' +
-    '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="WheyFit" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Whey<span class="fit">Fit</span></div>';
+    '<div class="logo" style="font-size:24px"><img src="icon-192.png" alt="IronScoop" style="width:34px;height:34px;border-radius:9px;vertical-align:-7px"> Iron<span class="fit">Scoop</span></div>' +
+    '<img src="banner.jpg" class="brand-banner" alt="IronScoop — Scoop Up. Show Up.">';
   if (mode === 'offline') {
     h += '<h1>You’re offline</h1>' +
-      '<p class="lede">WheyFit couldn’t reach sign-in. Your data is safe on this phone — connect to the internet and try again.</p>' +
+      '<p class="lede">IronScoop couldn’t reach sign-in. Your data is safe on this phone — connect to the internet and try again.</p>' +
       (window.__wfLoadError ? '<p class="fineprint" style="margin-top:4px">What went wrong: ' + esc(window.__wfLoadError) + '</p>' : '') +
       '<div class="actions"><button class="btn primary" id="authRetry" style="flex:1">Try again</button></div>' +
       '<div class="auth-alt"><button class="auth-link" id="authGuest">Browse exercises offline</button></div>';
@@ -4608,7 +4610,7 @@ function showAuth(mode) {
       '<div class="auth-alt"><button class="auth-link" id="authToSignIn">Back to sign in</button></div>';
   } else if (mode === 'link-complete') {
     h += '<h1>Finish signing in</h1>' +
-      '<p class="lede">You tapped a WheyFit sign-in link. Confirm the email you used and you’re in.</p>' +
+      '<p class="lede">You tapped a IronScoop sign-in link. Confirm the email you used and you’re in.</p>' +
       '<div id="authMsg" class="auth-err hidden"></div>' +
       '<div class="ob-field"><label>Email</label><input type="email" id="authEmail" value="' + esc(WF ? WF.savedLinkEmail() : '') + '" placeholder="you@example.com" autocomplete="email"></div>' +
       '<div class="actions"><button class="btn primary" id="authComplete" style="flex:1">Complete sign-in</button></div>' +
@@ -4624,7 +4626,7 @@ function showAuth(mode) {
       '<div class="auth-alt">Already have an account? <button class="auth-link" id="authToSignIn">Sign in</button></div>';
   } else { /* signin */
     h += '<h1>Welcome back</h1>' +
-      '<p class="lede">Sign in to your WheyFit account — your data syncs across devices.</p>' +
+      '<p class="lede">Sign in to your IronScoop account — your data syncs across devices.</p>' +
       '<div id="authMsg" class="auth-err hidden"></div>' +
       '<div class="ob-field"><label>Email</label><input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email"></div>' +
       '<div class="ob-field"><label>Password</label><input type="password" id="authPass" placeholder="Your password" autocomplete="current-password"></div>' +
@@ -4634,7 +4636,7 @@ function showAuth(mode) {
       '<div class="actions" style="margin-top:0"><button class="btn" id="authLink" style="flex:1">Email me a sign-in link instead</button></div>' +
       '<div class="auth-alt">New here? <button class="auth-link" id="authToSignUp">Create an account</button></div>';
   }
-  h += '<p class="fineprint" style="margin-top:22px;text-align:center">WheyFit © 2026 Afrid Mohammed. All rights reserved.</p>' +
+  h += '<p class="fineprint" style="margin-top:22px;text-align:center">IronScoop © 2026 Afrid Mohammed. All rights reserved.</p>' +
     '</div></div>';
   root.innerHTML = h;
 
