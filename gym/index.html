@@ -1078,8 +1078,8 @@ function dayMeals(k) { return mealsByDay[k || todayKey()] || []; }
 function dayWater(k) { return waterByDay[k || todayKey()] || 0; }
 function dayPrep(k) { return prepByDay[k || todayKey()] || []; }
 function dayTotals(k) {
-  var t = { cal: 0, pro: 0 };
-  dayMeals(k).forEach(function (m) { t.cal += m.cal; t.pro += m.pro; });
+  var t = { cal: 0, pro: 0, sugar: 0 };
+  dayMeals(k).forEach(function (m) { t.cal += m.cal; t.pro += m.pro; t.sugar += (m.sugar || 0); });
   return t;
 }
 function uid(prefix) { return prefix + Date.now().toString(36) + Math.floor(Math.random() * 999); }
@@ -1094,7 +1094,7 @@ function addMeal(cat, name, cal, pro, servings, opts) {
   opts = opts || {};
   var k = todayKey();
   if (!mealsByDay[k]) mealsByDay[k] = [];
-  mealsByDay[k].push({ id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro * 10) / 10, servings: servings || 1, ts: Date.now(), time: opts.time || nowHHMM(), est: !!opts.est, supp: opts.supp || null });
+  mealsByDay[k].push({ id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro * 10) / 10, sugar: Math.round((opts.sugar || 0) * 10) / 10, servings: servings || 1, ts: Date.now(), time: opts.time || nowHHMM(), est: !!opts.est, supp: opts.supp || null });
   lsSet('meals', mealsByDay);
   pulseRings = true;
 }
@@ -1132,7 +1132,7 @@ function markPrepEaten(id) {
   var k = todayKey(), item = null;
   prepByDay[k] = (prepByDay[k] || []).filter(function (p) { if (p.id === id) { item = p; return false; } return true; });
   lsSet('prep', prepByDay);
-  if (item) addMeal(item.cat, item.name, item.cal, item.pro, 1);
+  if (item) addMeal(item.cat, item.name, item.cal, item.pro, 1, { sugar: item.sugar || 0 });
 }
 function suggestedWaterGoal() {
   if (!profile) return null;
@@ -1279,7 +1279,7 @@ function myFoodVisible(mf) { return !myFoodHidden(mf); }
 function normFoodName(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
-function saveMyFood(name, cal, pro, est, fib) {
+function saveMyFood(name, cal, pro, est, fib, sugar) {
   name = String(name || '').trim();
   if (!name || !(cal > 0)) return null;
   var norm = normFoodName(name);
@@ -1289,8 +1289,10 @@ function saveMyFood(name, cal, pro, est, fib) {
     found.name = name; found.cal = Math.round(cal); found.pro = Math.round((pro || 0) * 10) / 10; found.est = !!est;
     if (fib > 0) found.fib = Math.round(fib * 10) / 10;
     else if (found.fib == null) found.fib = 0;
+    if (sugar > 0) found.sugar = Math.round(sugar * 10) / 10;
+    else if (found.sugar == null) found.sugar = 0;
   } else {
-    found = { id: uid('mf'), name: name, cal: Math.round(cal), pro: Math.round((pro || 0) * 10) / 10, fib: Math.round((fib || 0) * 10) / 10, est: !!est };
+    found = { id: uid('mf'), name: name, cal: Math.round(cal), pro: Math.round((pro || 0) * 10) / 10, fib: Math.round((fib || 0) * 10) / 10, sugar: Math.round((sugar || 0) * 10) / 10, est: !!est };
     myFoods.push(found);
   }
   lsSet('myfoods', myFoods);
@@ -2194,7 +2196,7 @@ function renderToday() {
     html += '<div class="cat-label">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
     catMeals.forEach(function (m) {
       html += '<div class="meal-row"><div class="mn"><b>' + esc(m.name) + (m.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + k + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</span></div>' +
+        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.sugar > 0 ? ' · ' + m.sugar + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + k + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</span></div>' +
         '<div class="mc">' + m.cal + ' cal</div>' +
         (isToday ? '<button class="del-btn" data-meal-del="' + m.id + '" aria-label="Delete">×</button>' : '') + '</div>';
     });
@@ -2203,7 +2205,7 @@ function renderToday() {
     html += '<div class="empty">' + (isToday ? 'Nothing logged yet today.<br>Tap Add meal to log what you ate.' : 'Nothing logged on this day.') + '</div>';
   }
   html += '<div class="tot-row"><span class="tl">' + (isToday ? 'Total today' : 'Total') + '</span>' +
-    '<span class="tv">' + t.cal + ' cal <small>· ' + t.pro + ' g protein</small></span></div>' +
+    '<span class="tv">' + t.cal + ' cal <small>· ' + t.pro + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</small></span></div>' +
     '<div class="status-line ' + (calDiff > 0 ? 'over' : 'under') + '">' +
     (calDiff > 0 ? calDiff + ' cal over your ' + targets.cal + ' target' : (-calDiff) + ' cal left of your ' + targets.cal + ' target') + '</div>' +
     (isToday ? '<button class="add-btn" data-add-meal>+ Add meal</button>' +
@@ -2319,7 +2321,7 @@ function renderToday() {
       var s = __lastSugg[parseInt(b.getAttribute('data-sugg-idx'), 10)];
       if (!s) return;
       var cat = nextMealCat();
-      addMeal(cat, s.name, s.cal, s.pro, 1);
+      addMeal(cat, s.name, s.cal, s.pro, 1, { sugar: s.sugar || 0 });
       toast(s.name + ' added to ' + cat);
       render();
     });
@@ -2328,7 +2330,7 @@ function renderToday() {
     b.addEventListener('click', function () {
       var s = __lastTmrwSugg[parseInt(b.getAttribute('data-tmrw-plan'), 10)];
       if (!s) return;
-      addPrep({ name: s.name, cal: s.cal, pro: s.pro, cat: 'Breakfast', time: '' }, tomorrowKey());
+      addPrep({ name: s.name, cal: s.cal, pro: s.pro, sugar: s.sugar || 0, cat: 'Breakfast', time: '' }, tomorrowKey());
       toast(s.name + ' planned for tomorrow');
       render();
     });
@@ -2338,7 +2340,7 @@ function renderToday() {
       var s = __lastRecSugg[parseInt(b.getAttribute('data-rec-sugg'), 10)];
       if (!s) return;
       var cat = nextMealCat();
-      addMeal(cat, s.name, s.cal, s.pro, 1);
+      addMeal(cat, s.name, s.cal, s.pro, 1, { sugar: s.sugar || 0 });
       toast(s.name + ' added to ' + cat);
       render();
     });
@@ -2583,8 +2585,10 @@ function renderFoods() {
       '<div class="ob-field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Mom\'s dal" value="' + esc(foodsPrefill) + '"></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Calories *</label><input type="number" inputmode="numeric" id="foodCal" placeholder="250"></div>' +
-        '<div class="ob-field"><label>Protein (g, optional)</label><input type="text" inputmode="decimal" id="foodPro" placeholder="15"></div>' +
-        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="text" inputmode="decimal" id="foodFib" placeholder="3"></div></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="text" inputmode="decimal" id="foodPro" placeholder="15"></div></div>' +
+      '<div class="ob-row">' +
+        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="text" inputmode="decimal" id="foodFib" placeholder="3"></div>' +
+        '<div class="ob-field"><label>Sugar (g, optional)</label><input type="text" inputmode="decimal" id="foodSug" placeholder="5"></div></div>' +
       '<div class="fineprint" style="margin-bottom:12px">* Calories are required — your best estimate is fine, it is marked as one. Saved in the app and synced to your account.</div>' +
       '<button class="btn primary" id="foodSave">Save food</button>' +
     '</div>';
@@ -2594,7 +2598,7 @@ function renderFoods() {
   }
   myFoods.forEach(function (f) {
     html += '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
+      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + (f.sugar > 0 ? ' · ' + f.sugar + ' g sugar' : '') + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
       '<button class="mini-btn" data-food-add="' + f.id + '">Add to meal</button>' +
       '<button class="del-btn" data-food-del="' + f.id + '" aria-label="Delete">×</button></div>';
     if (foodsAddOpen === f.id) {
@@ -2612,9 +2616,10 @@ function renderFoods() {
     var cal = parseFloat(document.getElementById('foodCal').value) || 0;
     var pro = parseFloat(document.getElementById('foodPro').value) || 0;
     var fib = parseFloat(document.getElementById('foodFib').value) || 0;
+    var sug = parseFloat(document.getElementById('foodSug').value) || 0;
     if (!name) { toast('Enter a food name'); return; }
     if (cal <= 0) { toast('Enter calories — your best estimate is fine'); return; }
-    saveMyFood(name, cal, pro, true, fib);
+    saveMyFood(name, cal, pro, true, fib, sug);
     toast(name + ' saved to My Foods');
     render();
   });
@@ -2635,7 +2640,7 @@ function renderFoods() {
       var cat = parts[1];
       if (!f) return;
       if (!mealUnlocked(cat)) { toast(cat + ' opens at ' + MEAL_UNLOCK_LABEL[cat]); return; }
-      addMeal(cat, f.name, f.cal, f.pro, 1, { est: !!f.est });
+      addMeal(cat, f.name, f.cal, f.pro, 1, { est: !!f.est, sugar: f.sugar || 0 });
       foodsAddOpen = null;
       toast(f.name + ' added to ' + cat);
       render();
@@ -2662,7 +2667,7 @@ function openDaySheet(key) {
     if (meals.length) {
       var maxCal = 0;
       meals.forEach(function (m) { if (m.cal > maxCal) maxCal = m.cal; });
-      html += '<h3>Meals — ' + t.cal + ' cal · ' + t.pro + ' g protein</h3>';
+      html += '<h3>Meals — ' + t.cal + ' cal · ' + t.pro + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</h3>';
       MEAL_CATS.forEach(function (cat) {
         var catMeals = meals.filter(function (m) { return m.cat === cat; });
         if (!catMeals.length) return;
@@ -2671,7 +2676,7 @@ function openDaySheet(key) {
         html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + catCal + ' cal · ' + catPro + ' g protein</div>';
         catMeals.forEach(function (m) {
           html += '<div class="daymeal"><div class="dm-top"><b>' + esc(m.name) + '</b><span>' + m.cal + ' cal</span></div>' +
-            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + key + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</div>' +
+            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + m.pro + ' g protein' + (m.sugar > 0 ? ' · ' + m.sugar + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + key + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</div>' +
             '<div class="daybar"><i style="width:' + Math.max(4, Math.round(m.cal / maxCal * 100)) + '%"></i></div></div>';
         });
       });
@@ -2787,7 +2792,7 @@ function renderProfile() {
     return '<button class="pill' + (fp.skip[k] ? ' on' : '') + '" data-skip="' + k + '">' + SKIP_LABELS[k] + '</button>';
   }).join('');
   var myFoodRows = myFoods.length ? myFoods.map(function (f) {
-    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b><span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per serving</span></div>' +
+    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b><span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + (f.sugar > 0 ? ' · ' + f.sugar + ' g sugar' : '') + ' · per serving</span></div>' +
       '<button class="del-btn" data-myfood-del="' + f.id + '" aria-label="Delete">×</button></div>';
   }).join('') : '<div class="fineprint">No custom foods saved yet — add one from Add meal and it will show up here.</div>';
   html += '<div class="group-title"><span class="part-dot"></span>Food Preferences</div>' +
@@ -2999,7 +3004,7 @@ function openMealModal(prefCat) {
   function foodRowHTML(f, isMine) {
     var per100 = f.per100 ? ' · 100 g: ' + f.per100.cal + ' cal · ' + f.per100.pro + ' g protein' : '';
     return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + per100 + '</span></div>' +
+      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + (f.sugar > 0 ? ' · ' + f.sugar + ' g sugar' : '') + ' · per ' + esc(f.unit || '1 serving') + per100 + '</span></div>' +
       '<input type="text" inputmode="decimal" value="1" class="serv-inp" data-serv="' + f.id + '">' +
       '<button class="mini-btn" data-addfood="' + f.id + '">Add</button></div>';
   }
@@ -3042,7 +3047,7 @@ function openMealModal(prefCat) {
         var servInp = modalRoot.querySelector('[data-serv="' + f.id + '"]');
         var serv = parseFloat(servInp.value) || 1;
         if (serv <= 0) serv = 1;
-        addMeal(selCat, f.name, f.cal * serv, f.pro * serv, serv, { time: mealTimeVal(), est: !!f.est });
+        addMeal(selCat, f.name, f.cal * serv, f.pro * serv, serv, { time: mealTimeVal(), est: !!f.est, sugar: (f.sugar || 0) * serv });
         modalRoot.innerHTML = '';
         toast(f.name + ' added to ' + selCat);
         render();
@@ -3085,8 +3090,9 @@ function openMealModal(prefCat) {
           var cal = parseFloat(n['energy-kcal_100g']);
           if (!(cal > 0)) { var kj = parseFloat(n['energy_100g']); if (kj > 0) cal = kj / 4.184; }
           var pro = parseFloat(n['proteins_100g']) || 0;
+          var sug = parseFloat(n['sugars_100g']) || 0;
           if (!(cal > 0)) return null;
-          return { name: (p.product_name || p.product_name_en || 'Unnamed product'), brand: (p.brands || '').split(',')[0], cal100: Math.round(cal), pro100: Math.round(pro * 10) / 10 };
+          return { name: (p.product_name || p.product_name_en || 'Unnamed product'), brand: (p.brands || '').split(',')[0], cal100: Math.round(cal), pro100: Math.round(pro * 10) / 10, sug100: Math.round(sug * 10) / 10 };
         }).filter(Boolean);
         box.innerHTML = offRowsHTML();
         bindOffList();
@@ -3097,7 +3103,7 @@ function openMealModal(prefCat) {
     if (!offResults.length) return '';
     return '<div class="cat-label">Open Food Facts — free database</div>' + offResults.map(function (r, i) {
       return '<div class="meal-row"><div class="mn"><b>' + esc(r.name) + '</b>' +
-        '<span>' + r.cal100 + ' cal · ' + r.pro100 + ' g protein · per 100 g' + (r.brand ? ' · ' + esc(r.brand) : '') + '</span>' +
+        '<span>' + r.cal100 + ' cal · ' + r.pro100 + ' g protein' + (r.sug100 > 0 ? ' · ' + r.sug100 + ' g sugar' : '') + ' · per 100 g' + (r.brand ? ' · ' + esc(r.brand) : '') + '</span>' +
         '<div style="font-size:12px;color:var(--muted2);font-weight:700">Open Food Facts — values as listed, not verified.</div></div>' +
         '<input type="number" inputmode="numeric" min="10" step="10" value="100" class="serv-inp" data-offgrams="' + i + '" style="width:70px">' +
         '<button class="mini-btn" data-addoff="' + i + '">Add</button></div>';
@@ -3113,8 +3119,8 @@ function openMealModal(prefCat) {
         var gInp = modalRoot.querySelector('[data-offgrams="' + i + '"]');
         var g = parseFloat(gInp.value) || 100;
         if (g <= 0) g = 100;
-        addMeal(selCat, r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, 1, { time: mealTimeVal() });
-        saveMyFood(r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, true, 0); /* saved to My Foods — reusable next time */
+        addMeal(selCat, r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, 1, { time: mealTimeVal(), sugar: r.sug100 * g / 100 });
+        saveMyFood(r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, true, 0, r.sug100 * g / 100); /* saved to My Foods — reusable next time */
         modalRoot.innerHTML = '';
         toast(r.name + ' added to ' + selCat + ' · saved to My Foods');
         render();
@@ -3169,9 +3175,9 @@ function openSmartMealModal(prefCat) {
       if (!ok) { toast('Enter calories for every item — your estimate is fine'); return; }
       var time = smartTimeVal();
       parsed.forEach(function (it) {
-        addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { time: time, est: !!it.est || !it.known });
-        if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true, it.fib || 0);
-        else if (it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib); lsSet('myfoods', myFoods); }
+        addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { time: time, est: !!it.est || !it.known, sugar: (it.food ? (it.food.sugar || 0) * (it.qty || 1) : 0) });
+        if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true, it.fib || 0, it.sugar || 0);
+        else if (it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib * 10) / 10; lsSet('myfoods', myFoods); }
       });
       modalRoot.innerHTML = '';
       toast('Meal saved to ' + selCat);
@@ -3228,7 +3234,7 @@ function openPrepModal() {
   var q = '';
   function prepRowHTML(f) {
     return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
+      '<span>' + f.cal + ' cal · ' + f.pro + ' g protein' + (f.fib > 0 ? ' · ' + f.fib + ' g fiber' : '') + (f.sugar > 0 ? ' · ' + f.sugar + ' g sugar' : '') + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
       '<button class="mini-btn" data-prepfood="' + f.id + '">Plan it</button></div>';
   }
   function listHTML() {
@@ -3246,7 +3252,7 @@ function openPrepModal() {
         var f = lookupFood(btn.getAttribute('data-prepfood'));
         if (!f) return;
         timeVal = document.getElementById('prepTime').value;
-        addPrep({ name: f.name, cal: f.cal, pro: f.pro, cat: selCat, time: timeVal });
+        addPrep({ name: f.name, cal: f.cal, pro: f.pro, sugar: f.sugar || 0, cat: selCat, time: timeVal });
         toast(f.name + ' planned for ' + selCat);
         render();
       });
