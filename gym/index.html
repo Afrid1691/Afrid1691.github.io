@@ -1095,7 +1095,7 @@ function nowHHMM(d) {
 }
 function addMeal(cat, name, cal, pro, servings, opts) {
   opts = opts || {};
-  var k = todayKey();
+  var k = opts.day || homeKey(); /* the day Home is showing — today, unless a past day was opened from the Calendar */
   if (!mealsByDay[k]) mealsByDay[k] = [];
   var entry = { id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro * 10) / 10, sugar: Math.round((opts.sugar || 0) * 10) / 10, servings: servings || 1, ts: Date.now(), time: opts.time || nowHHMM(), est: !!opts.est, supp: opts.supp || null };
   if (opts.fib != null) entry.fib = Math.round(opts.fib * 10) / 10; /* fiber snapshot (total); older entries fall back to the My Foods lookup */
@@ -1128,13 +1128,14 @@ function addPrep(item, k) {
   prepByDay[k].push(item);
   lsSet('prep', prepByDay);
 }
-function deletePrep(id) {
-  var k = todayKey();
+function deletePrep(id, k) {
+  k = k || todayKey();
   prepByDay[k] = (prepByDay[k] || []).filter(function (p) { return p.id !== id; });
   lsSet('prep', prepByDay);
 }
-function markPrepEaten(id) {
-  var k = todayKey(), item = null;
+function markPrepEaten(id, k) {
+  k = k || todayKey();
+  var item = null;
   prepByDay[k] = (prepByDay[k] || []).filter(function (p) { if (p.id === id) { item = p; return false; } return true; });
   lsSet('prep', prepByDay);
   if (item) addMeal(item.cat, item.name, item.cal, item.pro, 1, { sugar: item.sugar || 0 });
@@ -1485,10 +1486,9 @@ function trackerCardHTML(k) {
     html += '<div class="trk-meal"><div class="tm-name"><b>' + cat + '</b>' +
       '<span>' + (mt.n ? mt.n + (mt.n === 1 ? ' item' : ' items') + ' · ' + mt.cal + ' cal · ' + mt.pro + ' g protein' : 'nothing logged yet') + '</span></div>' +
       '<label class="trk-check"><input type="checkbox" data-meal-taken="' + cat + '"' + (taken ? ' checked' : '') + ((mt.n || ro) ? ' disabled' : '') + '>Meal taken?</label>' +
-      (ro ? ''
-        : (locked
-          ? '<span class="trk-lock">Opens ' + MEAL_UNLOCK_LABEL[cat] + '</span>'
-          : '<button class="mini-btn" data-tracker-add="' + cat + '">+ Add</button>')) +
+      (locked
+        ? '<span class="trk-lock">Opens ' + MEAL_UNLOCK_LABEL[cat] + '</span>'
+        : '<button class="mini-btn" data-tracker-add="' + cat + '">+ Add</button>') +
       '</div>' +
       '<div class="trk-med"><label class="trk-check"><input type="checkbox" data-med-check="' + cat + '"' + (mc.med ? ' checked' : '') + (ro ? ' disabled' : '') + '>Medicine?</label>' +
       (mc.med ? '<input type="time" class="tm-time" data-med-time="' + cat + '" value="' + esc(mc.medTime || '') + '"' + (ro ? ' disabled' : '') + '>' : '<span class="tm-note">optional time</span>') +
@@ -2254,8 +2254,8 @@ function renderToday() {
     '<span class="tv">' + t.cal + ' cal <small>· ' + t.pro + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</small></span></div>' +
     '<div class="status-line ' + (calDiff > 0 ? 'over' : 'under') + '">' +
     (calDiff > 0 ? calDiff + ' cal over your ' + targets.cal + ' target' : (-calDiff) + ' cal left of your ' + targets.cal + ' target') + '</div>' +
-    (isToday ? '<button class="add-btn" data-add-meal>+ Add meal</button>' +
-    '<button class="add-btn" data-smart-open>+ Log by text</button>' : '');
+    '<button class="add-btn" data-add-meal>+ Add meal</button>' +
+    '<button class="add-btn" data-smart-open>+ Log by text</button>';
 
   /* Today's Tracker — meal checklist, supplements, protein coach */
   html += '<div class="group-title"><span class="part-dot"></span>Today\'s Tracker</div>';
@@ -2274,8 +2274,8 @@ function renderToday() {
     html += '<div class="meal-row"><div class="mn"><b>' + esc(p.name) + '</b>' +
       '<span>' + esc(p.cat) + (p.time ? ' · ' + esc(p.time) : '') + ' · ' + p.pro + ' g protein</span></div>' +
       '<div class="mc">' + p.cal + ' cal</div>' +
-      (isToday ? '<button class="mini-btn primary" data-prep-eaten="' + p.id + '">Mark eaten</button>' +
-      '<button class="del-btn" data-prep-del="' + p.id + '" aria-label="Delete">×</button>' : '') + '</div>';
+      '<button class="mini-btn primary" data-prep-eaten="' + p.id + '">Mark eaten</button>' +
+      '<button class="del-btn" data-prep-del="' + p.id + '" aria-label="Delete">×</button></div>';
   });
   if (isToday) html += '<button class="add-btn" data-plan-meal>+ Plan a meal</button>';
 
@@ -2339,19 +2339,19 @@ function renderToday() {
     inp.addEventListener('change', function () { if (inp.value) { updateMealTime(inp.getAttribute('data-meal-time'), inp.value, inp.getAttribute('data-meal-day')); toast('Time updated'); } });
   });
   mainEl.querySelectorAll('[data-add-meal]').forEach(function (b) {
-    b.addEventListener('click', function () { openMealModal(); });
+    b.addEventListener('click', function () { openMealModal(null, k); });
   });
   mainEl.querySelectorAll('[data-prep-eaten]').forEach(function (b) {
-    b.addEventListener('click', function () { markPrepEaten(b.getAttribute('data-prep-eaten')); render(); toast('Logged as eaten'); });
+    b.addEventListener('click', function () { markPrepEaten(b.getAttribute('data-prep-eaten'), k); render(); toast('Logged as eaten'); });
   });
   mainEl.querySelectorAll('[data-prep-del]').forEach(function (b) {
-    b.addEventListener('click', function () { deletePrep(b.getAttribute('data-prep-del')); render(); });
+    b.addEventListener('click', function () { deletePrep(b.getAttribute('data-prep-del'), k); render(); });
   });
   mainEl.querySelectorAll('[data-plan-meal]').forEach(function (b) {
     b.addEventListener('click', openPrepModal);
   });
   mainEl.querySelectorAll('[data-tracker-add]').forEach(function (b) {
-    b.addEventListener('click', function () { openMealModal(b.getAttribute('data-tracker-add')); });
+    b.addEventListener('click', function () { openMealModal(b.getAttribute('data-tracker-add'), k); });
   });
   mainEl.querySelectorAll('[data-meal-taken]').forEach(function (b) {
     b.addEventListener('change', function () { setMealCheck(b.getAttribute('data-meal-taken'), 'taken', b.checked); render(); });
@@ -2398,7 +2398,7 @@ function renderToday() {
     });
   });
   mainEl.querySelectorAll('[data-smart-open]').forEach(function (b) {
-    b.addEventListener('click', function () { openSmartMealModal(); });
+    b.addEventListener('click', function () { openSmartMealModal(null, k); });
   });
 }
 
@@ -2661,7 +2661,7 @@ function renderFoods() {
     if (foodsAddOpen === f.id) {
       html += '<div class="food-pick"><span>Add to:</span>' +
         MEAL_CATS.map(function (c) {
-          return '<button class="mini-btn' + (!mealUnlocked(c) ? ' locked' : '') + '" data-food-meal="' + f.id + '|' + c + '">' + c + '</button>';
+          return '<button class="mini-btn' + (!mealUnlocked(c, homeKey()) ? ' locked' : '') + '" data-food-meal="' + f.id + '|' + c + '">' + c + '</button>';
         }).join('') + '</div>';
     }
   });
@@ -2712,7 +2712,7 @@ function renderFoods() {
       var f = lookupFood(parts[0]);
       var cat = parts[1];
       if (!f) return;
-      if (!mealUnlocked(cat)) { toast(cat + ' opens at ' + MEAL_UNLOCK_LABEL[cat]); return; }
+      if (!mealUnlocked(cat, homeKey())) { toast(cat + ' opens at ' + MEAL_UNLOCK_LABEL[cat]); return; }
       addMeal(cat, f.name, f.cal, f.pro, 1, { est: !!f.est, sugar: f.sugar || 0, fib: f.fib || 0 });
       foodsAddOpen = null;
       toast(f.name + ' added to ' + cat);
@@ -3119,7 +3119,8 @@ function openTargetsModal() {
   });
 }
 
-function openMealModal(prefCat) {
+function openMealModal(prefCat, dayKey) {
+  dayKey = dayKey || homeKey(); /* the day the meal is added to — today, or a past day opened from the Calendar */
   var selCat = prefCat || nextMealCat();
   var query = '';
   var offTimer = null, offResults = [];
@@ -3171,10 +3172,10 @@ function openMealModal(prefCat) {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Add a meal</h2>' +
-      '<div class="sub">Pick a category, then add as many of your foods as you like — tap Finish when you are done. New foods are added in the Foods tab.</div>' +
+      '<div class="sub">' + (dayKey !== todayKey() ? 'Adding to ' + fmtDayLabel(dayKey) + '. ' : '') + 'Pick a category, then add as many of your foods as you like — tap Finish when you are done. New foods are added in the Foods tab.</div>' +
       '<div class="cat-pills" id="mealCats">' +
         MEAL_CATS.map(function (c) {
-          var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c) ? ' locked' : '');
+          var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c, dayKey) ? ' locked' : '');
           return '<button data-cat="' + c + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' + c + '</button>';
         }).join('') +
       '</div>' +
@@ -3188,13 +3189,13 @@ function openMealModal(prefCat) {
   function bindFoodList() {
     modalRoot.querySelectorAll('[data-addfood]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (!mealUnlocked(selCat)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
+        if (!mealUnlocked(selCat, dayKey)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
         var f = lookupFood(btn.getAttribute('data-addfood'));
         if (!f) return;
         var servInp = modalRoot.querySelector('[data-serv="' + f.id + '"]');
         var serv = parseFloat(servInp.value) || 1;
         if (serv <= 0) serv = 1;
-        addMeal(selCat, f.name, f.cal * serv, f.pro * serv, serv, { time: mealTimeVal(), est: !!f.est, sugar: (f.sugar || 0) * serv, fib: (f.fib || 0) * serv });
+        addMeal(selCat, f.name, f.cal * serv, f.pro * serv, serv, { time: mealTimeVal(), est: !!f.est, sugar: (f.sugar || 0) * serv, fib: (f.fib || 0) * serv, day: dayKey });
         picked.push({ cat: selCat, name: f.name, serv: serv, cal: f.cal * serv, pro: f.pro * serv, fib: (f.fib || 0) * serv, sugar: (f.sugar || 0) * serv });
         if (servInp) servInp.value = '1';
         refreshPicked();
@@ -3261,14 +3262,14 @@ function openMealModal(prefCat) {
   function bindOffList() {
     modalRoot.querySelectorAll('[data-addoff]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (!mealUnlocked(selCat)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
+        if (!mealUnlocked(selCat, dayKey)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
         var i = parseInt(btn.getAttribute('data-addoff'), 10);
         var r = offResults[i];
         if (!r) return;
         var gInp = modalRoot.querySelector('[data-offgrams="' + i + '"]');
         var g = parseFloat(gInp.value) || 100;
         if (g <= 0) g = 100;
-        addMeal(selCat, r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, 1, { time: mealTimeVal(), sugar: r.sug100 * g / 100 });
+        addMeal(selCat, r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, 1, { time: mealTimeVal(), sugar: r.sug100 * g / 100, day: dayKey });
         saveMyFood(r.name + ' (' + Math.round(g) + ' g)', r.cal100 * g / 100, r.pro100 * g / 100, true, 0, r.sug100 * g / 100); /* saved to My Foods — reusable next time */
         picked.push({ cat: selCat, name: r.name + ' (' + Math.round(g) + ' g)', serv: 1, cal: r.cal100 * g / 100, pro: r.pro100 * g / 100, fib: 0, sugar: r.sug100 * g / 100 });
         if (gInp) gInp.value = '100';
@@ -3359,7 +3360,8 @@ function openMealEditModal(id, dayKey) {
   document.getElementById('editMealCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
 }
 
-function openSmartMealModal(prefCat) {
+function openSmartMealModal(prefCat, dayKey) {
+  dayKey = dayKey || homeKey();
   var selCat = prefCat || nextMealCat();
   var parsed = null;
   function smartTimeVal() {
@@ -3372,7 +3374,7 @@ function openSmartMealModal(prefCat) {
     if (!parsed || !parsed.length) { box.innerHTML = '<div class="empty">Type a meal above, e.g. “grilled chicken, rice and salad”.</div>'; return; }
     var tot = { cal: 0, pro: 0, missing: 0 };
     parsed.forEach(function (it) { if (it.cal != null) { tot.cal += it.cal; tot.pro += it.pro; } else tot.missing++; });
-    var html = mealDonutHTML(); /* today's split so far, hand-rolled SVG */
+    var html = mealDonutHTML(dayKey); /* that day's split so far, hand-rolled SVG */
     html += parsed.map(function (it, i) {
       return '<div class="smart-item"><div class="si-name"><b>' + esc(it.name) + (it.mine ? '<span class="myfood-tag">My Foods</span>' : '') + (it.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
         '<span>' + (it.known ? it.qty + ' × ' + esc(it.food.unit || '1 serving') : 'not found in your foods — enter calories') + '</span></div>' +
@@ -3390,7 +3392,7 @@ function openSmartMealModal(prefCat) {
     if (c2) c2.addEventListener('click', function () { modalRoot.innerHTML = ''; });
     var sv = document.getElementById('smartSave');
     if (sv) sv.addEventListener('click', function () {
-      if (!mealUnlocked(selCat)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
+      if (!mealUnlocked(selCat, dayKey)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
       parsed.forEach(function (it, i) {
         var calEl = document.querySelector('[data-smart-cal="' + i + '"]');
         var proEl = document.querySelector('[data-smart-pro="' + i + '"]');
@@ -3401,7 +3403,7 @@ function openSmartMealModal(prefCat) {
       });
       var time = smartTimeVal();
       parsed.forEach(function (it) {
-        addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { time: time, est: !!it.est || !it.known, sugar: (it.food ? (it.food.sugar || 0) * (it.qty || 1) : 0) });
+        addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { time: time, est: !!it.est || !it.known, sugar: (it.food ? (it.food.sugar || 0) * (it.qty || 1) : 0), day: dayKey });
         if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true, it.fib || 0, it.sugar || 0);
         else if (it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib * 10) / 10; lsSet('myfoods', myFoods); }
       });
@@ -3413,10 +3415,10 @@ function openSmartMealModal(prefCat) {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Log by text</h2>' +
-      '<div class="sub">Type a whole meal in one sentence — WheyFit splits it into foods with calories and protein. Check the numbers, then save.</div>' +
+      '<div class="sub">' + (dayKey !== todayKey() ? 'Adding to ' + fmtDayLabel(dayKey) + '. ' : '') + 'Type a whole meal in one sentence — WheyFit splits it into foods with calories and protein. Check the numbers, then save.</div>' +
       '<div class="cat-pills" id="smartCats">' +
         MEAL_ORDER.map(function (c) {
-          var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c) ? ' locked' : '');
+          var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c, dayKey) ? ' locked' : '');
           return '<button data-cat="' + c + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' + c + '</button>';
         }).join('') +
       '</div>' +
