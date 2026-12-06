@@ -373,6 +373,7 @@ button.circle:active{border-color:var(--accent);}
 .rec-line.ok{color:#b7ecc9; background:#0f2c1e; border-color:#1e4d33;}
 .cat-label{font-size:12px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--accent2); margin:15px 2px 7px;}
 .meal-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:13px; padding:11px 12px; margin-bottom:8px;}
+.food-edit{cursor:pointer;}
 .meal-row .mn{flex:1; min-width:0;}
 .meal-row .mn b{font-size:14.5px; display:block;}
 .meal-row .mn span{color:var(--muted); font-size:12.5px; font-weight:700;}
@@ -2613,26 +2614,31 @@ function renderCalendar() {
    then add the saved item to any meal from here. */
 var foodsAddOpen = null; /* id of the saved food whose meal picker is open */
 var foodsPrefill = ''; /* name carried over from the meal modal search */
+var editingFoodId = null; /* id of the saved food being edited in the Foods tab, else null */
 function renderFoods() {
+  var editingFood = null;
+  if (editingFoodId) myFoods.forEach(function (f) { if (f.id === editingFoodId) editingFood = f; });
+  if (editingFoodId && !editingFood) editingFoodId = null;
   var html = '<div class="date-line">My Foods — <b>your saved foods</b></div>' +
-    '<div class="group-title"><span class="part-dot"></span>Add a custom food</div>' +
+    '<div class="group-title"><span class="part-dot"></span>' + (editingFood ? 'Edit food' : 'Add a custom food') + '</div>' +
     '<div class="food-form">' +
-      '<div class="ob-field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Mom\'s dal" value="' + esc(foodsPrefill) + '"></div>' +
+      '<div class="ob-field"><label>Food name</label><input type="text" id="foodName" placeholder="e.g. Mom\'s dal" value="' + esc(editingFood ? editingFood.name : foodsPrefill) + '"></div>' +
       '<div class="ob-row">' +
-        '<div class="ob-field"><label>Calories (optional)</label><input type="number" inputmode="numeric" id="foodCal" placeholder="250"></div>' +
-        '<div class="ob-field"><label>Protein (g, optional)</label><input type="text" inputmode="decimal" id="foodPro" placeholder="15"></div></div>' +
+        '<div class="ob-field"><label>Calories (optional)</label><input type="number" inputmode="numeric" id="foodCal" placeholder="250" value="' + (editingFood && editingFood.cal > 0 ? editingFood.cal : '') + '"></div>' +
+        '<div class="ob-field"><label>Protein (g, optional)</label><input type="text" inputmode="decimal" id="foodPro" placeholder="15" value="' + (editingFood && editingFood.pro > 0 ? editingFood.pro : '') + '"></div></div>' +
       '<div class="ob-row">' +
-        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="text" inputmode="decimal" id="foodFib" placeholder="3"></div>' +
-        '<div class="ob-field"><label>Sugar (g, optional)</label><input type="text" inputmode="decimal" id="foodSug" placeholder="5"></div></div>' +
+        '<div class="ob-field"><label>Fiber (g, optional)</label><input type="text" inputmode="decimal" id="foodFib" placeholder="3" value="' + (editingFood && editingFood.fib > 0 ? editingFood.fib : '') + '"></div>' +
+        '<div class="ob-field"><label>Sugar (g, optional)</label><input type="text" inputmode="decimal" id="foodSug" placeholder="5" value="' + (editingFood && editingFood.sugar > 0 ? editingFood.sugar : '') + '"></div></div>' +
       '<div class="fineprint" style="margin-bottom:12px">Everything is optional — only the name is needed. Enter what you know. Saved in the app and synced to your account.</div>' +
-      '<button class="btn primary" id="foodSave">Save food</button>' +
+      '<button class="btn primary" id="foodSave">' + (editingFood ? 'Save changes' : 'Save food') + '</button>' +
+      (editingFood ? ' <button class="btn" id="foodCancelEdit">Cancel</button>' : '') +
     '</div>';
   html += '<div class="group-title"><span class="part-dot"></span>Saved foods (' + myFoods.length + ')</div>';
   if (!myFoods.length) {
     html += '<div class="empty">No custom foods yet.<br>Add your first one above.</div>';
   }
   myFoods.forEach(function (f) {
-    html += '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
+    html += '<div class="meal-row"><div class="mn food-edit" data-food-edit="' + f.id + '"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
       '<span>' + foodValueLine(f) + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
       '<button class="mini-btn" data-food-add="' + f.id + '">Add to meal</button>' +
       '<button class="del-btn" data-food-del="' + f.id + '" aria-label="Delete">×</button></div>';
@@ -2653,9 +2659,26 @@ function renderFoods() {
     var fib = parseFloat(document.getElementById('foodFib').value) || 0;
     var sug = parseFloat(document.getElementById('foodSug').value) || 0;
     if (!name) { toast('Enter a food name'); return; }
-    saveMyFood(name, cal, pro, true, fib, sug);
-    toast(name + ' saved to My Foods');
+    if (editingFood) {
+      var clash = null;
+      myFoods.forEach(function (f) { if (f.id !== editingFood.id && normFoodName(f.name) === normFoodName(name)) clash = f; });
+      if (clash) { toast('A food with that name already exists'); return; }
+      /* Edit mode: the form shows the current values, so what is saved is
+         the new state — a blanked field clears that value. */
+      editingFood.name = name; editingFood.cal = Math.round(cal); editingFood.pro = Math.round(pro * 10) / 10; editingFood.fib = Math.round(fib * 10) / 10; editingFood.sugar = Math.round(sug * 10) / 10;
+      lsSet('myfoods', myFoods);
+      editingFoodId = null;
+      toast(name + ' updated');
+    } else {
+      saveMyFood(name, cal, pro, true, fib, sug);
+      toast(name + ' saved to My Foods');
+    }
     render();
+  });
+  var cancelBtn = document.getElementById('foodCancelEdit');
+  if (cancelBtn) cancelBtn.addEventListener('click', function () { editingFoodId = null; render(); });
+  mainEl.querySelectorAll('[data-food-edit]').forEach(function (b) {
+    b.addEventListener('click', function () { editingFoodId = b.getAttribute('data-food-edit'); render(); window.scrollTo(0, 0); });
   });
   mainEl.querySelectorAll('[data-food-del]').forEach(function (b) {
     b.addEventListener('click', function () { deleteMyFood(b.getAttribute('data-food-del')); toast('Food deleted'); render(); });
