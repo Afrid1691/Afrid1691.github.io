@@ -484,6 +484,9 @@ button.circle:active{border-color:var(--accent);}
 .trk-med{display:flex; align-items:center; gap:8px; padding:0 2px 2px; margin:-4px 0 0;}
 .trk-med .tm-time{width:96px; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:7px 8px; font-size:16px; font-weight:800; color-scheme:dark;}
 .meal-time{width:82px; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:3px 6px; font-size:16px; font-weight:700; color-scheme:dark; vertical-align:middle;}
+.serv-step{display:inline-flex; align-items:center; gap:3px; vertical-align:middle;}
+.step-btn{width:32px; height:32px; border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:8px; font-size:18px; font-weight:800; line-height:1; padding:0; flex:0 0 auto;}
+.serv-n{min-width:24px; text-align:center; font-weight:800; color:var(--text);}
 .trk-med .tm-note{color:var(--muted2); font-size:12px; font-weight:700;}
 .trk-supp{display:flex; gap:16px; flex-wrap:wrap; padding:12px 2px 0; border-top:1px solid var(--border); margin-top:12px;}
 .trk-next{font-size:13.5px; font-weight:700; line-height:1.5; color:var(--muted); margin-top:11px; padding-top:11px; border-top:1px solid var(--border);}
@@ -1187,8 +1190,12 @@ function dayTotals(k) {
   return t;
 }
 function uid(prefix) { return prefix + Date.now().toString(36) + Math.floor(Math.random() * 999); }
-/* Time taken is stored on every entry (m.time, 'HH:MM', default now, editable
-   in the add flow); the Calendar Reports timing verdict reads it. opts: {time, est, supp}. */
+/* One time per meal: a meal category on a given day has ONE time, shared by
+   all its entries (the header carries it; the Calendar Reports timing
+   verdict reads it). opts: {time, est, supp, fib, sugar, day}. An explicit
+   opts.time sets the WHOLE meal's time; without one, the entry inherits
+   the meal's time, else now. Duplicates merge: same day + category + food
+   name adds servings/totals to the existing row instead of a second row. */
 function nowHHMM(d) {
   d = d || new Date();
   function p(n) { return (n < 10 ? '0' : '') + n; }
@@ -1198,11 +1205,38 @@ function addMeal(cat, name, cal, pro, servings, opts) {
   opts = opts || {};
   var k = opts.day || homeKey(); /* the day Home is showing — today, unless a past day was opened from the Calendar */
   if (!mealsByDay[k]) mealsByDay[k] = [];
-  var entry = { id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro * 10) / 10, sugar: Math.round((opts.sugar || 0) * 10) / 10, servings: servings || 1, ts: Date.now(), time: opts.time || nowHHMM(), est: !!opts.est, supp: opts.supp || null };
+  servings = servings || 1;
+  /* An explicit time sets the WHOLE meal's time; without one, the new
+     entry inherits the meal's time, else now. */
+  var time;
+  if (opts.time) {
+    time = opts.time;
+    mealsByDay[k].forEach(function (m) { if (m.cat === cat) m.time = time; });
+  } else {
+    time = mealCatTime(cat, k) || nowHHMM();
+  }
+  /* Merge duplicates: same day + category + food name adds to the
+     existing row instead of creating a second one. */
+  var norm = normFoodName(name);
+  var existing = null;
+  mealsByDay[k].forEach(function (m) { if (!existing && m.cat === cat && normFoodName(m.name) === norm) existing = m; });
+  if (existing) {
+    var oldFib = (existing.fib != null) ? existing.fib : entryFiber(existing);
+    existing.servings = (existing.servings || 1) + servings;
+    existing.cal += Math.round(cal);
+    existing.pro = Math.round((existing.pro + pro) * 10) / 10;
+    existing.sugar = Math.round(((existing.sugar || 0) + (opts.sugar || 0)) * 10) / 10;
+    if (opts.fib != null) existing.fib = Math.round((oldFib + opts.fib) * 10) / 10;
+    lsSet('meals', mealsByDay);
+    pulseRings = true;
+    return existing;
+  }
+  var entry = { id: uid('m'), cat: cat, name: name, cal: Math.round(cal), pro: Math.round(pro * 10) / 10, sugar: Math.round((opts.sugar || 0) * 10) / 10, servings: servings, ts: Date.now(), time: time, est: !!opts.est, supp: opts.supp || null };
   if (opts.fib != null) entry.fib = Math.round(opts.fib * 10) / 10; /* fiber snapshot (total); older entries fall back to the My Foods lookup */
   mealsByDay[k].push(entry);
   lsSet('meals', mealsByDay);
   pulseRings = true;
+  return entry;
 }
 function deleteMeal(id, k) {
   k = k || todayKey();
@@ -1215,6 +1249,41 @@ function updateMealTime(id, time, k) {
   k = k || todayKey();
   (mealsByDay[k] || []).forEach(function (m) { if (m.id === id) m.time = time; });
   lsSet('meals', mealsByDay);
+}
+/* One time per meal: the shared time of a day+category (first entry's
+   time), and the setter that applies one time to the whole meal. */
+function mealCatTime(cat, k) {
+  k = k || todayKey();
+  var found = null;
+  (mealsByDay[k] || []).forEach(function (m) { if (!found && m.cat === cat && m.time) found = m.time; });
+  return found;
+}
+function setMealCatTime(cat, time, k) {
+  k = k || todayKey();
+  if (!time) return;
+  (mealsByDay[k] || []).forEach(function (m) { if (m.cat === cat) m.time = time; });
+  lsSet('meals', mealsByDay);
+}
+/* Servings stepper on a logged row: +1 / -1 rescaling totals from
+   per-serving values (same math as the edit modal). - at 1 deletes the
+   entry instead. Returns false when the entry is gone. */
+function stepServings(id, dir, k) {
+  k = k || todayKey();
+  var m = null;
+  (mealsByDay[k] || []).forEach(function (x) { if (x.id === id) m = x; });
+  if (!m) return false;
+  var serv0 = m.servings || 1;
+  var ns = serv0 + dir;
+  if (ns <= 0) { deleteMeal(id, k); toast('Removed'); return true; }
+  var perCal = m.cal / serv0, perPro = m.pro / serv0, perSug = (m.sugar || 0) / serv0;
+  var perFib = entryFiber(m) / serv0;
+  m.servings = ns;
+  m.cal = Math.round(perCal * ns);
+  m.pro = Math.round(perPro * ns * 10) / 10;
+  m.sugar = Math.round(perSug * ns * 10) / 10;
+  m.fib = Math.round(perFib * ns * 10) / 10;
+  lsSet('meals', mealsByDay);
+  return true;
 }
 function addWater(ml) {
   var k = todayKey();
@@ -2741,10 +2810,11 @@ function renderToday() {
     if (!catMeals.length) return;
     var catCal = 0, catPro = 0;
     catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
-    html += '<div class="cat-label">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein</div>';
+    var catTime = catMeals.length && catMeals[0].time ? catMeals[0].time : null;
+    html += '<div class="cat-label">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein' + (catTime ? (isToday ? ' · <input type="time" class="meal-time" data-meal-cat-time="' + cat + '" data-meal-day="' + k + '" value="' + esc(catTime) + '" aria-label="Time taken">' : ' · ' + fmtTime12(catTime)) : '') + '</div>';
     catMeals.forEach(function (m) {
       html += '<div class="meal-row"><div class="mn food-edit" data-meal-edit="' + m.id + '" data-meal-day="' + k + '"><b>' + esc(m.name) + (m.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
-        '<span>' + (m.servings > 1 ? m.servings + ' servings · ' : '') + fmtNum(m.pro) + ' g protein' + (m.sugar > 0 ? ' · ' + fmtNum(m.sugar) + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + k + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</span></div>' +
+        '<span>' + (isToday ? '<span class="serv-step"><button class="step-btn" data-serv-dec="' + m.id + '" data-meal-day="' + k + '" aria-label="One less serving">\u2212</button><span class="serv-n">' + (Math.round((m.servings || 1) * 10) / 10) + '</span><button class="step-btn" data-serv-inc="' + m.id + '" data-meal-day="' + k + '" aria-label="One more serving">+</button></span> · ' : (m.servings > 1 ? m.servings + ' servings · ' : '')) + fmtNum(m.pro) + ' g protein' + (m.sugar > 0 ? ' · ' + fmtNum(m.sugar) + ' g sugar' : '') + '</span></div>' +
         '<div class="mc">' + m.cal + ' cal</div>' +
         (isToday ? '<button class="del-btn" data-meal-del="' + m.id + '" aria-label="Delete">×</button>' : '') + '</div>';
     });
@@ -2834,12 +2904,18 @@ function renderToday() {
   });
   mainEl.querySelectorAll('[data-meal-edit]').forEach(function (b) {
     b.addEventListener('click', function (e) {
-      if (e.target && e.target.tagName === 'INPUT') return; /* the time field inside the row edits the time, not the meal */
+      if (e.target && (e.target.tagName === 'INPUT' || (e.target.closest && e.target.closest('[data-serv-inc],[data-serv-dec]')))) return; /* stepper buttons inside the row are their own controls, not the edit modal */
       openMealEditModal(b.getAttribute('data-meal-edit'), b.getAttribute('data-meal-day'));
     });
   });
-  mainEl.querySelectorAll('[data-meal-time]').forEach(function (inp) {
-    inp.addEventListener('change', function () { if (inp.value) { updateMealTime(inp.getAttribute('data-meal-time'), inp.value, inp.getAttribute('data-meal-day')); toast('Time updated'); } });
+  mainEl.querySelectorAll('[data-meal-cat-time]').forEach(function (inp) {
+    inp.addEventListener('change', function () { if (inp.value) { setMealCatTime(inp.getAttribute('data-meal-cat-time'), inp.value, inp.getAttribute('data-meal-day')); toast('Time updated for the whole meal'); render(); } });
+  });
+  mainEl.querySelectorAll('[data-serv-inc]').forEach(function (b) {
+    b.addEventListener('click', function (e) { e.stopPropagation(); if (stepServings(b.getAttribute('data-serv-inc'), 1, b.getAttribute('data-meal-day'))) render(); });
+  });
+  mainEl.querySelectorAll('[data-serv-dec]').forEach(function (b) {
+    b.addEventListener('click', function (e) { e.stopPropagation(); if (stepServings(b.getAttribute('data-serv-dec'), -1, b.getAttribute('data-meal-day'))) render(); });
   });
   mainEl.querySelectorAll('[data-add-meal]').forEach(function (b) {
     b.addEventListener('click', function () { openMealModal(null, k); });
@@ -3304,10 +3380,10 @@ function openDaySheet(key) {
         if (!catMeals.length) return;
         var catCal = 0, catPro = 0;
         catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
-        html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein</div>';
+        html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein' + (catMeals.length && catMeals[0].time ? ' · ' + fmtTime12(catMeals[0].time) : '') + '</div>';
         catMeals.forEach(function (m) {
           html += '<div class="daymeal food-edit" data-meal-edit="' + m.id + '" data-meal-day="' + key + '"><div class="dm-top"><b>' + esc(m.name) + '</b><span>' + m.cal + ' cal</span></div>' +
-            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + fmtNum(m.pro) + ' g protein' + (m.sugar > 0 ? ' · ' + fmtNum(m.sugar) + ' g sugar' : '') + (m.time ? ' · <input type="time" class="meal-time" data-meal-time="' + m.id + '" data-meal-day="' + key + '" value="' + esc(m.time) + '" aria-label="Time taken">' : '') + '</div>' +
+            '<div class="dm-sub">' + (m.servings > 1 ? m.servings + ' servings · ' : '') + fmtNum(m.pro) + ' g protein' + (m.sugar > 0 ? ' · ' + fmtNum(m.sugar) + ' g sugar' : '') + '</div>' +
             '<div class="daybar"><i style="width:' + Math.max(4, Math.round(m.cal / maxCal * 100)) + '%"></i></div></div>';
         });
       });
@@ -3347,9 +3423,6 @@ function openDaySheet(key) {
   html += '<div class="actions"><button class="btn primary" id="dayClose" style="flex:1">Done</button></div>' +
     '</div></div>';
   modalRoot.innerHTML = html;
-  modalRoot.querySelectorAll('[data-meal-time]').forEach(function (inp) {
-    inp.addEventListener('change', function () { if (inp.value) { updateMealTime(inp.getAttribute('data-meal-time'), inp.value, inp.getAttribute('data-meal-day')); toast('Time updated'); } });
-  });
   modalRoot.querySelectorAll('[data-meal-edit]').forEach(function (b) {
     b.addEventListener('click', function (e) {
       if (e.target && e.target.tagName === 'INPUT') return; /* the time field inside the row edits the time, not the meal */
@@ -3771,7 +3844,7 @@ function openMealModal(prefCat, dayKey) {
           return '<button data-cat="' + c + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' + c + '</button>';
         }).join('') +
       '</div>' +
-      '<div class="ob-field" style="margin-bottom:12px"><label>Time taken</label><input type="time" id="mealTime" value="' + nowHHMM() + '"></div>' +
+      '<div class="ob-field" style="margin-bottom:12px"><label>Time taken</label><input type="time" id="mealTime" value="' + esc(mealCatTime(selCat, dayKey) || nowHHMM()) + '"></div>' +
       '<input class="search-inp" id="foodSearch" placeholder="Search your foods…">' +
       '<div id="foodList">' + foodRows() + '</div>' +
       '<div id="offList"></div>' +
@@ -3808,6 +3881,8 @@ function openMealModal(prefCat, dayKey) {
     btn.addEventListener('click', function () {
       selCat = btn.getAttribute('data-cat');
       document.getElementById('mealCats').querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      var mt = document.getElementById('mealTime');
+      if (mt) mt.value = mealCatTime(selCat, dayKey) || nowHHMM();
     });
   });
   document.getElementById('foodSearch').addEventListener('input', function () {
@@ -3900,14 +3975,14 @@ function openMealEditModal(id, dayKey) {
       '<div class="ob-field"><label>Food</label><input type="text" id="editMealName" value="' + esc(m.name) + '"></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Servings</label><input type="text" inputmode="decimal" id="editMealServ" value="' + m.servings + '"></div>' +
-        '<div class="ob-field"><label>Time taken</label><input type="time" id="editMealTime" value="' + esc(m.time || '') + '"></div></div>' +
+        '<div class="ob-field"><label>Time taken</label><input type="time" id="editMealTime" value="' + esc(mealCatTime(selCat, dayKey) || m.time || '') + '"></div></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Calories</label><input type="number" inputmode="numeric" id="editMealCal" value="' + m.cal + '"></div>' +
         '<div class="ob-field"><label>Protein (g)</label><input type="text" inputmode="decimal" id="editMealPro" value="' + m.pro + '"></div></div>' +
       '<div class="ob-row">' +
         '<div class="ob-field"><label>Fiber (g)</label><input type="text" inputmode="decimal" id="editMealFib" value="' + (fibNow > 0 ? fmtNum(fibNow) : '') + '"></div>' +
         '<div class="ob-field"><label>Sugar (g)</label><input type="text" inputmode="decimal" id="editMealSug" value="' + ((m.sugar || 0) > 0 ? m.sugar : '') + '"></div></div>' +
-      '<div class="fineprint" style="margin-bottom:12px">Changing servings rescales the values above. Changes here apply to this meal only.</div>' +
+      '<div class="fineprint" style="margin-bottom:12px">Changing servings rescales the values above. The time you set applies to the whole meal — every food in it.</div>' +
       '<div class="actions"><button class="btn primary" id="editMealSave">Save changes</button>' +
       '<button class="btn" id="editMealDel">Delete</button>' +
       '<button class="btn" id="editMealCancel">Cancel</button></div>' +
@@ -3916,6 +3991,8 @@ function openMealEditModal(id, dayKey) {
     btn.addEventListener('click', function () {
       selCat = btn.getAttribute('data-cat');
       document.getElementById('editMealCats').querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      var te = document.getElementById('editMealTime');
+      if (te) te.value = mealCatTime(selCat, dayKey) || m.time || ''; /* moving to another meal joins that meal's time */
     });
   });
   document.getElementById('editMealServ').addEventListener('input', function () {
@@ -3937,8 +4014,9 @@ function openMealEditModal(id, dayKey) {
     m.pro = Math.round((parseFloat(document.getElementById('editMealPro').value) || 0) * 10) / 10;
     m.fib = Math.round((parseFloat(document.getElementById('editMealFib').value) || 0) * 10) / 10;
     m.sugar = Math.round((parseFloat(document.getElementById('editMealSug').value) || 0) * 10) / 10;
-    m.time = document.getElementById('editMealTime').value || m.time;
-    lsSet('meals', mealsByDay);
+    var newTime = document.getElementById('editMealTime').value || m.time;
+    if (newTime) setMealCatTime(selCat, newTime, dayKey); /* the time applies to the whole meal, not just this food */
+    else lsSet('meals', mealsByDay);
     modalRoot.innerHTML = '';
     toast('Meal updated');
     render();
@@ -4014,7 +4092,7 @@ function openSmartMealModal(prefCat, dayKey) {
           return '<button data-cat="' + c + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' + c + '</button>';
         }).join('') +
       '</div>' +
-      '<div class="ob-field" style="margin-bottom:12px"><label>Time taken</label><input type="time" id="smartTime" value="' + nowHHMM() + '"></div>' +
+      '<div class="ob-field" style="margin-bottom:12px"><label>Time taken</label><input type="time" id="smartTime" value="' + esc(mealCatTime(selCat, dayKey) || nowHHMM()) + '"></div>' +
       '<div class="ob-field"><label>What did you eat?</label><textarea id="smartText" rows="3" placeholder="e.g. grilled chicken and rice" style="width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px;font-size:16px;font-weight:600;font-family:inherit;resize:vertical"></textarea></div>' +
       '<div class="actions"><button class="btn" id="smartCancel">Cancel</button><button class="btn primary" id="smartParse">Parse meal</button></div>' +
       '<div id="smartResults" style="margin-top:14px"></div>' +
@@ -4023,6 +4101,8 @@ function openSmartMealModal(prefCat, dayKey) {
     btn.addEventListener('click', function () {
       selCat = btn.getAttribute('data-cat');
       document.getElementById('smartCats').querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      var st = document.getElementById('smartTime');
+      if (st) st.value = mealCatTime(selCat, dayKey) || nowHHMM();
       if (parsed) renderConfirm();
     });
   });
