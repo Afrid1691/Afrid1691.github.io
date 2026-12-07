@@ -498,6 +498,17 @@ button.circle:active{border-color:var(--accent);}
 .smart-item input{width:64px; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:8px 6px; font-size:14px; font-weight:800; text-align:center; -moz-appearance:textfield; appearance:textfield;}
 .smart-item input::-webkit-outer-spin-button,.smart-item input::-webkit-inner-spin-button{-webkit-appearance:none;}
 .smart-item .si-unknown{color:#ff8f8f; font-size:12px; font-weight:800; white-space:nowrap;}
+/* Faster logging (v46): inline one-line log box + "Same as yesterday" rows. */
+.quick-log{background:var(--card); border:1px solid var(--border); border-radius:13px; padding:11px; margin-top:10px;}
+.quick-log .ql-row{display:flex; gap:8px;}
+.quick-log .ql-row input{flex:1; min-width:0; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:11px 12px; font-size:15px; font-weight:600; font-family:inherit;}
+.quick-log .cat-pills{margin:10px 0 0;}
+.quick-log .cat-pills button{padding:7px 12px; font-size:12.5px;}
+.quick-log .smart-item{margin-top:10px;}
+.yday-row{display:flex; align-items:center; gap:8px; background:var(--card); border:1px dashed var(--border); border-radius:12px; padding:10px 11px; margin-bottom:8px;}
+.yday-row .mn{flex:1; min-width:0;}
+.yday-row .mn b{display:block; font-size:14px;}
+.yday-row .mn span{color:var(--muted); font-size:12px; font-weight:700;}
 
 /* ---------- Profile & onboarding ---------- */
 .ob-field{margin-bottom:16px;}
@@ -2145,6 +2156,84 @@ function switchTab(t) {
   window.scrollTo(0, 0);
 }
 
+/* ---------- Faster logging (v46) ---------- */
+/* One-line log box + "Same as yesterday" copy. Inline state lives here
+   because renderToday() rebuilds innerHTML on every render. */
+var inlineSmartText = '';
+var inlineSmartCat = null; /* null = default to the current meal window */
+var inlineSmartParsed = null;
+function escAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function yesterdayKey() { var d = new Date(); d.setDate(d.getDate() - 1); return dateKey(d); }
+/* Copy one category's yesterday entries into today. Returns how many were
+   copied; 0 when yesterday had none or today already has that category. */
+function copyYesterdayCat(cat, k) {
+  var items = dayMeals(yesterdayKey()).filter(function (m) { return m.cat === cat; });
+  if (!items.length) return 0;
+  if (dayMeals(k).some(function (m) { return m.cat === cat; })) return 0;
+  items.forEach(function (m) {
+    addMeal(cat, m.name, m.cal, m.pro, m.servings || 1, { fib: m.fib, sugar: m.sugar || 0, est: !!m.est, day: k });
+  });
+  return items.length;
+}
+/* Save already-parsed inline items to a category (same per-item handling as
+   the "Log by text" modal: unknown items join My Foods, never built-ins). */
+function saveInlineItems(items, selCat, k) {
+  items.forEach(function (it) {
+    addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { est: !!it.est || !it.known, sugar: (it.food ? (it.food.sugar || 0) * (it.qty || 1) : 0), day: k });
+    if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true, it.fib || 0, it.sugar || 0);
+    else if (it.mine && it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib * 10) / 10; lsSet('myfoods', myFoods); }
+  });
+  return items.length;
+}
+/* Copy rows: one per meal category with nothing logged today but items
+   yesterday — a starting point the user edits, never a finished meal. */
+function copyYesterdayHTML(k) {
+  var yMeals = dayMeals(yesterdayKey());
+  if (!yMeals.length) return '';
+  var todayMeals = dayMeals(k);
+  var html = '';
+  MEAL_CATS.forEach(function (cat) {
+    var yCat = yMeals.filter(function (m) { return m.cat === cat; });
+    if (!yCat.length) return;
+    if (todayMeals.some(function (m) { return m.cat === cat; })) return; /* already logged — never duplicate */
+    var names = yCat.map(function (m) { return (m.servings > 1 ? m.servings + ' × ' : '') + m.name; }).join(', ');
+    var cal = 0; yCat.forEach(function (m) { cal += m.cal; });
+    html += '<div class="yday-row"><div class="mn"><b>Yesterday’s ' + cat + '</b><span>' + esc(names) + ' · ' + fmtNum(cal) + ' cal</span></div>' +
+      '<button class="mini-btn primary" data-copy-yday="' + cat + '">Copy</button></div>';
+  });
+  return html;
+}
+/* Inline one-line log box: type a whole meal, check the parsed items, save.
+   Same confirm-then-save safety as the "Log by text" modal — nothing is
+   saved until the user taps Save. */
+function inlineQuickLogHTML() {
+  var selCat = inlineSmartCat || currentMealCat();
+  var html = '<div class="quick-log">' +
+    '<div class="ql-row"><input type="text" id="quickLogText" placeholder="2 eggs, 2 chapati, coffee" value="' + escAttr(inlineSmartText) + '">' +
+    '<button class="btn primary" id="quickLogBtn">Log</button></div>' +
+    '<div class="cat-pills">' + MEAL_ORDER.map(function (c) {
+      var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c, todayKey()) ? ' locked' : '');
+      return '<button data-ql-cat="' + c + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' + c + '</button>';
+    }).join('') + '</div>';
+  if (inlineSmartParsed && inlineSmartParsed.length) {
+    var tot = { cal: 0, pro: 0, missing: 0 };
+    inlineSmartParsed.forEach(function (it) { if (it.cal != null) { tot.cal += it.cal; tot.pro += it.pro; } else tot.missing++; });
+    html += inlineSmartParsed.map(function (it, i) {
+      return '<div class="smart-item"><div class="si-name"><b>' + esc(it.name) + (it.mine ? '<span class="myfood-tag">My Foods</span>' : '') + (it.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
+        '<span>' + (it.known ? it.qty + ' × ' + esc(it.food.unit || '1 serving') : 'not found — enter calories or add it in the Foods tab') + '</span></div>' +
+        '<input type="number" inputmode="numeric" min="0" data-inline-cal="' + i + '" value="' + (it.cal != null ? Math.round(it.cal) : '') + '" placeholder="kcal">' +
+        '<input type="number" inputmode="numeric" min="0" data-inline-pro="' + i + '" value="' + (it.pro != null ? Math.round(it.pro * 10) / 10 : '') + '" placeholder="protein">' +
+        '<input type="number" inputmode="numeric" min="0" data-inline-fib="' + i + '" value="' + (it.food && it.food.fib ? it.food.fib : '') + '" placeholder="fiber">' +
+        (it.cal == null ? '<span class="si-unknown">calories needed</span>' : '') +
+        '</div>';
+    }).join('');
+    html += '<div class="tot-row"><span class="tl">Parsed total</span><span class="tv">' + Math.round(tot.cal) + ' cal <small>· ' + fmtNum(tot.pro) + ' g protein</small></span></div>' +
+      (tot.missing ? '<div class="fineprint" style="color:#ff8f8f">Fill in calories for every item before saving — your estimate is fine, it is marked as one.</div>' : '') +
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="quickLogClear">Clear</button><button class="btn primary" id="quickLogSave" style="flex:1">Save to ' + selCat + '</button></div>';
+  }
+  return html + '</div>';
+}
+
 /* ============================== RENDER: TODAY ============================== */
 var MEAL_CATS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 var MEAL_COLORS = { Breakfast: '#E5322D', Lunch: '#ff8a3d', Dinner: '#8b5cf6', Snack: '#3aa0ff' };
@@ -2582,6 +2671,7 @@ function medsCardHTML(k) {
 function renderToday() {
   var k = homeKey();
   var isToday = k === todayKey();
+  if (!isToday) { inlineSmartText = ''; inlineSmartCat = null; inlineSmartParsed = null; } /* inline log box is Today-only */
   var t = dayTotals(k);
   var calDiff = t.cal - targets.cal;
   var w = dayWater(k);
@@ -2659,6 +2749,7 @@ function renderToday() {
     '<span class="tv">' + fmtNum(t.cal) + ' cal <small>· ' + fmtNum(t.pro) + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</small></span></div>' +
     '<div class="status-line ' + (calDiff > 0 ? 'over' : 'under') + '">' +
     (calDiff > 0 ? calDiff + ' cal over your ' + targets.cal + ' target' : (-calDiff) + ' cal left of your ' + targets.cal + ' target') + '</div>' +
+    (isToday ? copyYesterdayHTML(k) + inlineQuickLogHTML() : '') +
     '<button class="add-btn" data-add-meal>+ Add meal</button>' +
     '<button class="add-btn" data-smart-open>+ Log by text</button>';
 
@@ -2804,6 +2895,49 @@ function renderToday() {
   });
   mainEl.querySelectorAll('[data-smart-open]').forEach(function (b) {
     b.addEventListener('click', function () { openSmartMealModal(null, k); });
+  });
+  mainEl.querySelectorAll('[data-copy-yday]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cat = b.getAttribute('data-copy-yday');
+      var n = copyYesterdayCat(cat, k);
+      if (!n) { toast(cat + ' already has items today'); return; }
+      toast(cat + ' copied from yesterday — tap any item to change it');
+      render();
+    });
+  });
+  var qlText = document.getElementById('quickLogText');
+  if (qlText) qlText.addEventListener('input', function () { inlineSmartText = qlText.value; });
+  var qlBtn = document.getElementById('quickLogBtn');
+  if (qlBtn) qlBtn.addEventListener('click', function () {
+    var el = document.getElementById('quickLogText');
+    var text = el ? el.value : inlineSmartText;
+    if (!text || !text.trim()) { toast('Type what you ate first'); return; }
+    inlineSmartText = text;
+    inlineSmartParsed = parseSmartMeal(text);
+    render();
+  });
+  mainEl.querySelectorAll('[data-ql-cat]').forEach(function (b) {
+    b.addEventListener('click', function () { inlineSmartCat = b.getAttribute('data-ql-cat'); render(); });
+  });
+  var qlClear = document.getElementById('quickLogClear');
+  if (qlClear) qlClear.addEventListener('click', function () { inlineSmartText = ''; inlineSmartCat = null; inlineSmartParsed = null; render(); });
+  var qlSave = document.getElementById('quickLogSave');
+  if (qlSave) qlSave.addEventListener('click', function () {
+    var selCat = inlineSmartCat || currentMealCat();
+    if (!mealUnlocked(selCat, k)) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
+    if (!inlineSmartParsed || !inlineSmartParsed.length) return;
+    inlineSmartParsed.forEach(function (it, i) {
+      var calEl = mainEl.querySelector('[data-inline-cal="' + i + '"]');
+      var proEl = mainEl.querySelector('[data-inline-pro="' + i + '"]');
+      var fibEl = mainEl.querySelector('[data-inline-fib="' + i + '"]');
+      it.cal = calEl ? parseFloat(calEl.value) || 0 : 0;
+      it.pro = proEl ? parseFloat(proEl.value) : 0;
+      it.fib = fibEl ? parseFloat(fibEl.value) || 0 : 0;
+    });
+    saveInlineItems(inlineSmartParsed, selCat, k);
+    toast('Meal saved to ' + selCat);
+    inlineSmartText = ''; inlineSmartCat = null; inlineSmartParsed = null;
+    render();
   });
 }
 
