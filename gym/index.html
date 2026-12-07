@@ -253,6 +253,10 @@ button.circle:active{border-color:var(--accent);}
 .circle.resting{border-color:var(--blue);}
 .circle.resting .big{color:#7cc4ff;}
 .circle.done{border-color:var(--green);}
+.circle.paused{border-color:var(--accent2);}
+.circle.paused .big{color:var(--accent2);}
+.rest-row{display:flex; gap:8px; align-items:center; justify-content:center; margin:2px 0 14px;}
+.rest-reset{border:1px solid var(--border); background:var(--card2); color:var(--muted); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:800;}
 .log-inputs{display:flex; gap:10px; align-items:stretch;}
 .field{flex:1;}
 .field label{display:block; font-size:11.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin-bottom:6px;}
@@ -719,7 +723,8 @@ main.anim>*{animation:fadeUp .32s ease both;}
 </nav>
 
 <div class="rest-pill hidden" id="restPill">
-  <span>Rest&nbsp;<span id="restPillTime">60</span>s</span>
+  <span id="restPillLabel">Rest 90s</span>
+  <button id="restPillPause">Pause</button>
   <button id="restPillSkip">Skip</button>
 </div>
 
@@ -884,6 +889,11 @@ var EXERCISES = [
     muscles:'Upper trapezius (traps), levator scapulae, forearms.',
     weightNote:'The bar rides the Smith rails in front of your thighs — the fixed path lets you load the traps heavy and squeeze at the top.',
     steps:['Set the Smith bar at about mid-thigh height and grip it slightly wider than shoulder width, palms down.','Unrack the bar and stand tall with your arms straight, shoulders fully down, core braced.','Shrug your shoulders straight up toward your ears as high as you can — do not roll them.','Hold the top squeeze for a second with your chin level and neck neutral.','Lower slowly back to a full stretch, then repeat without bouncing.'] },
+  { id:'assisted-pullup', name:'Assisted Pull-Up', day:'pull', group:'Lats & Back', part:'Lats — Width',
+    equipment:'Assisted pull-up machine', sets:3, reps:'12-15', rec:100,
+    muscles:'Latissimus dorsi (lats), biceps, teres major, rear deltoids.',
+    weightNote:'The stack is counterweight — it lifts part of your body weight, so a higher stack number means more help. Pick an assistance level that lets you finish 12–15 slow reps, then lower the assistance as you get stronger.',
+    steps:['Set the assistance weight on the stack — more weight means more help — then step onto the foot rails and grip the overhead handles slightly wider than shoulder width, palms facing away.','Place your knees on the pad one at a time and let it lower you until your arms are fully extended, shoulders pulled down away from your ears.','Brace your core and pull your shoulder blades down and back to start the pull, then drive your elbows down toward your ribs.','Pull until your chin clears the bar or your chest reaches the handles, squeezing your lats hard at the top for a second.','Lower slowly back to a full stretch over 2–3 seconds, then repeat without bouncing — reduce the assistance weight over time to progress toward unassisted reps.'] },
   { id:'incline-curl', name:'Incline Dumbbell Curl', day:'pull', group:'Biceps', part:'Long Head',
     equipment:'Dumbbells + incline bench', sets:3, reps:'12-15', rec:20,
     muscles:'Biceps brachii — mainly the long head (the peak).',
@@ -899,6 +909,16 @@ var EXERCISES = [
     muscles:'Brachialis (under the biceps), biceps, forearm extensors.',
     weightNote:'The neutral grip puts the load on the brachialis, which pushes the biceps up and adds arm thickness.',
     steps:['Stand tall with a dumbbell in each hand, palms facing each other.','Curl both dumbbells up, keeping the neutral (hammer) grip the whole way.','Pin your elbows to your sides — do not swing.','Squeeze at the top, then lower slowly to full extension.','You can also alternate arms if you prefer.'] },
+  { id:'concentration-curl', name:'Dumbbell Concentration Curl', day:'pull', group:'Biceps', part:'Peak',
+    equipment:'Dumbbell + flat bench', sets:3, reps:'12-15', rec:15,
+    muscles:'Biceps brachii — the peak, plus brachialis and forearm flexors.',
+    weightNote:'One dumbbell, one arm at a time — the thigh brace removes all momentum, so go light and strict. The classic biceps peak builder.',
+    steps:['Sit on the end of a flat bench with your feet planted wide and flat on the floor, a dumbbell on the floor between your feet.','Pick up the dumbbell with an underhand grip and press the back of your upper arm against the inside of the same-side thigh, arm hanging straight down.','Rest your free hand on your other thigh for balance and keep your chest up — do not round your back.','Curl the dumbbell up toward your shoulder, turning your palm up as you rise, and squeeze your biceps hard at the top.','Lower slowly over 2–3 seconds to a full stretch, finish all reps on one arm, then switch and match them on the other side.'] },
+  { id:'ez-curl', name:'EZ-Bar Curl', day:'pull', group:'Biceps', part:'Long Head',
+    equipment:'EZ-bar', sets:3, reps:'12-15', rec:50,
+    muscles:'Biceps brachii, brachialis, forearm flexors.',
+    weightNote:'The angled EZ-bar grip sits semi-supinated, which is easier on your wrists than a straight bar — the outer bends emphasize the long head, the inner bends the short head.',
+    steps:['Stand tall with your feet shoulder-width apart and hold the EZ-bar in front of your thighs, hands on the angled bends at about shoulder width, palms facing forward.','Pin your elbows to your sides, pull your shoulder blades back slightly, and brace your core.','Curl the bar up toward your shoulders in a smooth arc, keeping your upper arms still — only your forearms move.','Squeeze your biceps hard for a second at the top, when the bar is near chest height and your forearms are close to vertical.','Lower the bar slowly over 2–3 seconds back to full arm extension, then start the next rep from a dead stop without bouncing.'] },
   { id:'wrist-curl', name:'Wrist Curls', day:'pull', group:'Forearms', part:'Flexors',
     equipment:'Barbell or dumbbells + bench', sets:3, reps:'12-15', rec:30,
     muscles:'Forearm flexors — the underside of the forearms.',
@@ -940,6 +960,21 @@ var EXERCISES = [
     muscles:'Gastrocnemius and soleus (calves).',
     weightNote:'The pads rest on your shoulders; the entire load travels through your heels into your calves.',
     steps:['Stand with the balls of your feet on the platform edge, shoulders under the pads.','Lower your heels below platform level for a deep stretch.','Press up onto your toes as high as possible.','Pause and squeeze for a full second at the top.','Lower slowly — take about 2 seconds on the way down.'] },
+  { id:'leg-extension', name:'Leg Extension', day:'legs', group:'Legs', part:'Quads',
+    equipment:'Leg extension machine', sets:3, reps:'12-15', rec:80,
+    muscles:'Quadriceps — all four heads (rectus femoris, vastus lateralis, vastus medialis, vastus intermedius).',
+    weightNote:'The stack drives the padded lever up from your shins — the quads straighten your knees against it, with no help from your hips or back. The most isolated quad move in the gym.',
+    steps:['Sit in the machine with your back flat against the pad and adjust the seat so your knees line up with the machine pivot.','Set the ankle pad low on your shins, just above your feet, and grip the side handles to keep your hips pinned to the seat.','Extend your knees smoothly until your legs are nearly straight — do not kick or swing the weight up.','Squeeze your quads hard for a second at the top, toes pulled up toward your shins.','Lower the pad slowly over 2–3 seconds until your knees are bent to about 90°, stopping just short of letting the stack rest.'] },
+  { id:'db-walking-lunge', name:'Dumbbell Walking Lunge', day:'legs', group:'Legs', part:'Quads',
+    equipment:'Dumbbells + open floor', sets:3, reps:'12-15', rec:30,
+    muscles:'Quadriceps and gluteus maximus, with hamstrings, adductors and calves helping.',
+    weightNote:'One dumbbell per hand at your sides — each step loads one leg at a time. The median lifter uses about 45 lb per dumbbell for 10 reps; start lighter and own your balance first.',
+    steps:['Stand tall with a dumbbell in each hand at your sides, feet hip-width apart, with a clear lane of floor ahead of you.','Take a long step forward and lower straight down until your back knee is just above the floor and your front thigh is about parallel.','Keep your front heel flat on the floor, your front knee tracking over your toes, and your torso tall.','Push through your whole front foot to stand, and swing your back foot straight through into the next step.','Alternate legs and count reps per leg — 12–15 steps on each side is one set.'] },
+  { id:'smith-hip-thrust', name:'Smith Machine Hip Thrust', day:'legs', group:'Legs', part:'Glutes',
+    equipment:'Smith machine + flat bench + bar pad', sets:3, reps:'12-15', rec:135,
+    muscles:'Gluteus maximus, with hamstrings, adductors and core stabilizing.',
+    weightNote:'The bar sits across your hip crease on fixed rails — your glutes drive your hips up to a straight line from shoulders to knees. Hip thrusts show more than double the glute activation of back squats.',
+    steps:['Slide a flat bench into the Smith machine so its long edge runs parallel to the bar, and set the bar low with a pad on it.','Sit on the floor with your upper back against the bench edge, just under your shoulder blades, and your hip crease directly under the bar.','Roll the bar over your hips, twist to unrack it, and plant your feet flat, hip-width apart, so your shins are vertical at the top.','Tuck your chin, keep your ribs down, and drive through your heels until your torso and thighs form a straight line.','Squeeze your glutes hard for a second at the top, then lower slowly until your hips are just above the floor.'] },
   { id:'cable-crunch', name:'Cable Crunch', day:'legs', group:'Core/Abs', part:'Upper Abs',
     equipment:'Cable machine + rope attachment', sets:3, reps:'12-15', rec:50,
     muscles:'Rectus abdominis — mainly the upper abs.',
@@ -1007,7 +1042,7 @@ var session = lsGet('session', null);         // {day, start, weights:{id:lb}, l
 
 var ui = { tab: 'today', view: 'days', day: 'push', favOnly: false, showHistory: false, progEx: null };
 var detail = null;        // {id, tab, paused, sets:[{w,r}]}
-var rest = { endAt: 0, timer: null };
+var rest = { endAt: 0, timer: null, total: 90, leftMs: 0, paused: false, done: false };
 
 function isFav(id) { return favs.indexOf(id) >= 0; }
 function toggleFav(id) {
@@ -1207,6 +1242,22 @@ function suggestedWaterGoal() {
 var MEAL_UNLOCK = { Breakfast: 360, Lunch: 720, Snack: 960, Dinner: 1200 }; /* 6:00, 12:00, 16:00, 20:00 */
 var MEAL_UNLOCK_LABEL = { Breakfast: '6:00 AM', Lunch: '12:00 PM', Snack: '4:00 PM', Dinner: '8:00 PM' };
 var MEAL_ORDER = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
+/* Meal windows (start–end, minutes from midnight): Breakfast 6–10 AM,
+   Lunch 12–3 PM, Snack 4–6 PM, Dinner 8–10:30 PM. */
+var MEAL_WINDOW = { Breakfast: [360, 600], Lunch: [720, 900], Snack: [960, 1080], Dinner: [1200, 1350] };
+/* The meal for right now: the meal whose window contains the current time,
+   or the meal whose window most recently ended today (a late add belongs to
+   the meal just eaten, not to Breakfast); before the first window, Breakfast. */
+function currentMealCat() {
+  var now = nowMins();
+  for (var i = 0; i < MEAL_ORDER.length; i++) {
+    var w = MEAL_WINDOW[MEAL_ORDER[i]];
+    if (now >= w[0] && now < w[1]) return MEAL_ORDER[i];
+  }
+  var last = 'Breakfast';
+  MEAL_ORDER.forEach(function (c) { if (now >= MEAL_WINDOW[c][1]) last = c; });
+  return last;
+}
 var SKIP_GROUPS = { pork: ['pork'], beef: ['beef'], chicken: ['chicken', 'turkey'], fish: ['fish', 'seafood'], eggs: ['eggs'], dairy: ['dairy'] };
 var SKIP_LABELS = { pork: 'Pork', beef: 'Beef', chicken: 'Chicken & turkey', fish: 'Fish & seafood', eggs: 'Eggs', dairy: 'Dairy' };
 /* Name keywords used to hide a custom (My Foods) entry under a preference:
@@ -1487,13 +1538,16 @@ function proteinCoachLine(k) {
   return { good: false, text: 'You need ' + fmtNum(pg - t.pro) + ' g more protein today to hit your ' + pg + ' g goal.' };
 }
 /* The next meal to eat: first unlocked meal with nothing logged yet, else
-   the first unlocked meal. */
+   the meal for right now — never the first unlocked meal, which is always
+   Breakfast once every meal has something logged. */
 function nextMealCat() {
   var k = todayKey();
   for (var i = 0; i < MEAL_ORDER.length; i++) {
     var c = MEAL_ORDER[i];
     if (mealUnlocked(c, k) && mealTotals(c, k).n === 0) return c;
   }
+  var cur = currentMealCat();
+  if (mealUnlocked(cur, k)) return cur;
   for (var j = 0; j < MEAL_ORDER.length; j++) { if (mealUnlocked(MEAL_ORDER[j], k)) return MEAL_ORDER[j]; }
   return 'Snack';
 }
@@ -3957,8 +4011,13 @@ function renderDetail() {
     '<div class="logblock">' +
       '<div class="circles">' +
         '<div class="circle-box"><div class="circle"><div class="big" id="cReps">' + defReps + '</div><div class="small">' + (ex.id === 'farmers-carry' ? 'Steps' : 'Reps') + '</div></div><div class="cap">Target</div></div>' +
-        '<div class="circle-box"><button class="circle" id="cRest"><div class="big" id="cRestBig">60</div><div class="small">Rest sec</div></button><div class="cap">Tap to start rest</div></div>' +
+        '<div class="circle-box"><button class="circle" id="cRest"><div class="big" id="cRestBig">' + rest.total + '</div><div class="small">Rest sec</div></button><div class="cap" id="cRestCap">Tap to start rest</div></div>' +
         '<div class="circle-box"><div class="circle" id="cSets"><div class="big" id="cSetsBig">' + detail.sets.length + '/' + ex.sets + '</div><div class="small">Sets</div></div><div class="cap">Sets done</div></div>' +
+      '</div>' +
+      '<div class="rest-row">' +
+        '<button class="chip' + (rest.total === 60 ? ' on' : '') + '" data-rest-dur="60">60s</button>' +
+        '<button class="chip' + (rest.total === 90 ? ' on' : '') + '" data-rest-dur="90">90s</button>' +
+        '<button class="rest-reset" id="restReset">Reset</button>' +
       '</div>' +
       '<div class="log-inputs">' +
         '<div class="field"><label>Weight (lb)</label><input type="number" inputmode="decimal" id="inW" value="' + w + '"></div>' +
@@ -3994,7 +4053,11 @@ function renderDetail() {
   });
   var inR = document.getElementById('inR');
   inR.addEventListener('input', function () { document.getElementById('cReps').textContent = inR.value || '0'; });
-  document.getElementById('cRest').addEventListener('click', function () { startRest(60); });
+  document.getElementById('cRest').addEventListener('click', restToggle);
+  detailRoot.querySelectorAll('[data-rest-dur]').forEach(function (b) {
+    b.addEventListener('click', function () { setRestDuration(parseInt(b.getAttribute('data-rest-dur'), 10)); });
+  });
+  document.getElementById('restReset').addEventListener('click', resetRest);
   document.getElementById('logSet').addEventListener('click', function () { logSet(ex); });
   paintRest();
 }
@@ -4015,56 +4078,121 @@ function logSet(ex) {
     return '<b>Set ' + (i + 1) + ':</b> ' + (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r;
   }).join(' &nbsp;·&nbsp; ');
   toast('Set ' + detail.sets.length + ' logged');
-  startRest(60);
+  startRest();
 }
 
 /* ============================== REST TIMER ============================== */
-var audioCtx = null;
-function beep() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    var t = audioCtx.currentTime;
-    [0, 0.22, 0.44].forEach(function (off) {
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = 'sine'; o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, t + off);
-      g.gain.exponentialRampToValueAtTime(0.35, t + off + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.18);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(t + off); o.stop(t + off + 0.2);
-    });
-  } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate(200);
-}
+/* Between-set countdown: default 90s, quick-set 60s/90s, Start / Pause /
+   Resume / Reset. Tapping the Rest circle toggles Start → Pause → Resume.
+   On finish the pill shows "Rest over — ready for your next set" until it
+   is dismissed; no sound — a short vibration only. */
 function startRest(sec) {
-  rest.endAt = Date.now() + sec * 1000;
+  if (sec) rest.total = sec;
+  rest.leftMs = rest.total * 1000;
+  rest.endAt = Date.now() + rest.leftMs;
+  rest.paused = false;
+  rest.done = false;
   if (rest.timer) clearInterval(rest.timer);
   rest.timer = setInterval(tickRest, 250);
   tickRest();
 }
-function stopRest() {
+function pauseRest() {
+  if (!rest.endAt || rest.paused) return;
+  rest.leftMs = Math.max(0, rest.endAt - Date.now());
   rest.endAt = 0;
+  rest.paused = true;
   if (rest.timer) clearInterval(rest.timer);
   paintRest();
 }
-function tickRest() {
-  if (!rest.endAt) return;
-  if (Date.now() >= rest.endAt) { stopRest(); beep(); toast('Rest over — next set'); return; }
+function resumeRest() {
+  if (!rest.paused) return;
+  rest.endAt = Date.now() + rest.leftMs;
+  rest.paused = false;
+  if (rest.timer) clearInterval(rest.timer);
+  rest.timer = setInterval(tickRest, 250);
+  tickRest();
+}
+/* Tap the Rest circle: start, pause, resume, or start again once done. */
+function restToggle() {
+  if (rest.done) { startRest(); return; }
+  if (rest.paused) { resumeRest(); return; }
+  if (rest.endAt) { pauseRest(); return; }
+  startRest();
+}
+/* Quick-set: pick the rest length; restarts the timer if one is running. */
+function setRestDuration(sec) {
+  rest.total = sec;
+  if (rest.endAt || rest.paused) { startRest(sec); return; }
+  rest.done = false;
+  paintRest();
+  syncRestChips();
+}
+function stopRest() {
+  rest.endAt = 0;
+  rest.paused = false;
+  rest.done = false;
+  if (rest.timer) clearInterval(rest.timer);
   paintRest();
 }
+function resetRest() { stopRest(); }
+function tickRest() {
+  if (!rest.endAt || rest.paused) return;
+  if (Date.now() >= rest.endAt) {
+    if (rest.timer) clearInterval(rest.timer);
+    rest.endAt = 0;
+    rest.paused = false;
+    rest.done = true;
+    if (navigator.vibrate) navigator.vibrate(200);
+    toast('Rest over — ready for your next set');
+    paintRest();
+    return;
+  }
+  paintRest();
+}
+function restLeftSec() {
+  if (rest.endAt) return Math.max(0, Math.ceil((rest.endAt - Date.now()) / 1000));
+  if (rest.paused) return Math.ceil(rest.leftMs / 1000);
+  return rest.total;
+}
+function syncRestChips() {
+  if (!detail) return;
+  if (!detailRoot || !detailRoot.querySelectorAll) return;
+  detailRoot.querySelectorAll('[data-rest-dur]').forEach(function (b) {
+    b.classList.toggle('on', parseInt(b.getAttribute('data-rest-dur'), 10) === rest.total);
+  });
+}
 function paintRest() {
-  var left = rest.endAt ? Math.max(0, Math.ceil((rest.endAt - Date.now()) / 1000)) : 60;
+  var left = restLeftSec();
   var pill = document.getElementById('restPill');
-  pill.classList.toggle('hidden', !rest.endAt);
-  document.getElementById('restPillTime').textContent = left;
+  if (!pill) return;
+  var active = !!rest.endAt || rest.paused || rest.done;
+  pill.classList.toggle('hidden', !active);
+  var label = document.getElementById('restPillLabel');
+  if (label) label.textContent = rest.done ? 'Rest over — ready for your next set' : 'Rest ' + left + 's';
+  var pauseBtn = document.getElementById('restPillPause');
+  if (pauseBtn) {
+    pauseBtn.classList.toggle('hidden', rest.done);
+    pauseBtn.textContent = rest.paused ? 'Resume' : 'Pause';
+  }
+  var skipBtn = document.getElementById('restPillSkip');
+  if (skipBtn) skipBtn.textContent = rest.done ? 'Done' : 'Skip';
   if (detail) {
-    var big = document.getElementById('cRestBig'), circ = document.getElementById('cRest');
-    if (big) { big.textContent = rest.endAt ? left : 60; }
-    if (circ) { circ.classList.toggle('resting', !!rest.endAt); }
+    var big = document.getElementById('cRestBig'), circ = document.getElementById('cRest'), cap = document.getElementById('cRestCap');
+    if (big) big.textContent = rest.done ? '✓' : left;
+    if (circ) {
+      circ.classList.toggle('resting', !!rest.endAt && !rest.paused);
+      circ.classList.toggle('paused', rest.paused);
+      circ.classList.toggle('done', rest.done);
+    }
+    if (cap) cap.textContent = rest.done ? 'Rest over — ready for your next set' : rest.paused ? 'Paused — tap to resume' : rest.endAt ? 'Resting — tap to pause' : 'Tap to start rest';
   }
 }
-document.getElementById('restPillSkip').addEventListener('click', stopRest);
+document.getElementById('restPillPause').addEventListener('click', function () {
+  if (rest.paused) resumeRest(); else pauseRest();
+});
+document.getElementById('restPillSkip').addEventListener('click', function () {
+  if (rest.done) resetRest(); else stopRest();
+});
 
 /* ============================== SESSION ============================== */
 var modalRoot = document.getElementById('modalRoot');
