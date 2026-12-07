@@ -489,6 +489,7 @@ button.circle:active{border-color:var(--accent);}
 .trk-next b{color:var(--text);}
 .est-tag{font-size:11px; font-weight:800; color:var(--accent2); border:1px solid var(--border); border-radius:6px; padding:1px 5px; margin-left:5px; vertical-align:1px;}
 .myfood-tag{font-size:11px; font-weight:800; color:#8fe6b6; border:1px solid #1e4d33; border-radius:6px; padding:1px 5px; margin-left:5px; vertical-align:1px;}
+.basicfood-tag{font-size:11px; font-weight:800; color:#f5c86b; border:1px solid #5a4517; border-radius:6px; padding:1px 5px; margin-left:5px; vertical-align:1px;}
 .cat-pills button.locked{opacity:.45;}
 .smart-item{display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 11px; margin-bottom:8px;}
 .smart-item .si-name{flex:1; min-width:0;}
@@ -1439,27 +1440,80 @@ function foodValueLine(f) {
   if (f.pro > 0) parts.push(f.pro + ' g protein');
   if (f.fib > 0) parts.push(f.fib + ' g fiber');
   if (f.sugar > 0) parts.push(f.sugar + ' g sugar');
-  return parts.length ? parts.join(' · ') : 'No values entered';
+  if (!parts.length) return f.builtin ? '0 cal' : 'No values entered';
+  return parts.join(' · ');
 }
 function deleteMyFood(id) {
   myFoods = myFoods.filter(function (f) { return f.id !== id; });
   lsSet('myfoods', myFoods);
 }
+/* ---------- Basic built-in foods ----------
+   Starter list the user asked for (Dec 7, 2026): common Indian, American
+   and Mexican foods, plus the six foods from his photo table. These are
+   built into the app — they are NOT saved into the user's My Foods and are
+   never written to localStorage/Firestore. My Foods always win over a
+   built-in with the same name. Ranges from the photo table are stored as
+   midpoints (whole egg 72-78 -> 75, omelet 90-110 -> 100, grilled chicken
+   170-210 kcal / 28-33 g protein -> 190 / 30.5). */
+var BUILTIN_FOODS = [
+  { id: 'bf-egg-white', name: 'Boiled Egg (White Only, 1 large)', cal: 17, pro: 3.6, fib: 0, sugar: 0, est: false },
+  { id: 'bf-egg-whole', name: 'Boiled Egg (Whole, 1 large)', cal: 75, pro: 6.3, fib: 0, sugar: 0.6, est: false },
+  { id: 'bf-egg-omelet', name: 'Egg Omelet (1 whole egg, minimal oil)', cal: 100, pro: 6.3, fib: 0.3, sugar: 0.6, est: false },
+  { id: 'bf-avocado', name: 'Avocado (1 medium whole, ~150g)', cal: 240, pro: 3, fib: 10, sugar: 1, est: false },
+  { id: 'bf-black-coffee', name: 'Black Coffee (no sugar, 1 cup)', cal: 2, pro: 0.3, fib: 0, sugar: 0, est: false },
+  { id: 'bf-grilled-chicken', name: 'Grilled Chicken (1 medium piece, ~100-120g, light oil)', cal: 190, pro: 30.5, fib: 0, sugar: 0, est: false },
+  { id: 'bf-chapati', name: 'Chapati (1 medium)', cal: 71, pro: 2.6, fib: 2.7, sugar: 0, est: false },
+  { id: 'bf-rice-white', name: 'Cooked White Rice (1 cup)', cal: 205, pro: 4.3, fib: 0.6, sugar: 0, est: false },
+  { id: 'bf-rice-brown', name: 'Cooked Brown Rice (1 cup)', cal: 218, pro: 4.5, fib: 3.5, sugar: 0, est: false },
+  { id: 'bf-dal', name: 'Dal / Lentils, cooked (1 cup)', cal: 230, pro: 18, fib: 15.6, sugar: 2, est: false },
+  { id: 'bf-paneer', name: 'Paneer (100g)', cal: 265, pro: 18, fib: 0, sugar: 1, est: false },
+  { id: 'bf-curd', name: 'Curd, plain (1 cup)', cal: 150, pro: 8.5, fib: 0, sugar: 11, est: false },
+  { id: 'bf-idli', name: 'Idli (1 piece)', cal: 39, pro: 1.5, fib: 0.5, sugar: 0, est: false },
+  { id: 'bf-chicken-curry', name: 'Chicken Curry (1 cup)', cal: 250, pro: 28, fib: 2, sugar: 2, est: false },
+  { id: 'bf-quinoa', name: 'Quinoa, cooked (1 cup)', cal: 222, pro: 8.1, fib: 5.2, sugar: 1, est: false },
+  { id: 'bf-diet-coke', name: 'Diet Coke (1 can)', cal: 0, pro: 0, fib: 0, sugar: 0, est: false },
+  { id: 'bf-bread-whole-wheat', name: 'Whole Wheat Bread (1 slice)', cal: 81, pro: 4, fib: 1.9, sugar: 1, est: false },
+  { id: 'bf-peanut-butter', name: 'Peanut Butter (2 tbsp)', cal: 188, pro: 7, fib: 1.6, sugar: 3, est: false },
+  { id: 'bf-oats', name: 'Oats, dry (1/2 cup)', cal: 154, pro: 5.4, fib: 4, sugar: 1, est: false },
+  { id: 'bf-banana', name: 'Banana (1 medium)', cal: 105, pro: 1.3, fib: 3.1, sugar: 14, est: false },
+  { id: 'bf-milk-whole', name: 'Milk, whole (1 cup)', cal: 149, pro: 7.7, fib: 0, sugar: 12, est: false },
+  { id: 'bf-greek-yogurt', name: 'Greek Yogurt, plain non-fat (170g)', cal: 100, pro: 17, fib: 0, sugar: 6, est: false },
+  { id: 'bf-chicken-breast', name: 'Chicken Breast, cooked (100g)', cal: 165, pro: 31, fib: 0, sugar: 0, est: false },
+  { id: 'bf-almonds', name: 'Almonds (28g)', cal: 164, pro: 6, fib: 3.5, sugar: 1, est: false },
+  { id: 'bf-tuna', name: 'Tuna, canned in water (1 can, drained)', cal: 116, pro: 26, fib: 0, sugar: 0, est: false },
+  { id: 'bf-tortilla-corn', name: 'Corn Tortilla (1 medium)', cal: 45, pro: 1, fib: 1, sugar: 0, est: false },
+  { id: 'bf-tortilla-flour', name: 'Flour Tortilla (1 medium)', cal: 150, pro: 4, fib: 2.5, sugar: 1, est: false },
+  { id: 'bf-black-beans', name: 'Black Beans, cooked (1 cup)', cal: 227, pro: 15.2, fib: 15, sugar: 1, est: false },
+  { id: 'bf-salsa', name: 'Salsa (1/4 cup)', cal: 16, pro: 0.5, fib: 1, sugar: 2, est: false },
+  { id: 'bf-guacamole', name: 'Guacamole (1/4 cup)', cal: 60, pro: 1, fib: 3, sugar: 1, est: false },
+  { id: 'bf-pinto-beans', name: 'Pinto Beans, cooked (1 cup)', cal: 245, pro: 15.4, fib: 15.4, sugar: 1, est: false }
+];
+BUILTIN_FOODS.forEach(function (f) { f.builtin = true; });
 function lookupFood(id) {
   var found = null;
   myFoods.forEach(function (f) { if (f.id === id) found = f; });
+  if (!found) BUILTIN_FOODS.forEach(function (f) { if (f.id === id) found = f; });
   return found;
 }
-/* Type-a-food lookup: the user's own saved My Foods only, filtered by
-   their food preferences. No built-in food list — foods come from what
-   the user has added. */
+/* Type-a-food lookup: the user's own saved My Foods first, then the basic
+   built-in foods — both filtered by their food preferences. A built-in is
+   left out when a visible My Food has the same name, so a food the user
+   saved always wins over the built-in version. */
 function searchFoods(q) {
   q = normFoodName(q);
   var mine = [];
   myFoods.forEach(function (f) {
     if (myFoodVisible(f) && (!q || normFoodName(f.name).indexOf(q) >= 0)) mine.push(f);
   });
-  return { mine: mine, built: [] };
+  var mineNames = {};
+  mine.forEach(function (f) { mineNames[normFoodName(f.name)] = true; });
+  var built = [];
+  BUILTIN_FOODS.forEach(function (f) {
+    if (!myFoodVisible(f)) return;
+    if (mineNames[normFoodName(f.name)]) return;
+    if (!q || normFoodName(f.name).indexOf(q) >= 0) built.push(f);
+  });
+  return { mine: mine, built: built };
 }
 
 /* ---------- Smart meal text ---------- */
@@ -1479,6 +1533,7 @@ function matchFood(query) {
     });
   }
   consider(myFoods.filter(myFoodVisible), true);
+  consider(BUILTIN_FOODS.filter(myFoodVisible), false);
   if (!cands.length) return null;
   cands.sort(function (a, b) { return (b.mine - a.mine) || (b.score - a.score) || (a.len - b.len); });
   return cands[0];
@@ -3015,6 +3070,18 @@ function renderFoods() {
         }).join('') + '</div>';
     }
   });
+  html += '<div class="group-title"><span class="part-dot"></span>Basic foods (' + BUILTIN_FOODS.length + ')</div>';
+  BUILTIN_FOODS.forEach(function (f) {
+    html += '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + '<span class="basicfood-tag">Basic</span></b>' +
+      '<span>' + foodValueLine(f) + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
+      '<button class="mini-btn" data-food-add="' + f.id + '">Add to meal</button></div>';
+    if (foodsAddOpen === f.id) {
+      html += '<div class="food-pick"><span>Add to:</span>' +
+        MEAL_CATS.map(function (c) {
+          return '<button class="mini-btn' + (!mealUnlocked(c, homeKey()) ? ' locked' : '') + '" data-food-meal="' + f.id + '|' + c + '">' + c + '</button>';
+        }).join('') + '</div>';
+    }
+  });
   mainEl.innerHTML = html;
   foodsPrefill = '';
   var saveBtn = document.getElementById('foodSave');
@@ -3500,7 +3567,7 @@ function openMealModal(prefCat, dayKey) {
   }
   function foodRowHTML(f, isMine) {
     var per100 = f.per100 ? ' · 100 g: ' + f.per100.cal + ' cal · ' + f.per100.pro + ' g protein' : '';
-    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
+    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '<span class="basicfood-tag">Basic</span>') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
       '<span>' + foodValueLine(f) + ' · per ' + esc(f.unit || '1 serving') + per100 + '</span></div>' +
       '<input type="text" inputmode="decimal" value="1" class="serv-inp" data-serv="' + f.id + '">' +
       '<button class="mini-btn" data-addfood="' + f.id + '">Add</button></div>';
@@ -3512,7 +3579,11 @@ function openMealModal(prefCat, dayKey) {
       html += '<div class="cat-label" style="margin-top:2px">My Foods — yours, saved</div>';
       html += res.mine.map(function (f) { return foodRowHTML(f, true); }).join('');
     }
-    if (!res.mine.length) html += '<div class="empty">No foods match — add it in the Foods tab.</div><button class="mini-btn primary" data-goto-foods style="margin:2px 0 8px">+ Add a new food</button>';
+    if (res.built.length) {
+      html += '<div class="cat-label">Basic foods</div>';
+      html += res.built.map(function (f) { return foodRowHTML(f, false); }).join('');
+    }
+    if (!res.mine.length && !res.built.length) html += '<div class="empty">No foods match — add it in the Foods tab.</div><button class="mini-btn primary" data-goto-foods style="margin:2px 0 8px">+ Add a new food</button>';
     return html;
   }
   function mealTimeVal() {
@@ -3755,7 +3826,7 @@ function openSmartMealModal(prefCat, dayKey) {
       parsed.forEach(function (it) {
         addMeal(selCat, it.name, it.cal, it.pro || 0, it.qty || 1, { time: time, est: !!it.est || !it.known, sugar: (it.food ? (it.food.sugar || 0) * (it.qty || 1) : 0), day: dayKey });
         if (!it.known) saveMyFood(it.name, it.cal, it.pro || 0, true, it.fib || 0, it.sugar || 0);
-        else if (it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib * 10) / 10; lsSet('myfoods', myFoods); }
+        else if (it.mine && it.food && it.fib > 0 && it.food.fib !== it.fib) { it.food.fib = Math.round(it.fib * 10) / 10; lsSet('myfoods', myFoods); }
       });
       modalRoot.innerHTML = '';
       toast('Meal saved to ' + selCat);
@@ -3810,8 +3881,8 @@ function openPrepModal() {
       '<div class="actions"><button class="btn primary" id="prepClose">Done</button></div>' +
     '</div></div>';
   var q = '';
-  function prepRowHTML(f) {
-    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
+  function prepRowHTML(f, isMine) {
+    return '<div class="meal-row"><div class="mn"><b>' + esc(f.name) + (isMine ? '<span class="myfood-tag">My Foods</span>' : '<span class="basicfood-tag">Basic</span>') + (f.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
       '<span>' + foodValueLine(f) + ' · per ' + esc(f.unit || '1 serving') + '</span></div>' +
       '<button class="mini-btn" data-prepfood="' + f.id + '">Plan it</button></div>';
   }
@@ -3820,7 +3891,11 @@ function openPrepModal() {
     var html = '';
     if (res.mine.length) {
       html += '<div class="cat-label" style="margin-top:2px">My Foods</div>';
-      html += res.mine.map(function (f) { return prepRowHTML(f); }).join('');
+      html += res.mine.map(function (f) { return prepRowHTML(f, true); }).join('');
+    }
+    if (res.built.length) {
+      html += '<div class="cat-label">Basic foods</div>';
+      html += res.built.map(function (f) { return prepRowHTML(f, false); }).join('');
     }
     return html || '<div class="empty">No foods match — add foods in the Foods tab.</div>';
   }
