@@ -374,6 +374,10 @@ button.circle:active{border-color:var(--accent);}
 .waterbtns{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
 .wbtn{border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:9px; padding:7px 10px; font-size:13px; font-weight:800;}
 .wbtn:active{background:var(--accent); color:#fff; border-color:var(--accent);}
+/* Push-ups today (v53): counter row inside the rings card, same button style as water. */
+.pushups-row{display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); flex-wrap:wrap;}
+.pushups-lbl{font-weight:800; font-size:14px;}
+.pushups-total{font-size:22px; font-weight:900; color:var(--accent); min-width:34px; text-align:center;}
 .wcustom{display:flex; gap:6px; margin-top:6px;}
 .wcustom input{
   width:74px; background:var(--bg2); border:1px solid var(--border); color:var(--text);
@@ -1045,7 +1049,7 @@ EXERCISES.forEach(function (e) { EX[e.id] = e; });
    two accounts on one phone never mix data. Before sign-in the legacy
    wheyfit.<key> prefix is used; on first sign-in that data is migrated. */
 var LS_NS = 'wheyfit.';
-var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds', 'bodyweights', 'shakeRecipe'];
+var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds', 'bodyweights', 'shakeRecipe', 'pushups'];
 function lsGet(key, fallback) {
   try { var v = localStorage.getItem(LS_NS + key); return v ? JSON.parse(v) : fallback; }
   catch (e) { return fallback; }
@@ -1075,6 +1079,7 @@ function loadLocalState() {
   shakeRecipe = lsGet('shakeRecipe', null);
   shakeRecipe = normalizeShakeRecipe(shakeRecipe);
   waterByDay = lsGet('water', {});
+  pushupsByDay = lsGet('pushups', {});
   prepByDay = lsGet('prep', {});
   sleepByDay = lsGet('sleep', {});
   todayPlan = lsGet('plan', null);
@@ -1198,6 +1203,7 @@ var profile = lsGet('profile', null);           // {name, passcode, age, heightU
 var targets = lsGet('targets', { cal: 2500, water: 3000, sleepHrs: 0, burn: 400, burnMonth: 8000 });
 var mealsByDay = lsGet('meals', {});            // { 'YYYY-MM-DD': [{id, cat, name, cal, pro, servings, ts}] }
 var waterByDay = lsGet('water', {});            // { 'YYYY-MM-DD': ml }
+var pushupsByDay = lsGet('pushups', {});         // { 'YYYY-MM-DD': count } — daily push-ups counter, own record (not workout history)
 var prepByDay = lsGet('prep', {});              // { 'YYYY-MM-DD': [{id, name, cal, pro, cat, time}] }
 
 function dateKey(d) {
@@ -1215,6 +1221,7 @@ function tomorrowKey() { return dateKey(new Date(Date.now() + 86400000)); }
 function saveTargets() { lsSet('targets', targets); }
 function dayMeals(k) { return mealsByDay[k || todayKey()] || []; }
 function dayWater(k) { return waterByDay[k || todayKey()] || 0; }
+function dayPushups(k) { return pushupsByDay[k || todayKey()] || 0; }
 function dayPrep(k) { return prepByDay[k || todayKey()] || []; }
 function dayTotals(k) {
   var t = { cal: 0, pro: 0, sugar: 0 };
@@ -1321,6 +1328,15 @@ function addWater(ml) {
   var k = todayKey();
   waterByDay[k] = (waterByDay[k] || 0) + ml;
   lsSet('water', waterByDay);
+  pulseRings = true;
+}
+/* Push-ups today (v53): a simple daily counter, keyed by day like water.
+   -1 corrects a mistake and never goes below 0. Never touches the
+   workout history — logging Push-Up as an exercise (v52) is separate. */
+function addPushups(n) {
+  var k = todayKey();
+  pushupsByDay[k] = Math.max(0, (pushupsByDay[k] || 0) + n);
+  lsSet('pushups', pushupsByDay);
   pulseRings = true;
 }
 function addPrep(item, k) {
@@ -3010,6 +3026,7 @@ function renderToday() {
   var t = dayTotals(k);
   var calDiff = t.cal - targets.cal;
   var w = dayWater(k);
+  var pu = dayPushups(k);
   var proGoal = proteinGoal();
   var proPct = proGoal > 0 ? Math.min(100, Math.round(t.pro / proGoal * 100)) : 0;
   var calPct = targets.cal > 0 ? Math.min(100, Math.round(t.cal / targets.cal * 100)) : 0;
@@ -3051,6 +3068,12 @@ function renderToday() {
       '<button class="wbtn" id="wCustomAdd">Add</button></span>'
       : '') +
     '<button class="link-btn" data-open-targets>Edit target</button></div>' +
+    '<div class="pushups-row"><span class="pushups-lbl">' + (isToday ? 'Push-ups today' : 'Push-ups') + '</span><span class="pushups-total">' + fmtNum(pu) + '</span>' + (isToday
+      ? '<button class="wbtn" data-pushups-add="1">+1</button>' +
+      '<button class="wbtn" data-pushups-add="5">+5</button>' +
+      '<button class="wbtn" data-pushups-add="10">+10</button>' +
+      '<button class="wbtn" data-pushups-add="-1">\u22121</button>'
+      : '') + '</div>' +
     '<div class="burn-month"><div class="bm-top"><span>' + monthName + ' burn · ' + fmtNum(monthTotal) + ' / ' + fmtNum(targets.burnMonth) + ' kcal</span><span>' + monthPct + '%</span></div>' +
     '<div class="pbar burn"><i style="width:' + monthPct + '%"></i></div>' +
     '<div class="bm-sub">' + (daysLeft > 0 ? daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' left in ' + monthName : 'Last day of ' + monthName) + ' · ' + (burnWeightIsFallback() ? 'Burn is an estimate using 70 kg — set your weight in Your Profile for a better estimate.' : 'Burn is an estimate from your logged workouts.') + '</div></div>' +
@@ -3133,6 +3156,9 @@ function renderToday() {
 
   mainEl.querySelectorAll('[data-water-add]').forEach(function (b) {
     b.addEventListener('click', function () { addWater(parseInt(b.getAttribute('data-water-add'), 10)); render(); });
+  });
+  mainEl.querySelectorAll('[data-pushups-add]').forEach(function (b) {
+    b.addEventListener('click', function () { addPushups(parseInt(b.getAttribute('data-pushups-add'), 10)); render(); });
   });
   var wAdd = document.getElementById('wCustomAdd');
   if (wAdd) wAdd.addEventListener('click', function () {
@@ -5935,7 +5961,7 @@ function wfPushAll() {
   var data = wfClean({
     targets: targets, meals: mealsByDay, water: waterByDay, prep: prepByDay,
     sleep: sleepByDay, favs: favs, weights: savedWeights, history: histLog,
-    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds, bodyweights: bodyweights, shakeRecipe: shakeRecipe,
+    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds, bodyweights: bodyweights, shakeRecipe: shakeRecipe, pushups: pushupsByDay,
     updatedAt: ts
   });
   return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app'), data)
@@ -5990,6 +6016,7 @@ function wfSyncOnSignIn() {
           if (cloud.targets) { targets = cloud.targets; lsSet('targets', targets); }
           if (cloud.meals) { mealsByDay = cloud.meals; lsSet('meals', mealsByDay); }
           if (cloud.water) { waterByDay = cloud.water; lsSet('water', waterByDay); }
+          if (cloud.pushups) { pushupsByDay = cloud.pushups; lsSet('pushups', pushupsByDay); }
           if (cloud.prep) { prepByDay = cloud.prep; lsSet('prep', prepByDay); }
           if (cloud.sleep) { sleepByDay = cloud.sleep; lsSet('sleep', sleepByDay); }
           if (cloud.favs) { favs = cloud.favs; lsSet('favs', favs); }
