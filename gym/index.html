@@ -526,6 +526,24 @@ button.circle:active{border-color:var(--accent);}
 .yday-row .mn b{display:block; font-size:14px;}
 .yday-row .mn span{color:var(--muted); font-size:12px; font-weight:700;}
 
+/* ---------- Manual workout log (v52) ---------- */
+.startbar.duo{display:flex; gap:10px; align-items:stretch;}
+.startbar.duo .start-btn{flex:1; width:auto;}
+.logdone-btn{flex:0 0 auto; border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:15px; padding:0 16px; font-size:15px; font-weight:800;}
+.ml-block{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:10px;}
+.ml-head{display:flex; align-items:baseline; gap:8px; margin-bottom:8px;}
+.ml-head b{flex:1; min-width:0; font-size:15px;}
+.ml-head span{color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap;}
+.ml-setrow{display:flex; align-items:center; gap:7px; margin-bottom:7px;}
+.ml-setrow .lbl{color:var(--muted); font-size:13px; font-weight:800; width:44px; flex:0 0 auto;}
+.ml-setrow input{flex:1; min-width:0; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 8px; font-size:16px; font-weight:800; text-align:center; -moz-appearance:textfield; appearance:textfield;}
+.ml-setrow input::-webkit-outer-spin-button,.ml-setrow input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.ml-setrow .u{color:var(--muted); font-size:12.5px; font-weight:700; flex:0 0 auto;}
+.ml-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;}
+.ml-vol{font-size:13px; font-weight:800; color:var(--muted);}
+.ml-total{font-size:15px; font-weight:800; padding:4px 2px 0;}
+.ml-total span{color:var(--muted); font-weight:700; font-size:13px;}
+
 /* ---------- Profile & onboarding ---------- */
 .ob-field{margin-bottom:16px;}
 .ob-field label{display:block; font-size:12px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--muted); margin-bottom:7px;}
@@ -1925,12 +1943,15 @@ function renderDays() {
     });
   }
   if (!session) {
-    html += '<div class="startbar"><button class="start-btn" id="startBtn">Start ' + DAYS[ui.day].label + ' Workout</button></div>';
+    html += '<div class="startbar duo"><button class="start-btn" id="startBtn">Start ' + DAYS[ui.day].label + ' Workout</button>' +
+      '<button class="logdone-btn" id="logDoneBtn">Already done? Log it</button></div>';
   }
   mainEl.innerHTML = html;
   bindCards();
   var sb = document.getElementById('startBtn');
   if (sb) sb.addEventListener('click', function () { openWeightsModal(ui.day); });
+  var ld = document.getElementById('logDoneBtn');
+  if (ld) ld.addEventListener('click', function () { openManualLogModal(); });
   var stb = document.getElementById('startTodayBtn');
   if (stb) stb.addEventListener('click', function () { var p = getTodayPlan(); openWeightsModal(p.day, p.extra); });
   mainEl.querySelectorAll('[data-plan-day]').forEach(function (b) {
@@ -5116,6 +5137,213 @@ function stopSession() {
   render();
 }
 document.getElementById('stopBtn').addEventListener('click', stopSession);
+
+/* ============================== MANUAL WORKOUT LOG (v52) ============================== */
+/* Log a workout already done — the food-logging equivalent for workouts.
+   Same history shape as a live session ({ts, day, dur, entries:{id:[{w,r}]}}),
+   so Progress, history rows, PRs and the daily workout ring pick a manual
+   log up exactly as if it had been done live. Weight is lb, like everywhere
+   else in the app. */
+function manualDefaultSets(ex) {
+  /* The app's usual 3 × 12–15: 3 sets of 12 reps (40 steps for the
+     Farmer's Carry), each at the exercise's usual weight. */
+  var reps = ex.id === 'farmers-carry' ? 40 : 12;
+  var w = defaultWeight(ex);
+  var out = [];
+  for (var i = 0; i < (ex.sets || 3); i++) out.push({ w: w, r: reps });
+  return out;
+}
+function manualBlockVolume(b) {
+  var v = 0;
+  (b.sets || []).forEach(function (s) { v += (s.w || 0) * (s.r || 0); });
+  return v;
+}
+function manualSessionVolume(blocks) {
+  var v = 0;
+  (blocks || []).forEach(function (b) { v += manualBlockVolume(b); });
+  return v;
+}
+function manualSetCount(blocks) {
+  var n = 0;
+  (blocks || []).forEach(function (b) { n += (b.sets || []).length; });
+  return n;
+}
+function manualBlockHTML(b, i) {
+  /* One exercise block in the manual-log modal: a reps + weight row per
+     set, an Add-set button, and the block's live volume. */
+  var ex = EX[b.exId];
+  if (!ex) return '';
+  var repWord = ex.id === 'farmers-carry' ? 'steps' : 'reps';
+  var rows = b.sets.map(function (s, j) {
+    return '<div class="ml-setrow"><span class="lbl">Set ' + (j + 1) + '</span>' +
+      '<input type="number" inputmode="numeric" min="0" data-ml-reps="' + i + ':' + j + '" value="' + s.r + '">' +
+      '<span class="u">' + repWord + ' ×</span>' +
+      '<input type="number" inputmode="decimal" min="0" step="any" data-ml-w="' + i + ':' + j + '" value="' + s.w + '">' +
+      '<span class="u">lb</span>' +
+      '<button class="mini-btn" data-ml-delset="' + i + ':' + j + '" aria-label="Remove set">✕</button></div>';
+  }).join('');
+  return '<div class="ml-block"><div class="ml-head"><b>' + esc(ex.name) + '</b>' +
+    '<span>' + esc(ex.part) + ' · ' + b.sets.length + ' sets</span>' +
+    '<button class="mini-btn" data-ml-del="' + i + '" aria-label="Remove exercise">✕</button></div>' +
+    rows +
+    '<div class="ml-foot"><button class="mini-btn" data-ml-addset="' + i + '">+ Add set</button>' +
+    '<span class="ml-vol" data-ml-vol="' + i + '">Volume: ' + manualBlockVolume(b).toLocaleString() + ' lb</span></div></div>';
+}
+function validateManualBlocks(blocks) {
+  /* '' when the blocks are saveable, else the message to show. */
+  if (!blocks || !blocks.length) return 'Pick at least one exercise';
+  for (var i = 0; i < blocks.length; i++) {
+    var b = blocks[i];
+    if (!b.exId || !EX[b.exId]) return 'Pick an exercise for every block';
+    if (!b.sets || !b.sets.length) return 'Add at least one set to ' + EX[b.exId].name;
+    for (var j = 0; j < b.sets.length; j++) {
+      if (!(b.sets[j].r > 0)) return 'Enter reps for every set of ' + EX[b.exId].name;
+    }
+  }
+  return '';
+}
+function saveManualWorkout(blocks) {
+  /* Writes a histLog entry in the live-session shape. Returns the entry,
+     or null when there is nothing valid to save. A second manual log the
+     same day appends a new entry — it never overwrites. Duration is
+     estimated at ~40 s per set, the same fallback sessionBurn uses when a
+     session has no timer. Last-set weights are remembered like a live
+     session does, so the next session prefills them. */
+  if (validateManualBlocks(blocks)) return null;
+  var entries = {};
+  blocks.forEach(function (b) {
+    entries[b.exId] = b.sets.map(function (s) { return { w: s.w || 0, r: s.r }; });
+  });
+  var entry = { ts: Date.now(), day: getTodayPlan().day, dur: manualSetCount(blocks) * 40, entries: entries };
+  histLog.push(entry);
+  lsSet('history', histLog);
+  Object.keys(entries).forEach(function (id) {
+    savedWeights[id] = entries[id][entries[id].length - 1].w;
+  });
+  lsSet('weights', savedWeights);
+  return entry;
+}
+function openManualLogModal() {
+  /* Manual-log modal (today only): searchable exercise picker on top,
+     one block per added exercise with a reps + weight row per set. */
+  var blocks = [];
+  var q = '';
+  function addedIds() { return blocks.map(function (b) { return b.exId; }); }
+  function pickRows() {
+    var list = EXERCISES.filter(function (e) {
+      return addedIds().indexOf(e.id) < 0 && (!q || e.name.toLowerCase().indexOf(q) >= 0);
+    });
+    if (!list.length) return '<div class="empty">No more exercises match — everything is already added below.</div>';
+    return list.map(function (e) {
+      return '<div class="meal-row"><div class="mn"><b>' + esc(e.name) + '</b>' +
+        '<span>' + dayMeta(e.day).label + ' · ' + esc(e.part) + ' · rec ' + (e.rec > 0 ? e.rec + ' lb' : 'bodyweight') + '</span></div>' +
+        '<button class="mini-btn" data-ml-pick="' + e.id + '">Add</button></div>';
+    }).join('');
+  }
+  function totalsHTML() {
+    var n = manualSetCount(blocks);
+    if (!n) return '<div class="ml-total"><span>Pick an exercise above to start logging.</span></div>';
+    return '<div class="ml-total">Total volume: ' + manualSessionVolume(blocks).toLocaleString() + ' lb <span>· ' + n + ' sets · ' + blocks.length + (blocks.length === 1 ? ' exercise' : ' exercises') + '</span></div>';
+  }
+  function refreshTotals() {
+    var el = document.getElementById('mlTotals');
+    if (el) el.innerHTML = totalsHTML();
+    blocks.forEach(function (b, i) {
+      var v = modalRoot.querySelector('[data-ml-vol="' + i + '"]');
+      if (v) v.textContent = 'Volume: ' + manualBlockVolume(b).toLocaleString() + ' lb';
+    });
+  }
+  function renderBlocks() {
+    document.getElementById('mlBlocks').innerHTML = blocks.map(manualBlockHTML).join('');
+    bindBlocks();
+    refreshTotals();
+  }
+  function renderPicker() {
+    document.getElementById('mlPickList').innerHTML = pickRows();
+    bindPicker();
+  }
+  function bindPicker() {
+    modalRoot.querySelectorAll('[data-ml-pick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var ex = EX[btn.getAttribute('data-ml-pick')];
+        if (!ex || addedIds().indexOf(ex.id) >= 0) return;
+        blocks.push({ exId: ex.id, sets: manualDefaultSets(ex) });
+        renderPicker();
+        renderBlocks();
+        toast(ex.name + ' added — adjust reps and weight per set');
+      });
+    });
+  }
+  function bindBlocks() {
+    modalRoot.querySelectorAll('[data-ml-reps]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var p = el.getAttribute('data-ml-reps').split(':');
+        var v = parseInt(el.value, 10);
+        blocks[+p[0]].sets[+p[1]].r = (isNaN(v) || v < 0) ? 0 : v;
+        refreshTotals();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-w]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var p = el.getAttribute('data-ml-w').split(':');
+        var v = parseFloat(el.value);
+        blocks[+p[0]].sets[+p[1]].w = (isNaN(v) || v < 0) ? 0 : v;
+        refreshTotals();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-delset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = btn.getAttribute('data-ml-delset').split(':');
+        blocks[+p[0]].sets.splice(+p[1], 1);
+        renderBlocks();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-addset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = parseInt(btn.getAttribute('data-ml-addset'), 10);
+        var ex = EX[blocks[i].exId];
+        var last = blocks[i].sets[blocks[i].sets.length - 1];
+        blocks[i].sets.push({ w: last ? last.w : defaultWeight(ex), r: last ? last.r : (ex.id === 'farmers-carry' ? 40 : 12) });
+        renderBlocks();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        blocks.splice(parseInt(btn.getAttribute('data-ml-del'), 10), 1);
+        renderPicker();
+        renderBlocks();
+      });
+    });
+  }
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+      '<h2>Log a workout you did</h2>' +
+      '<div class="sub">Already finished? Add the exercises below, with reps and weight per set. It counts exactly like a live workout — History, Progress and today\'s ring all pick it up.</div>' +
+      '<input class="search-inp" id="mlSearch" placeholder="Search exercises… (row, curl, press…)">' +
+      '<div id="mlPickList"></div>' +
+      '<div id="mlBlocks"></div>' +
+      '<div id="mlTotals"></div>' +
+      '<div class="actions"><button class="btn" id="mlCancel">Cancel</button>' +
+      '<button class="btn primary" id="mlSave">Save workout</button></div>' +
+    '</div></div>';
+  renderPicker();
+  renderBlocks();
+  document.getElementById('mlSearch').addEventListener('input', function () {
+    q = this.value.trim().toLowerCase();
+    renderPicker();
+  });
+  document.getElementById('mlCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('mlSave').addEventListener('click', function () {
+    var err = validateManualBlocks(blocks);
+    if (err) { toast(err); return; }
+    var entry = saveManualWorkout(blocks);
+    if (!entry) { toast('Nothing to save'); return; }
+    modalRoot.innerHTML = '';
+    toast('Workout saved to History');
+    ui.showHistory = true;
+    render();
+  });
+}
 
 /* ============================== REMINDERS ============================== */
 var bannersEl = document.getElementById('banners');
