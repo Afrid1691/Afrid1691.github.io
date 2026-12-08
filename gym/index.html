@@ -543,6 +543,8 @@ button.circle:active{border-color:var(--accent);}
 .ml-setrow input{flex:1; min-width:0; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 8px; font-size:16px; font-weight:800; text-align:center; -moz-appearance:textfield; appearance:textfield;}
 .ml-setrow input::-webkit-outer-spin-button,.ml-setrow input::-webkit-inner-spin-button{-webkit-appearance:none;}
 .ml-setrow .u{color:var(--muted); font-size:12.5px; font-weight:700; flex:0 0 auto;}
+.ml-cardiorow .lbl{width:64px;}
+.ml-cardiorow select{flex:0 0 auto; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 8px; font-size:16px; font-weight:800;}
 .ml-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;}
 .ml-vol{font-size:13px; font-weight:800; color:var(--muted);}
 .ml-total{font-size:15px; font-weight:800; padding:4px 2px 0;}
@@ -1050,7 +1052,16 @@ var EXERCISES = [
     equipment:'Medicine ball or dumbbell', sets:3, reps:'12-15', rec:15,
     muscles:'Obliques (side abs) and the whole core.',
     weightNote:'The ball is held at your chest; your obliques rotate it from side to side.',
-    steps:['Sit on the floor with knees bent and lean back slightly, chest tall.','Hold the ball or dumbbell with both hands in front of your chest.','Rotate your whole torso to one side and touch the weight down beside your hip.','Rotate across to the other side — that is one rep each way.','Move slowly and keep breathing; do not just swing your arms.'] }
+    steps:['Sit on the floor with knees bent and lean back slightly, chest tall.','Hold the ball or dumbbell with both hands in front of your chest.','Rotate your whole torso to one side and touch the weight down beside your hip.','Rotate across to the other side — that is one rep each way.','Move slowly and keep breathing; do not just swing your arms.'] },
+  /* ---------------- CARDIO ---------------- */
+  /* Treadmill is manual-log only: day 'cardio' never matches the
+     Push/Pull/Legs/Core plan rotation, the day tabs, or the Start flow.
+     It has no sets/reps/weight — a cardio log is time + distance. */
+  { id:'treadmill', name:'Treadmill', day:'cardio', group:'Cardio', part:'Cardio',
+    equipment:'Treadmill', sets:0, reps:'—', rec:0,
+    muscles:'Legs, glutes and core — walking or running, plus heart and lungs.',
+    weightNote:'No weight — the belt moves under you; speed and time are the load.',
+    steps:['Step onto the belt and start at a slow walk to warm up.','Set your speed (and incline if you want it) and walk or run at a steady pace.','Keep your posture tall — no holding the rails once you are moving.','Cool down with a slow walk for the last 2 minutes, then step off.'] }
 ];
 var EX = {};
 EXERCISES.forEach(function (e) { EX[e.id] = e; });
@@ -1629,6 +1640,7 @@ var BUILTIN_FOODS = [
   { id: 'bf-idli', name: 'Idli (1 piece)', cal: 39, pro: 1.5, fib: 0.5, sugar: 0, est: false },
   { id: 'bf-chicken-curry', name: 'Chicken Curry (1 cup)', cal: 250, pro: 28, fib: 2, sugar: 2, est: false },
   { id: 'bf-quinoa', name: 'Quinoa, cooked (1 cup)', cal: 222, pro: 8.1, fib: 5.2, sugar: 1, est: false },
+  { id: 'bf-maggi', name: 'Maggi 2-Minute Noodles, Masala (1 pack, 70g)', cal: 300, pro: 6, fib: 2, sugar: 3, est: false },
   { id: 'bf-diet-coke', name: 'Diet Coke (1 can)', cal: 0, pro: 0, fib: 0, sugar: 0, est: false },
   { id: 'bf-bread-whole-wheat', name: 'Whole Wheat Bread (1 slice)', cal: 81, pro: 4, fib: 1.9, sugar: 1, est: false },
   { id: 'bf-peanut-butter', name: 'Peanut Butter (2 tbsp)', cal: 188, pro: 7, fib: 1.6, sugar: 3, serve: { unit: 'tbsp', grams: 32, per: 0.5 }, est: false },
@@ -2036,6 +2048,10 @@ function historyListHTML() {
       '<span class="dur">' + fmtDur(h.dur) + (hb > 0 ? ' · ~' + hb + ' kcal' : '') + '</span></div>';
     Object.keys(h.entries).forEach(function (id) {
       var ex = EX[id]; if (!ex) return;
+      if (isCardioEntry(h.entries[id])) {
+        html += '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + cardioLine(h.entries[id][0]) + '</div></div>';
+        return;
+      }
       var sets = h.entries[id].map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(', ');
       var isPR = prById[id] && prById[id].ts === h.ts;
       html += '<div class="ex"><b>' + esc(ex.name) + '</b>' + (isPR ? '<span class="pr-badge inline">New PR</span>' : '') + '<div class="sets">' + sets + '</div><div class="sets">' + setTotalsLine(h.entries[id]) + '</div></div>';
@@ -2689,6 +2705,14 @@ function sessionBurnFromEntries(entries, durSec) {
     var sets = entries[id] || [];
     var ex = EX[id];
     if (!ex || !sets.length) return;
+    if (isCardioEntry(sets)) {
+      /* One weighting unit at the treadmill MET for its speed; the minutes
+         come from durSec like every other session. Same MET x kg x hours
+         formula as strength — no new calorie math. */
+      totalSets += 1;
+      metSets += cardioMET(sets[0]);
+      return;
+    }
     totalSets += sets.length;
     metSets += exerciseMET(ex) * sets.length;
   });
@@ -4803,7 +4827,7 @@ function detailTabHTML(ex) {
       '<div class="kv"><span>Equipment</span><b>' + esc(ex.equipment) + '</b></div>' +
       '<div class="kv"><span>Sets × Reps</span><b>' + ex.sets + ' × ' + esc(ex.reps) + '</b></div>' +
       '<div class="kv"><span>Recommended weight</span><b>' + (ex.rec > 0 ? ex.rec + ' lb' : 'Bodyweight') + '</b></div>' +
-      '<div class="kv"><span>Day</span><b>' + DAYS[ex.day].label + '</b></div>';
+      '<div class="kv"><span>Day</span><b>' + (DAYS[ex.day] || { label: 'Cardio' }).label + '</b></div>';
   }
   if (detail.tab === 'muscles') {
     return '<h3>Target muscles</h3><div class="note">' + esc(ex.muscles) + '</div>' +
@@ -4819,6 +4843,7 @@ function detailTabHTML(ex) {
   }
   if (detail.tab === 'history') {
     return eh.slice().reverse().map(function (h) {
+      if (isCardioEntry(h.sets)) return '<div class="prog-row"><span>' + fmtDate(h.ts) + '</span><b>' + cardioLine(h.sets[0]) + '</b></div>';
       var sets = h.sets.map(function (s) { return (s.w > 0 ? s.w + ' lb × ' : '× ') + s.r; }).join(' &nbsp;·&nbsp; ');
       return '<div class="prog-row"><span>' + fmtDate(h.ts) + '</span><b>' + sets + '</b></div>';
     }).join('');
@@ -4826,13 +4851,14 @@ function detailTabHTML(ex) {
   /* progress */
   var best = 0, totalSets = 0, totalVol = 0;
   eh.forEach(function (h) {
-    h.sets.forEach(function (s) { if (s.w > best) best = s.w; totalSets++; totalVol += s.w * s.r; });
+    h.sets.forEach(function (s) { if (s.durMin != null) return; if (s.w > best) best = s.w; totalSets++; totalVol += s.w * s.r; });
   });
   var html = '<div class="kv"><span>Best weight</span><b>' + (best > 0 ? best + ' lb' : 'Bodyweight') + '</b></div>' +
     '<div class="kv"><span>Workouts logged</span><b>' + eh.length + '</b></div>' +
     '<div class="kv"><span>Total sets</span><b>' + totalSets + '</b></div>' +
     '<div class="kv"><span>Total volume</span><b>' + totalVol.toLocaleString() + ' lb</b></div><h3>Session bests</h3>';
   html += eh.slice().reverse().map(function (h) {
+    if (isCardioEntry(h.sets)) return '<div class="prog-row"><span>' + fmtDate(h.ts) + '</span><b>' + cardioLine(h.sets[0]) + '</b></div>';
     var b = 0; h.sets.forEach(function (s) { if (s.w > b) b = s.w; });
     return '<div class="prog-row"><span>' + fmtDate(h.ts) + '</span><b>' + (b > 0 ? b + ' lb' : 'Bodyweight') + ' · ' + h.sets.length + ' sets</b></div>';
   }).join('');
@@ -5058,7 +5084,9 @@ function openExercisePicker() {
   function rows() {
     var inPlan = planExercises(plan).map(function (e) { return e.id; });
     var list = EXERCISES.filter(function (e) {
-      return inPlan.indexOf(e.id) < 0 && (!q || e.name.toLowerCase().indexOf(q) >= 0);
+      /* Cardio never joins a live strength session — treadmill is
+         manual-log only. */
+      return e.day !== 'cardio' && inPlan.indexOf(e.id) < 0 && (!q || e.name.toLowerCase().indexOf(q) >= 0);
     });
     if (!list.length) return '<div class="empty">No more exercises match — everything is already in today\'s workout.</div>';
     return list.map(function (e) {
@@ -5181,6 +5209,41 @@ document.getElementById('stopBtn').addEventListener('click', stopSession);
    so Progress, history rows, PRs and the daily workout ring pick a manual
    log up exactly as if it had been done live. Weight is lb, like everywhere
    else in the app. */
+function isCardioEx(ex) { return !!ex && ex.day === 'cardio'; }
+/* A cardio history entry is one "set" carrying duration + distance, e.g.
+   [{durMin:20, dist:1.5, distUnit:'mi'}]. Stored as an array so every
+   generic history consumer (PRs, volume, per-session lists) keeps working:
+   weight and reps are simply absent, so they contribute nothing. */
+function isCardioEntry(sets) { return Array.isArray(sets) && sets.length > 0 && sets[0] && sets[0].durMin != null; }
+function cardioSpeed(c) { /* distance units per hour, in the entry's own unit */
+  if (!(c.dist > 0) || !(c.durMin > 0)) return 0;
+  return c.dist / c.durMin * 60;
+}
+function cardioMET(c) {
+  /* Treadmill MET from speed (Compendium bands); 5 when no distance. */
+  var mph = c.distUnit === 'km' ? cardioSpeed(c) * 0.621371 : cardioSpeed(c);
+  if (!mph) return 5;
+  if (mph < 3) return 3.5;
+  if (mph < 4) return 4.5;
+  if (mph < 5) return 6;
+  if (mph < 6) return 8;
+  return 10;
+}
+function cardioLine(c) {
+  var s = (c.durMin || 0) + ' min';
+  if (c.dist > 0) s += ' · ' + c.dist + ' ' + (c.distUnit || 'mi') + ' · ' + (Math.round(cardioSpeed(c) * 10) / 10) + ' ' + (c.distUnit === 'km' ? 'km/h' : 'mph');
+  return s;
+}
+function cardioSpeedText(c) {
+  if (!(c.durMin > 0)) return 'Enter the minutes you ran or walked.';
+  if (!(c.dist > 0)) return 'Speed: — (distance not tracked)';
+  return 'Speed: ' + (Math.round(cardioSpeed(c) * 10) / 10) + ' ' + (c.distUnit === 'km' ? 'km/h' : 'mph');
+}
+function manualCardioMins(blocks) {
+  var m = 0;
+  (blocks || []).forEach(function (b) { if (b.cardio) m += b.cardio.durMin || 0; });
+  return m;
+}
 function manualDefaultSets(ex) {
   /* The app's usual 3 × 12–15: 3 sets of 12 reps (40 steps for the
      Farmer's Carry), each at the exercise's usual weight. */
@@ -5207,9 +5270,25 @@ function manualSetCount(blocks) {
 }
 function manualBlockHTML(b, i) {
   /* One exercise block in the manual-log modal: a reps + weight row per
-     set, an Add-set button, and the block's live volume. */
+     set, an Add-set button, and the block's live volume — or, for the
+     treadmill, time + distance rows with a live speed. */
   var ex = EX[b.exId];
   if (!ex) return '';
+  if (b.cardio) {
+    var c = b.cardio;
+    return '<div class="ml-block"><div class="ml-head"><b>' + esc(ex.name) + '</b>' +
+      '<span>' + esc(ex.part) + ' · Cardio</span>' +
+      '<button class="mini-btn" data-ml-del="' + i + '" aria-label="Remove exercise">✕</button></div>' +
+      '<div class="ml-setrow ml-cardiorow"><span class="lbl">Time</span>' +
+      '<input type="number" inputmode="numeric" min="0" data-ml-dur="' + i + '" value="' + (c.durMin || 0) + '">' +
+      '<span class="u">min</span></div>' +
+      '<div class="ml-setrow ml-cardiorow"><span class="lbl">Distance</span>' +
+      '<input type="number" inputmode="decimal" min="0" step="any" data-ml-dist="' + i + '" value="' + (c.dist || 0) + '">' +
+      '<select data-ml-distunit="' + i + '" aria-label="Distance unit">' +
+      '<option value="mi"' + (c.distUnit !== 'km' ? ' selected' : '') + '>mi</option>' +
+      '<option value="km"' + (c.distUnit === 'km' ? ' selected' : '') + '>km</option></select></div>' +
+      '<div class="ml-foot"><span class="ml-vol" data-ml-speed="' + i + '">' + cardioSpeedText(c) + '</span></div></div>';
+  }
   var repWord = ex.id === 'farmers-carry' ? 'steps' : 'reps';
   var rows = b.sets.map(function (s, j) {
     return '<div class="ml-setrow"><span class="lbl">Set ' + (j + 1) + '</span>' +
@@ -5227,11 +5306,16 @@ function manualBlockHTML(b, i) {
     '<span class="ml-vol" data-ml-vol="' + i + '">Volume: ' + manualBlockVolume(b).toLocaleString() + ' lb</span></div></div>';
 }
 function validateManualBlocks(blocks) {
-  /* '' when the blocks are saveable, else the message to show. */
+  /* '' when the blocks are saveable, else the message to show. Cardio
+     needs minutes; distance is optional (0 = not tracked). */
   if (!blocks || !blocks.length) return 'Pick at least one exercise';
   for (var i = 0; i < blocks.length; i++) {
     var b = blocks[i];
     if (!b.exId || !EX[b.exId]) return 'Pick an exercise for every block';
+    if (b.cardio) {
+      if (!(b.cardio.durMin > 0)) return 'Enter minutes for ' + EX[b.exId].name;
+      continue;
+    }
     if (!b.sets || !b.sets.length) return 'Add at least one set to ' + EX[b.exId].name;
     for (var j = 0; j < b.sets.length; j++) {
       if (!(b.sets[j].r > 0)) return 'Enter reps for every set of ' + EX[b.exId].name;
@@ -5244,17 +5328,21 @@ function saveManualWorkout(blocks) {
      or null when there is nothing valid to save. A second manual log the
      same day appends a new entry — it never overwrites. Duration is
      estimated at ~40 s per set, the same fallback sessionBurn uses when a
-     session has no timer. Last-set weights are remembered like a live
-     session does, so the next session prefills them. */
+     session has no timer, plus the cardio minutes at face value. Last-set
+     weights are remembered like a live session does, so the next session
+     prefills them. Cardio entries carry {durMin, dist, distUnit} in the
+     same one-element-array shape as a set list. */
   if (validateManualBlocks(blocks)) return null;
   var entries = {};
   blocks.forEach(function (b) {
+    if (b.cardio) { entries[b.exId] = [{ durMin: b.cardio.durMin, dist: b.cardio.dist || 0, distUnit: b.cardio.distUnit || 'mi' }]; return; }
     entries[b.exId] = b.sets.map(function (s) { return { w: s.w || 0, r: s.r }; });
   });
-  var entry = { ts: Date.now(), day: getTodayPlan().day, dur: manualSetCount(blocks) * 40, entries: entries };
+  var entry = { ts: Date.now(), day: getTodayPlan().day, dur: manualSetCount(blocks) * 40 + manualCardioMins(blocks) * 60, entries: entries };
   histLog.push(entry);
   lsSet('history', histLog);
   Object.keys(entries).forEach(function (id) {
+    if (isCardioEntry(entries[id])) return; /* no weight to remember */
     savedWeights[id] = entries[id][entries[id].length - 1].w;
   });
   lsSet('weights', savedWeights);
@@ -5265,7 +5353,8 @@ function saveManualWorkout(blocks) {
 var NO_MEDIA_IDS = {
   'machine-lateral-raise': true, 'db-shoulder-press': true, 'ez-skull-crusher': true,
   'assisted-pullup': true, 'concentration-curl': true, 'ez-curl': true,
-  'leg-extension': true, 'db-walking-lunge': true, 'smith-hip-thrust': true
+  'leg-extension': true, 'db-walking-lunge': true, 'smith-hip-thrust': true,
+  'treadmill': true /* cardio — no demo media exists for it */
 };
 function exHasMedia(ex) { return !NO_MEDIA_IDS[ex.id]; }
 function mlPickImgError(img) {
@@ -5364,8 +5453,12 @@ function openManualLogModal() {
   }
   function totalsHTML() {
     var n = manualSetCount(blocks);
-    if (!n) return '<div class="ml-total"><span>Pick an exercise above to start logging.</span></div>';
-    return '<div class="ml-total">Total volume: ' + manualSessionVolume(blocks).toLocaleString() + ' lb <span>· ' + n + ' sets · ' + blocks.length + (blocks.length === 1 ? ' exercise' : ' exercises') + '</span></div>';
+    var cm = manualCardioMins(blocks);
+    if (!n && !cm) return '<div class="ml-total"><span>Pick an exercise above to start logging.</span></div>';
+    var lead = [];
+    if (n) lead.push('Total volume: ' + manualSessionVolume(blocks).toLocaleString() + ' lb');
+    if (cm) lead.push('Cardio: ' + cm + ' min');
+    return '<div class="ml-total">' + lead.join(' · ') + ' <span>· ' + (n ? n + ' sets · ' : '') + blocks.length + (blocks.length === 1 ? ' exercise' : ' exercises') + '</span></div>';
   }
   function refreshTotals() {
     var el = document.getElementById('mlTotals');
@@ -5373,6 +5466,8 @@ function openManualLogModal() {
     blocks.forEach(function (b, i) {
       var v = modalRoot.querySelector('[data-ml-vol="' + i + '"]');
       if (v) v.textContent = 'Volume: ' + manualBlockVolume(b).toLocaleString() + ' lb';
+      var sp = modalRoot.querySelector('[data-ml-speed="' + i + '"]');
+      if (sp) sp.textContent = cardioSpeedText(b.cardio);
     });
   }
   function renderBlocks() {
@@ -5390,10 +5485,11 @@ function openManualLogModal() {
       btn.addEventListener('click', function () {
         var ex = EX[btn.getAttribute('data-ml-pick')];
         if (!ex || addedIds().indexOf(ex.id) >= 0) return;
-        blocks.push({ exId: ex.id, sets: manualDefaultSets(ex) });
+        if (isCardioEx(ex)) blocks.push({ exId: ex.id, cardio: { durMin: 0, dist: 0, distUnit: 'mi' } });
+        else blocks.push({ exId: ex.id, sets: manualDefaultSets(ex) });
         renderPicker();
         renderBlocks();
-        toast(ex.name + ' added — adjust reps and weight per set');
+        toast(ex.name + ' added — ' + (isCardioEx(ex) ? 'enter your time and distance' : 'adjust reps and weight per set'));
       });
     });
     modalRoot.querySelectorAll('[data-ml-play]').forEach(function (area) {
@@ -5419,6 +5515,29 @@ function openManualLogModal() {
         var p = el.getAttribute('data-ml-w').split(':');
         var v = parseFloat(el.value);
         blocks[+p[0]].sets[+p[1]].w = (isNaN(v) || v < 0) ? 0 : v;
+        refreshTotals();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-dur]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var i = parseInt(el.getAttribute('data-ml-dur'), 10);
+        var v = parseFloat(el.value);
+        blocks[i].cardio.durMin = (isNaN(v) || v < 0) ? 0 : v;
+        refreshTotals();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-dist]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var i = parseInt(el.getAttribute('data-ml-dist'), 10);
+        var v = parseFloat(el.value);
+        blocks[i].cardio.dist = (isNaN(v) || v < 0) ? 0 : v;
+        refreshTotals();
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-distunit]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var i = parseInt(el.getAttribute('data-ml-distunit'), 10);
+        blocks[i].cardio.distUnit = el.value === 'km' ? 'km' : 'mi';
         refreshTotals();
       });
     });
@@ -5449,7 +5568,7 @@ function openManualLogModal() {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Log a workout you did</h2>' +
-      '<div class="sub">Already finished? Tap a photo to see the move, then Add it below, with reps and weight per set. It counts exactly like a live workout — History, Progress and today\'s ring all pick it up.</div>' +
+      '<div class="sub">Already finished? Tap a photo to see the move, then Add it below, with reps and weight per set (or time and distance for the treadmill). It counts exactly like a live workout — History, Progress and today\'s ring all pick it up.</div>' +
       '<input class="search-inp" id="mlSearch" placeholder="Search exercises… (row, curl, press…)">' +
       '<div id="mlPickList"></div>' +
       '<div id="mlBlocks"></div>' +
