@@ -477,6 +477,7 @@ button.circle:active{border-color:var(--accent);}
 .trk-meal .tm-name{flex:1; min-width:0;}
 .trk-meal .tm-name b{display:block; font-size:14.5px;}
 .trk-meal .tm-name span{color:var(--muted); font-size:12.5px; font-weight:700;}
+.skipped-tag{color:var(--muted2); font-style:italic;}
 .trk-check{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; color:var(--muted); white-space:nowrap;}
 .trk-check input{width:19px; height:19px; accent-color:var(--green); margin:0;}
 .trk-check input:disabled{opacity:.55;}
@@ -1347,6 +1348,19 @@ function currentMealCat() {
   MEAL_ORDER.forEach(function (c) { if (now >= MEAL_WINDOW[c][1]) last = c; });
   return last;
 }
+/* Skipped meal (v50): derived only, nothing is stored and no migration
+   is needed. A meal is Skipped when nothing was logged in it and its
+   window has ended — for today, the current time is past the window end;
+   for a past day, every window has ended; a future day is never skipped.
+   Adding food later un-skips it automatically, because entries then exist. */
+function isMealSkipped(cat, k) {
+  k = k || todayKey();
+  if (k > todayKey()) return false;
+  var entries = dayMeals(k).filter(function (m) { return m.cat === cat; });
+  if (entries.length) return false;
+  if (k < todayKey()) return true;
+  return nowMins() >= MEAL_WINDOW[cat][1];
+}
 var SKIP_GROUPS = { pork: ['pork'], beef: ['beef'], chicken: ['chicken', 'turkey'], fish: ['fish', 'seafood'], eggs: ['eggs'], dairy: ['dairy'] };
 var SKIP_LABELS = { pork: 'Pork', beef: 'Beef', chicken: 'Chicken & turkey', fish: 'Fish & seafood', eggs: 'Eggs', dairy: 'Dairy' };
 /* Name keywords used to hide a custom (My Foods) entry under a preference:
@@ -1734,8 +1748,9 @@ function trackerCardHTML(k) {
   MEAL_ORDER.forEach(function (cat) {
     var mt = mealTotals(cat, k), taken = mealTaken(cat, k), mc = mealCheck(cat, k);
     var locked = !mealUnlocked(cat, k);
+    var skipped = isMealSkipped(cat, k);
     html += '<div class="trk-meal"><div class="tm-name"><b>' + cat + '</b>' +
-      '<span>' + (mt.n ? mt.n + (mt.n === 1 ? ' item' : ' items') + ' · ' + mt.cal + ' cal · ' + mt.pro + ' g protein' : 'nothing logged yet') + '</span></div>' +
+      '<span' + (skipped ? ' class="skipped-tag"' : '') + '>' + (mt.n ? mt.n + (mt.n === 1 ? ' item' : ' items') + ' · ' + mt.cal + ' cal · ' + mt.pro + ' g protein' : (skipped ? 'Skipped' : 'nothing logged yet')) + '</span></div>' +
       '<label class="trk-check"><input type="checkbox" data-meal-taken="' + cat + '"' + (taken ? ' checked' : '') + ((mt.n || ro) ? ' disabled' : '') + '>Meal taken?</label>' +
       (locked
         ? '<span class="trk-lock">Opens ' + MEAL_UNLOCK_LABEL[cat] + '</span>'
@@ -3241,7 +3256,7 @@ function mealTimingLinesHTML(key) {
   MEAL_ORDER.forEach(function (cat) {
     var entries = dayMeals(key).filter(function (m) { return m.cat === cat && m.time; });
     if (!entries.length) {
-      lines.push('<div class="donut-leg"><span class="dl-cat">' + cat + '</span><span class="dl-cal">not logged</span></div>');
+      lines.push('<div class="donut-leg"><span class="dl-cat">' + cat + '</span><span class="dl-cal">' + (isMealSkipped(cat, key) ? 'Skipped' : 'not logged') + '</span></div>');
       return;
     }
     entries.sort(function (a, b) { return a.time < b.time ? -1 : (a.time > b.time ? 1 : 0); });
@@ -3477,13 +3492,17 @@ function openDaySheet(key) {
     html += '<div class="empty">Nothing logged for this day yet.</div>';
   } else {
     html += verdictChipsHTML(key);
-    if (meals.length) {
+    var anySkipped = MEAL_CATS.some(function (c) { return isMealSkipped(c, key); });
+    if (meals.length || anySkipped) {
       var maxCal = 0;
       meals.forEach(function (m) { if (m.cal > maxCal) maxCal = m.cal; });
       html += '<h3>Meals — ' + fmtNum(t.cal) + ' cal · ' + fmtNum(t.pro) + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</h3>';
       MEAL_CATS.forEach(function (cat) {
         var catMeals = meals.filter(function (m) { return m.cat === cat; });
-        if (!catMeals.length) return;
+        if (!catMeals.length) {
+          if (isMealSkipped(cat, key)) html += '<div class="daymeal"><div class="dm-top"><b>' + cat + '</b><span class="skipped-tag">Skipped</span></div></div>';
+          return;
+        }
         var catCal = 0, catPro = 0;
         catMeals.forEach(function (m) { catCal += m.cal; catPro += m.pro; });
         html += '<div class="cat-label" style="margin-top:12px">' + cat + ' · ' + fmtNum(catCal) + ' cal · ' + fmtNum(catPro) + ' g protein' + (catMeals.length && catMeals[0].time ? ' · ' + fmtTime12(catMeals[0].time) : '') + '</div>';
