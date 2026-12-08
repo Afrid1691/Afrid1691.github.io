@@ -547,6 +547,17 @@ button.circle:active{border-color:var(--accent);}
 .ml-vol{font-size:13px; font-weight:800; color:var(--muted);}
 .ml-total{font-size:15px; font-weight:800; padding:4px 2px 0;}
 .ml-total span{color:var(--muted); font-weight:700; font-size:13px;}
+/* ---------- Visual exercise picker (v54, manual log) ---------- */
+.ml-pickgrid{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-bottom:12px;}
+.ml-pickcard{background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; display:flex; flex-direction:column;}
+.ml-pickmedia{position:relative; aspect-ratio:16/10; background:#0a0a0c; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+.ml-pickmedia img{width:100%; height:100%; object-fit:cover; display:block;}
+.ml-pickph{display:flex; color:var(--muted); font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; padding:8px; text-align:center; align-items:center; justify-content:center; height:100%;}
+.ml-pickplay{position:absolute; right:6px; bottom:6px; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.6); color:#fff; border:0; font-size:12px; display:flex; align-items:center; justify-content:center; pointer-events:none;}
+.ml-pickbody{padding:9px 10px 10px; display:flex; flex-direction:column; gap:2px; flex:1;}
+.ml-pickbody b{font-size:14px; line-height:1.2;}
+.ml-pickbody span{color:#ff6a4a; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px;}
+.ml-pickadd{margin-top:7px;}
 
 /* ---------- Profile & onboarding ---------- */
 .ob-field{margin-bottom:16px;}
@@ -5249,22 +5260,107 @@ function saveManualWorkout(blocks) {
   lsSet('weights', savedWeights);
   return entry;
 }
+/* Exercises with no demo media yet (the Dec 5–7 daily adds). They render
+   as name-only cards in the visual picker and stay fully loggable. */
+var NO_MEDIA_IDS = {
+  'machine-lateral-raise': true, 'db-shoulder-press': true, 'ez-skull-crusher': true,
+  'assisted-pullup': true, 'concentration-curl': true, 'ez-curl': true,
+  'leg-extension': true, 'db-walking-lunge': true, 'smith-hip-thrust': true
+};
+function exHasMedia(ex) { return !NO_MEDIA_IDS[ex.id]; }
+function mlPickImgError(img) {
+  /* A failed image must never show a broken icon. A failed still hides the
+     img and shows the card's "No preview yet" placeholder; a failed GIF
+     (only possible on the no-Image fallback path) falls back to the still
+     and is not retried. */
+  var src = img.getAttribute('src') || '';
+  if (src.slice(-4) === '.gif') {
+    img.src = img.getAttribute('data-still');
+    img.setAttribute('data-gif-broken', '1');
+    var btn = img.parentNode.querySelector('[data-ml-playbtn]');
+    if (btn) btn.textContent = '▶';
+    return;
+  }
+  img.style.display = 'none';
+  var ph = img.parentNode.querySelector('.ml-pickph');
+  if (ph) ph.style.display = 'flex';
+}
+function mlPreloadGif(img, onOk, onBad) {
+  /* Preload-then-swap: only swap the still for the GIF once the GIF has
+     actually loaded, so a slow connection never blanks the photo. */
+  if (typeof Image === 'undefined') { onOk(); return; }
+  var pre = new Image();
+  pre.onload = function () { onOk(); };
+  pre.onerror = function () { onBad(); };
+  pre.src = img.getAttribute('data-gif');
+}
+function mlNextPlaying(tappedId, playingId) {
+  /* Play-state machine, factored out so it is unit-testable: only one card
+     plays at a time; tapping the playing card pauses it (null). */
+  return tappedId === playingId ? null : tappedId;
+}
 function openManualLogModal() {
-  /* Manual-log modal (today only): searchable exercise picker on top,
-     one block per added exercise with a reps + weight row per set. */
+  /* Manual-log modal (today only): visual exercise picker on top (see the
+     moving demo, then Add), one block per added exercise with a reps +
+     weight row per set. */
   var blocks = [];
   var q = '';
+  var playingId = null; /* id of the card currently playing its GIF, else null */
   function addedIds() { return blocks.map(function (b) { return b.exId; }); }
-  function pickRows() {
+  function pickCardHTML(e) {
+    /* One exercise as a visual card: still photo + name + muscle part, an
+       Add button, and a tap-to-play demo. Stills only until tapped — a GIF
+       (3–11 MB) loads only for the card being previewed. */
+    var media;
+    if (exHasMedia(e)) {
+      media = '<div class="ml-pickmedia" data-ml-play="' + e.id + '">' +
+        '<img class="ml-pickimg" src="assets/img/' + e.id + '.webp" data-ml-img="' + e.id + '" data-gif="assets/' + e.id + '.gif" data-still="assets/img/' + e.id + '.webp" alt="' + esc(e.name) + '" loading="lazy">' +
+        '<span class="ml-pickph" style="display:none">No preview yet</span>' +
+        '<button class="ml-pickplay" data-ml-playbtn="' + e.id + '" aria-label="Play demo">▶</button></div>';
+    } else {
+      media = '<div class="ml-pickmedia"><span class="ml-pickph">No preview yet</span></div>';
+    }
+    return '<div class="ml-pickcard">' + media +
+      '<div class="ml-pickbody"><b>' + esc(e.name) + '</b><span>' + esc(e.part) + '</span>' +
+      '<button class="mini-btn ml-pickadd" data-ml-pick="' + e.id + '">Add</button></div></div>';
+  }
+  function pickCards() {
     var list = EXERCISES.filter(function (e) {
       return addedIds().indexOf(e.id) < 0 && (!q || e.name.toLowerCase().indexOf(q) >= 0);
     });
     if (!list.length) return '<div class="empty">No more exercises match — everything is already added below.</div>';
-    return list.map(function (e) {
-      return '<div class="meal-row"><div class="mn"><b>' + esc(e.name) + '</b>' +
-        '<span>' + dayMeta(e.day).label + ' · ' + esc(e.part) + ' · rec ' + (e.rec > 0 ? e.rec + ' lb' : 'bodyweight') + '</span></div>' +
-        '<button class="mini-btn" data-ml-pick="' + e.id + '">Add</button></div>';
-    }).join('');
+    return '<div class="ml-pickgrid">' + list.map(pickCardHTML).join('') + '</div>';
+  }
+  function setPlayBtn(id, label) {
+    var b = modalRoot.querySelector('[data-ml-playbtn="' + id + '"]');
+    if (b) b.textContent = label;
+  }
+  function togglePlay(id) {
+    /* Tap a card's photo: play its GIF in place; tap again to pause back
+       to the still. Only one card plays at a time. */
+    var img = modalRoot.querySelector('[data-ml-img="' + id + '"]');
+    if (!img || img.getAttribute('data-gif-broken') === '1') return;
+    var next = mlNextPlaying(id, playingId);
+    if (playingId && playingId !== id) {
+      var prev = modalRoot.querySelector('[data-ml-img="' + playingId + '"]');
+      if (prev) prev.src = prev.getAttribute('data-still');
+      setPlayBtn(playingId, '▶');
+    }
+    playingId = next;
+    if (!next) {
+      img.src = img.getAttribute('data-still');
+      setPlayBtn(id, '▶');
+      return;
+    }
+    mlPreloadGif(img, function () {
+      if (playingId !== id) return; /* user moved on while it was loading */
+      img.src = img.getAttribute('data-gif');
+      setPlayBtn(id, '❚❚');
+    }, function () {
+      img.setAttribute('data-gif-broken', '1');
+      setPlayBtn(id, '▶');
+      if (playingId === id) playingId = null;
+    });
   }
   function totalsHTML() {
     var n = manualSetCount(blocks);
@@ -5285,7 +5381,8 @@ function openManualLogModal() {
     refreshTotals();
   }
   function renderPicker() {
-    document.getElementById('mlPickList').innerHTML = pickRows();
+    playingId = null; /* grid rebuilt from stills — nothing is playing */
+    document.getElementById('mlPickList').innerHTML = pickCards();
     bindPicker();
   }
   function bindPicker() {
@@ -5298,6 +5395,14 @@ function openManualLogModal() {
         renderBlocks();
         toast(ex.name + ' added — adjust reps and weight per set');
       });
+    });
+    modalRoot.querySelectorAll('[data-ml-play]').forEach(function (area) {
+      area.addEventListener('click', function () {
+        togglePlay(area.getAttribute('data-ml-play'));
+      });
+    });
+    modalRoot.querySelectorAll('[data-ml-img]').forEach(function (img) {
+      img.addEventListener('error', function () { mlPickImgError(img); });
     });
   }
   function bindBlocks() {
@@ -5344,7 +5449,7 @@ function openManualLogModal() {
   modalRoot.innerHTML =
     '<div class="overlay"><div class="sheet">' +
       '<h2>Log a workout you did</h2>' +
-      '<div class="sub">Already finished? Add the exercises below, with reps and weight per set. It counts exactly like a live workout — History, Progress and today\'s ring all pick it up.</div>' +
+      '<div class="sub">Already finished? Tap a photo to see the move, then Add it below, with reps and weight per set. It counts exactly like a live workout — History, Progress and today\'s ring all pick it up.</div>' +
       '<input class="search-inp" id="mlSearch" placeholder="Search exercises… (row, curl, press…)">' +
       '<div id="mlPickList"></div>' +
       '<div id="mlBlocks"></div>' +
