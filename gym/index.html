@@ -1947,7 +1947,7 @@ function sortedList(list) {
 function cardHTML(ex) {
   var done = session && session.log[ex.id] ? session.log[ex.id].length : 0;
   return '<div class="card" data-open="' + ex.id + '">' +
-    '<img class="thumb" alt="' + esc(ex.name) + '" src="assets/img/' + ex.id + '.webp" data-gif="assets/' + ex.id + '.gif" loading="lazy">' +
+    '<img class="thumb" alt="' + esc(ex.name) + '" src="assets/img/' + ex.id + '.webp" data-gif="assets/' + ex.id + '.gif" onerror="thumbImgError(this)" loading="lazy">' +
     '<div class="info">' +
       '<div class="nm">' + esc(ex.name) + '</div>' +
       '<div class="pt">' + esc(ex.part) + '</div>' +
@@ -4754,12 +4754,31 @@ function openAccountModal() {
   });
 }
 
-/* Swap card stills to looping GIFs when they scroll into view */
+/* Swap card stills to looping GIFs when they scroll into view.
+   v56: preload-then-swap + onerror fallback, so a slow or failed GIF
+   never blanks the photo (the Dec 7 glitch). A failed GIF is marked
+   broken and never retried; a failed still hides the img so the card
+   shows its name instead of a broken icon. */
+function thumbSwapToGif(im) {
+  if (!im.getAttribute('data-still')) im.setAttribute('data-still', im.getAttribute('src'));
+  if (im.getAttribute('data-gif-broken') === '1') return;
+  mlPreloadGif(im, function () { im.src = im.getAttribute('data-gif'); },
+    function () { im.setAttribute('data-gif-broken', '1'); });
+}
+function thumbImgError(im) {
+  var src = im.getAttribute('src') || '';
+  if (src.slice(-4) === '.gif') {
+    im.setAttribute('data-gif-broken', '1');
+    im.src = im.getAttribute('data-still') || src;
+    return;
+  }
+  im.style.display = 'none';
+}
 var thumbObs = null;
 function observeThumbs() {
   var imgs = mainEl.querySelectorAll('img.thumb[data-gif]');
   if (!('IntersectionObserver' in window)) {
-    imgs.forEach(function (im) { im.src = im.getAttribute('data-gif'); });
+    imgs.forEach(function (im) { thumbSwapToGif(im); });
     return;
   }
   if (thumbObs) thumbObs.disconnect();
@@ -4767,7 +4786,7 @@ function observeThumbs() {
     entries.forEach(function (en) {
       if (en.isIntersecting) {
         var im = en.target;
-        im.src = im.getAttribute('data-gif');
+        thumbSwapToGif(im);
         thumbObs.unobserve(im);
       }
     });
@@ -4883,8 +4902,10 @@ function renderDetail() {
       '<button class="star' + (isFav(ex.id) ? ' on' : '') + '" data-dstar aria-label="Favorite">' + starSVG() + '</button>' +
     '</div>' +
     '<div class="gif-wrap">' +
-      '<img id="dGif" src="assets/' + ex.id + '.gif" alt="' + esc(ex.name) + ' demo">' +
-      '<button class="gif-toggle" id="gifToggle"></button>' +
+      (exHasMedia(ex)
+        ? '<img id="dGif" src="assets/img/' + ex.id + '.webp" data-gif="assets/' + ex.id + '.gif" data-still="assets/img/' + ex.id + '.webp" onerror="thumbImgError(this)" alt="' + esc(ex.name) + ' demo">'
+        : '<div style="color:#999;text-align:center;padding:48px 16px">No preview yet</div>') +
+      (exHasMedia(ex) ? '<button class="gif-toggle" id="gifToggle"></button>' : '') +
     '</div>' +
     '<div class="logblock">' +
       '<div class="circles">' +
@@ -4918,15 +4939,22 @@ function renderDetail() {
     });
   });
   var toggle = document.getElementById('gifToggle');
+  var dGif = document.getElementById('dGif');
+  if (dGif) thumbSwapToGif(dGif); /* still shows until the GIF has loaded */
   function paintToggle() {
+    if (!toggle) return;
     toggle.innerHTML = detail.paused
       ? '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg> Play'
       : '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg> Pause';
   }
   paintToggle();
-  toggle.addEventListener('click', function () {
+  if (toggle) toggle.addEventListener('click', function () {
     detail.paused = !detail.paused;
-    document.getElementById('dGif').src = detail.paused ? ('assets/img/' + ex.id + '.webp') : ('assets/' + ex.id + '.gif');
+    if (detail.paused) {
+      dGif.src = 'assets/img/' + ex.id + '.webp';
+    } else {
+      thumbSwapToGif(dGif);
+    }
     paintToggle();
   });
   var inR = document.getElementById('inR');
@@ -5348,11 +5376,9 @@ function saveManualWorkout(blocks) {
   lsSet('weights', savedWeights);
   return entry;
 }
-/* Exercises with no demo media yet (the Dec 5–7 daily adds). They render
-   as name-only cards in the visual picker and stay fully loggable. */
+/* Exercises with no demo media yet (the Dec 7 Legs adds + treadmill).
+   v56: the Dec 5 Push + Dec 6 Pull six now have media — removed here. */
 var NO_MEDIA_IDS = {
-  'machine-lateral-raise': true, 'db-shoulder-press': true, 'ez-skull-crusher': true,
-  'assisted-pullup': true, 'concentration-curl': true, 'ez-curl': true,
   'leg-extension': true, 'db-walking-lunge': true, 'smith-hip-thrust': true,
   'treadmill': true /* cardio — no demo media exists for it */
 };
