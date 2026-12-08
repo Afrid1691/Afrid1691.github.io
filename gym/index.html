@@ -509,6 +509,12 @@ button.circle:active{border-color:var(--accent);}
 .quick-log .cat-pills{margin:10px 0 0;}
 .quick-log .cat-pills button{padding:7px 12px; font-size:12.5px;}
 .quick-log .smart-item{margin-top:10px;}
+/* Protein shake builder (v49): one ingredient per line, totals add up live. */
+.shake-row{margin-bottom:8px;}
+.shake-row .sr-top{display:flex; gap:8px; margin-bottom:6px;}
+.shake-row .sr-top input{flex:1; min-width:0; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:11px 12px; font-size:16px; font-weight:600; font-family:inherit;}
+.shake-row .smart-item{margin-bottom:0;}
+.shake-row .smart-item input{width:58px;}
 .yday-row{display:flex; align-items:center; gap:8px; background:var(--card); border:1px dashed var(--border); border-radius:12px; padding:10px 11px; margin-bottom:8px;}
 .yday-row .mn{flex:1; min-width:0;}
 .yday-row .mn b{display:block; font-size:14px;}
@@ -1015,7 +1021,7 @@ EXERCISES.forEach(function (e) { EX[e.id] = e; });
    two accounts on one phone never mix data. Before sign-in the legacy
    wheyfit.<key> prefix is used; on first sign-in that data is migrated. */
 var LS_NS = 'wheyfit.';
-var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds', 'bodyweights'];
+var SYNC_KEYS = ['profile', 'targets', 'meals', 'water', 'prep', 'sleep', 'favs', 'weights', 'history', 'settings', 'mealChecks', 'supps', 'meds', 'myfoods', 'customMeds', 'bodyweights', 'shakeRecipe'];
 function lsGet(key, fallback) {
   try { var v = localStorage.getItem(LS_NS + key); return v ? JSON.parse(v) : fallback; }
   catch (e) { return fallback; }
@@ -1042,6 +1048,7 @@ function loadLocalState() {
   mealChecksByDay = lsGet('mealChecks', {});
   suppsByDay = lsGet('supps', {});
   myFoods = lsGet('myfoods', []);
+  shakeRecipe = lsGet('shakeRecipe', null);
   waterByDay = lsGet('water', {});
   prepByDay = lsGet('prep', {});
   sleepByDay = lsGet('sleep', {});
@@ -1432,6 +1439,7 @@ var MEDS = [
 ];
 var medsByDay = lsGet('meds', {});
 var customMeds = lsGet('customMeds', []); /* user-added medicines, from the Meds tab */            /* {date: {d3k2, omega3, creatine, magnesium:bool}} */
+var shakeRecipe = lsGet('shakeRecipe', null); /* last shake recipe, [text lines] — prefilled in the Shake builder, synced like customMeds */
 function dayMeds(k) {
   k = k || todayKey();
   if (!medsByDay[k]) medsByDay[k] = {};
@@ -2261,6 +2269,101 @@ function saveInlineItems(items, selCat, k) {
   });
   return items.length;
 }
+/* ============================== PROTEIN SHAKE BUILDER (v49) ============================== */
+/* Type how the shake was made — one ingredient per line — and the totals
+   add up live. Rows are parsed by parseSmartChunk (same parser as the
+   v46 quick-log), with one extra rule: when the amount is in cups and the
+   matched food's serving is a fraction of a cup ("Oats, dry (1/2 cup)"),
+   the amount is scaled to servings, so "1 cup oats" counts as 2 servings
+   (308 cal), not 1 (154 cal). Unknown foods get editable values.
+   The last recipe is remembered per user (shakeRecipe, synced like
+   customMeds) and prefilled next time. Save adds ONE "Protein Shake"
+   entry via addMeal — it merges with an earlier shake in the same
+   day + meal, per the v48 merge rule, and inherits the meal's time. */
+var DEFAULT_SHAKE_RECIPE = ['1 scoop whey', '1 cup oats', '100g frozen fruit blend', '1 cup milk'];
+
+function shakeCupFactor(text, food) {
+  /* Cups typed vs a fractional-cup serving: "1 cup oats" with a
+     "1/2 cup" serving is 2 servings; "1 cup milk" with a "1 cup"
+     serving is 1. Anything else is unchanged. */
+  if (!food || !food.name) return 1;
+  var qm = normFoodName(text).match(/^(\d+(?:\.\d+)?)\s*(cup|cups)\b/);
+  if (!qm) return 1;
+  var sm = String(food.name).match(/\(1\/(\d+)\s*cup\)/);
+  if (!sm) return 1;
+  return parseInt(sm[1], 10) || 1;
+}
+function shakeCleanName(text) {
+  /* "100g frozen fruit blend" -> "frozen fruit blend": strip a leading
+     amount + unit so an unknown ingredient saves to My Foods under a
+     clean name. No recognizable amount -> keep the whole text. */
+  var s = normFoodName(text);
+  var m = s.match(/^(\d+(?:\.\d+)?)\s*([a-z]+)?\s*(.*)$/);
+  if (!m) return s;
+  var unit = m[2] || '';
+  if (UNIT_WORDS.indexOf(unit) >= 0 || unit === 'g' || unit === 'gram' || unit === 'grams' || unit === 'kg') {
+    return (m[3] || '').trim() || s;
+  }
+  return s;
+}
+function parseShakeRow(text) {
+  var it = parseSmartChunk(text);
+  var out = { text: String(text || ''), name: it.name, qty: it.qty, known: it.known, mine: it.mine, est: it.est, food: it.food, cal: it.cal, pro: it.pro, fib: null, sugar: null, cleanName: null };
+  if (it.known && it.food) {
+    var factor = shakeCupFactor(text, it.food);
+    out.qty = Math.round(it.qty * factor * 10) / 10;
+    out.cal = Math.round(it.cal * factor * 10) / 10;
+    out.pro = Math.round(it.pro * factor * 10) / 10;
+    out.fib = Math.round((it.food.fib || 0) * it.qty * factor * 10) / 10;
+    out.sugar = Math.round((it.food.sugar || 0) * it.qty * factor * 10) / 10;
+  } else {
+    out.cleanName = shakeCleanName(text);
+  }
+  return out;
+}
+function shakeTotalsFromRows(rows) {
+  /* Sum of the rows' current values. Empty-text rows are ignored; a row
+     with no calories counts as missing (the modal blocks Save until
+     every ingredient has calories). */
+  var t = { cal: 0, pro: 0, fib: 0, sugar: 0, missing: 0, n: 0 };
+  (rows || []).forEach(function (r) {
+    var p = r.parsed || r;
+    if (!r.text || !String(r.text).trim()) return;
+    t.n++;
+    if (p.cal == null) { t.missing++; return; }
+    t.cal += p.cal || 0; t.pro += p.pro || 0; t.fib += p.fib || 0; t.sugar += p.sugar || 0;
+  });
+  t.cal = Math.round(t.cal); t.pro = Math.round(t.pro * 10) / 10;
+  t.fib = Math.round(t.fib * 10) / 10; t.sugar = Math.round(t.sugar * 10) / 10;
+  return t;
+}
+function saveShake(rows, cat, dayKey) {
+  /* One "Protein Shake" entry with the summed totals. Returns the entry,
+     or null when there is nothing to save (no ingredients, or an
+     ingredient still missing calories). */
+  dayKey = dayKey || todayKey();
+  var t = shakeTotalsFromRows(rows);
+  if (!t.n || t.missing) return null;
+  var anyEst = false, anyUnknown = false;
+  rows.forEach(function (r) {
+    if (!r.text || !String(r.text).trim()) return;
+    if (r.parsed && r.parsed.est) anyEst = true;
+    if (r.parsed && !r.parsed.known) anyUnknown = true;
+  });
+  var entry = addMeal(cat, 'Protein Shake', t.cal, t.pro, 1, { fib: t.fib, sugar: t.sugar, est: anyEst || anyUnknown, day: dayKey });
+  /* Unknown ingredients join My Foods with the values entered, so the
+     next shake finds them (same rule as the Log-by-text modal). */
+  rows.forEach(function (r) {
+    var p = r.parsed;
+    if (!p || p.known || !r.text || !String(r.text).trim()) return;
+    saveMyFood(p.cleanName || p.name, p.cal || 0, p.pro || 0, true, p.fib || 0, p.sugar || 0);
+  });
+  /* Remember the recipe for next time. */
+  var lines = [];
+  rows.forEach(function (r) { if (r.text && String(r.text).trim()) lines.push(String(r.text).trim()); });
+  if (lines.length) { shakeRecipe = lines; lsSet('shakeRecipe', shakeRecipe); }
+  return entry;
+}
 /* Copy rows: one per meal category with nothing logged today but items
    yesterday — a starting point the user edits, never a finished meal. */
 function copyYesterdayHTML(k) {
@@ -2826,7 +2929,7 @@ function renderToday() {
     '<span class="tv">' + fmtNum(t.cal) + ' cal <small>· ' + fmtNum(t.pro) + ' g protein' + (t.sugar > 0 ? ' · ' + fmtNum(t.sugar) + ' g sugar' : '') + '</small></span></div>' +
     '<div class="status-line ' + (calDiff > 0 ? 'over' : 'under') + '">' +
     (calDiff > 0 ? calDiff + ' cal over your ' + targets.cal + ' target' : (-calDiff) + ' cal left of your ' + targets.cal + ' target') + '</div>' +
-    (isToday ? copyYesterdayHTML(k) + inlineQuickLogHTML() : '') +
+    (isToday ? copyYesterdayHTML(k) + inlineQuickLogHTML() + '<button class="add-btn" data-shake-open>+ Shake</button>' : '') +
     '<button class="add-btn" data-add-meal>+ Add meal</button>' +
     '<button class="add-btn" data-smart-open>+ Log by text</button>';
 
@@ -2978,6 +3081,9 @@ function renderToday() {
   });
   mainEl.querySelectorAll('[data-smart-open]').forEach(function (b) {
     b.addEventListener('click', function () { openSmartMealModal(null, k); });
+  });
+  mainEl.querySelectorAll('[data-shake-open]').forEach(function (b) {
+    b.addEventListener('click', function () { openShakeModal(); });
   });
   mainEl.querySelectorAll('[data-copy-yday]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -4115,6 +4221,146 @@ function openSmartMealModal(prefCat, dayKey) {
   });
 }
 
+function openShakeModal() {
+  /* Shake builder (v49): one ingredient per line, totals add up live.
+     Prefills the last saved recipe (or his usual recipe the first time).
+     Save adds ONE "Protein Shake" entry to the current meal. */
+  var selCat = currentMealCat();
+  var startLines = (shakeRecipe && shakeRecipe.length) ? shakeRecipe.slice() : DEFAULT_SHAKE_RECIPE.slice();
+  var rows = startLines.map(function (t) { return { text: t, parsed: parseShakeRow(t) }; });
+  if (!rows.length) rows.push({ text: '', parsed: parseShakeRow('') });
+
+  function numVal(v) { return (v == null ? '' : Math.round(v * 10) / 10); }
+  function nameHTML(p, r) {
+    var nm = p.known ? p.name : (p.cleanName || p.name);
+    var sub = p.known
+      ? p.qty + ' × ' + (p.food.unit || '1 serving')
+      : (r.text.trim() ? 'not found — enter the values below' : 'type an ingredient above');
+    return '<b>' + esc(nm) + (p.mine ? '<span class="myfood-tag">My Foods</span>' : '') + (p.est ? '<span class="est-tag">estimate</span>' : '') + '</b>' +
+      '<span>' + esc(sub) + '</span>';
+  }
+  function rowHTML(r, i) {
+    var p = r.parsed;
+    return '<div class="shake-row">' +
+      '<div class="sr-top"><input type="text" data-shake-text="' + i + '" value="' + escAttr(r.text) + '" placeholder="e.g. 1 scoop whey">' +
+      '<button class="mini-btn" data-shake-del="' + i + '">✕</button></div>' +
+      '<div class="smart-item"><div class="si-name" data-shake-nm="' + i + '">' + nameHTML(p, r) + '</div>' +
+      '<input type="number" inputmode="numeric" min="0" data-shake-cal="' + i + '" value="' + numVal(p.cal) + '" placeholder="kcal">' +
+      '<input type="number" inputmode="numeric" min="0" data-shake-pro="' + i + '" value="' + numVal(p.pro) + '" placeholder="protein">' +
+      '<input type="number" inputmode="numeric" min="0" data-shake-fib="' + i + '" value="' + numVal(p.fib) + '" placeholder="fiber">' +
+      '<input type="number" inputmode="numeric" min="0" data-shake-sug="' + i + '" value="' + numVal(p.sugar) + '" placeholder="sugar">' +
+      '<span class="si-unknown" data-shake-unk="' + i + '"' + ((p.cal == null && r.text.trim()) ? '' : ' style="display:none"') + '>calories needed</span>' +
+      '</div></div>';
+  }
+  function totalsHTML() {
+    var t = shakeTotalsFromRows(rows);
+    var html = '<b>' + fmtNum(t.cal) + ' cal</b> · ' + fmtNum(t.pro) + ' g protein · ' + fmtNum(t.fib) + ' g fiber · ' + fmtNum(t.sugar) + ' g sugar';
+    if (t.missing) html += ' <span style="color:#ff8f8f">— fill in calories for every ingredient</span>';
+    return html;
+  }
+  function refreshTotals() {
+    var el = document.getElementById('shakeTotals');
+    if (el) el.innerHTML = totalsHTML();
+    var sv = document.getElementById('shakeSave');
+    if (sv) sv.textContent = 'Save shake to ' + selCat;
+  }
+  function syncRowInputs(i) {
+    /* After re-parsing a text line, push the new values into that row's
+       labels and number inputs without touching the DOM structure, so
+       the text field keeps focus. */
+    var p = rows[i].parsed;
+    var nm = modalRoot.querySelector('[data-shake-nm="' + i + '"]');
+    if (nm) nm.innerHTML = nameHTML(p, rows[i]);
+    [['cal', 'cal'], ['pro', 'pro'], ['fib', 'fib'], ['sug', 'sugar']].forEach(function (pair) {
+      var el = modalRoot.querySelector('[data-shake-' + pair[0] + '="' + i + '"]');
+      if (el) el.value = numVal(p[pair[1]]);
+    });
+    var unk = modalRoot.querySelector('[data-shake-unk="' + i + '"]');
+    if (unk) unk.style.display = (p.cal == null && rows[i].text.trim()) ? '' : 'none';
+  }
+  function bindRows() {
+    modalRoot.querySelectorAll('[data-shake-text]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var i = parseInt(el.getAttribute('data-shake-text'), 10);
+        rows[i].text = el.value;
+        rows[i].parsed = parseShakeRow(el.value);
+        syncRowInputs(i);
+        refreshTotals();
+      });
+    });
+    [['cal', 'cal'], ['pro', 'pro'], ['fib', 'fib'], ['sug', 'sugar']].forEach(function (pair) {
+      modalRoot.querySelectorAll('[data-shake-' + pair[0] + ']').forEach(function (el) {
+        el.addEventListener('input', function () {
+          var i = parseInt(el.getAttribute('data-shake-' + pair[0]), 10);
+          var v = parseFloat(el.value);
+          rows[i].parsed[pair[1]] = (el.value === '' || isNaN(v)) ? null : v;
+          refreshTotals();
+        });
+      });
+    });
+    modalRoot.querySelectorAll('[data-shake-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = parseInt(btn.getAttribute('data-shake-del'), 10);
+        rows.splice(i, 1);
+        if (!rows.length) rows.push({ text: '', parsed: parseShakeRow('') });
+        renderRows();
+        refreshTotals();
+      });
+    });
+  }
+  function renderRows() {
+    var box = document.getElementById('shakeRows');
+    if (!box) return;
+    box.innerHTML = rows.map(function (r, i) { return rowHTML(r, i); }).join('');
+    bindRows();
+  }
+  modalRoot.innerHTML =
+    '<div class="overlay"><div class="sheet">' +
+    '<h2>Protein shake</h2>' +
+    '<div class="sub">Type how you made it — one ingredient per line. IronScoop adds up the calories, protein, fiber and sugar as you type.</div>' +
+    '<div class="cat-pills" id="shakeCats">' +
+      MEAL_ORDER.map(function (c) {
+        var cls = (c === selCat ? 'on' : '') + (!mealUnlocked(c, todayKey()) ? ' locked' : '');
+        return '<button data-cat="' + c + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' + c + '</button>';
+      }).join('') +
+    '</div>' +
+    '<div id="shakeRows"></div>' +
+    '<button class="mini-btn" id="shakeAddRow" style="margin:2px 0 12px">+ Add ingredient</button>' +
+    '<div class="tot-row"><span class="tl">Shake total</span><span class="tv" id="shakeTotals"></span></div>' +
+    '<div class="actions"><button class="btn" id="shakeClear">Clear</button><button class="btn" id="shakeCancel">Cancel</button><button class="btn primary" id="shakeSave">Save shake to ' + selCat + '</button></div>' +
+    '</div></div>';
+  renderRows();
+  refreshTotals();
+  document.getElementById('shakeCats').querySelectorAll('[data-cat]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selCat = btn.getAttribute('data-cat');
+      document.getElementById('shakeCats').querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      refreshTotals();
+    });
+  });
+  document.getElementById('shakeAddRow').addEventListener('click', function () {
+    rows.push({ text: '', parsed: parseShakeRow('') });
+    renderRows();
+    refreshTotals();
+  });
+  document.getElementById('shakeClear').addEventListener('click', function () {
+    rows = [{ text: '', parsed: parseShakeRow('') }];
+    renderRows();
+    refreshTotals();
+  });
+  document.getElementById('shakeCancel').addEventListener('click', function () { modalRoot.innerHTML = ''; });
+  document.getElementById('shakeSave').addEventListener('click', function () {
+    if (!mealUnlocked(selCat, todayKey())) { toast(selCat + ' opens at ' + MEAL_UNLOCK_LABEL[selCat]); return; }
+    var t = shakeTotalsFromRows(rows);
+    if (!t.n) { toast('Add at least one ingredient'); return; }
+    if (t.missing) { toast('Fill in calories for every ingredient first'); return; }
+    var entry = saveShake(rows, selCat);
+    if (!entry) { toast('Could not save the shake'); return; }
+    modalRoot.innerHTML = '';
+    toast('Shake saved to ' + selCat);
+    render();
+  });
+}
 
 function openPrepModal() {
   var selCat = 'Lunch';
@@ -5239,7 +5485,7 @@ function wfPushAll() {
   var data = wfClean({
     targets: targets, meals: mealsByDay, water: waterByDay, prep: prepByDay,
     sleep: sleepByDay, favs: favs, weights: savedWeights, history: histLog,
-    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds, bodyweights: bodyweights,
+    settings: settings, mealChecks: mealChecksByDay, supps: suppsByDay, meds: medsByDay, myfoods: myFoods, customMeds: customMeds, bodyweights: bodyweights, shakeRecipe: shakeRecipe,
     updatedAt: ts
   });
   return WF.fns.setDoc(WF.fns.doc(WF.db, 'users', wfUser.uid, 'data', 'app'), data)
@@ -5305,6 +5551,7 @@ function wfSyncOnSignIn() {
           if (cloud.meds) { medsByDay = cloud.meds; lsSet('meds', medsByDay); }
           if (cloud.myfoods) { myFoods = cloud.myfoods; lsSet('myfoods', myFoods); }
           if (cloud.customMeds) { customMeds = cloud.customMeds; lsSet('customMeds', customMeds); }
+          if (cloud.shakeRecipe) { shakeRecipe = cloud.shakeRecipe; lsSet('shakeRecipe', shakeRecipe); }
           if (cloud.bodyweights) { bodyweights = cloud.bodyweights; lsSet('bodyweights', bodyweights); }
           wfSetDataUpdatedAt(cloud.updatedAt || Date.now());
         } else if (localTs > (cloud.updatedAt || 0)) {
